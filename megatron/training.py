@@ -57,8 +57,13 @@ def print_datetime(string):
     print_rank_0('[' + string + '] datetime: {} '.format(time_str))
 
 
-def pretrain(train_valid_test_dataset_provider, model_provider,
-             forward_step_func, ppl_datasets_provider=None, extra_args_provider=None, args_defaults={}):
+def pretrain(train_valid_test_dataset_provider,
+             model_provider,
+             forward_step_func,
+             ppl_datasets_provider=None,
+             extra_args_provider=None,
+             args_defaults={},
+             random_sample=False):
     """Main training program.
 
     This function will run the followings in the order provided:
@@ -115,12 +120,13 @@ def pretrain(train_valid_test_dataset_provider, model_provider,
     timers('train/valid/test data iterators').start()
     train_data_iterator, valid_data_iterator, test_data_iterator \
         = build_train_valid_test_data_iterators(
-            train_valid_test_dataset_provider)
+            train_valid_test_dataset_provider,
+            random_sample)
     timers('train/valid/test data iterators').stop()
     print_datetime('after dataloaders are built')
 
     # PPL data
-    ppl_data_iterators=None
+    ppl_data_iterators = None
     if args.ppl_data_path:
         timers('ppl data iterators').start()
         ppl_data_iterators = build_ppl_data_iterator(ppl_datasets_provider)
@@ -843,8 +849,8 @@ def train(forward_step_func, model, optimizer, lr_scheduler,
                                        iteration, False)
             if args.ppl_data_path:
                 evaluate_and_print_results_for_ppl(prefix, forward_step_func,
-                                        ppl_data_iterators, model,
-                                        iteration, 20, False)
+                                                   ppl_data_iterators, model,
+                                                   iteration, 20, False)
 
         # Checkpointing
         saved_checkpoint = False
@@ -938,16 +944,16 @@ def evaluate(forward_step_func, data_iterator, model, verbose=False):
 
 
 def evaluate_and_print_results_for_ppl(prefix, forward_step_func,
-                               data_iterator_list, model,
-                               iteration, ppl_cross_entropy_max=20, verbose=False):
+                                       data_iterator_list, model, iteration,
+                                       ppl_cross_entropy_max=20, verbose=False):
     """Helper function to evaluate and dump results on screen."""
     args = get_args()
     writer = get_tensorboard_writer()
-    log=[]
-    length=0
+    log = []
+    length = 0
 
     if not data_iterator_list:
-        data_iterator_list=[(i.split('/')[-1], None) for i in args.ppl_data_path]
+        data_iterator_list = [(i.split('/')[-1], None) for i in args.ppl_data_path]
 
     for ppl_ds_name, data_iterator in data_iterator_list:
         total_loss_dict = evaluate(forward_step_func, data_iterator, model, verbose)
@@ -961,15 +967,15 @@ def evaluate_and_print_results_for_ppl(prefix, forward_step_func,
             ppl = math.exp(min(ppl_cross_entropy_max, total_loss_dict[key].item()))
             string += '{} PPL: {:.6E} | '.format(key, ppl)
             if writer and is_last_rank():
-                writer.add_scalar('PPL Corpus/{}| {} value-validation'.format(ppl_ds_name,key),
-                                total_loss_dict[key].item(),
-                                iteration)
+                writer.add_scalar('PPL Corpus/{}| {} value-validation'.format(ppl_ds_name, key),
+                                  total_loss_dict[key].item(),
+                                  iteration)
                 writer.add_scalar('PPL Corpus/{}| {} ppl-validation'.format(ppl_ds_name, key), ppl, iteration)
                 writer.add_scalar('PPL Corpus/{}| {} value-validation vs samples'.format(ppl_ds_name, key),
-                                total_loss_dict[key].item(),
-                                args.consumed_train_samples)
+                                  total_loss_dict[key].item(),
+                                  args.consumed_train_samples)
                 writer.add_scalar('PPL Corpus/{}| {} ppl-validation vs samples'.format(ppl_ds_name, key), ppl,
-                                args.consumed_train_samples)
+                                  args.consumed_train_samples)
         log.append(string)
         length = max(length, len(string))
 
@@ -1033,8 +1039,14 @@ def build_ppl_data_iterator(build_ppl_datasets_provider):
     return ppl_dataloader_list
 
 
+def cyclic_iterable(iterable):
+    while True:
+        for x in iterable:
+            yield x
+
+
 def build_train_valid_test_data_iterators(
-        build_train_valid_test_datasets_provider):
+        build_train_valid_test_datasets_provider, random_sample=False):
     """XXX"""
     args = get_args()
 
@@ -1078,10 +1090,10 @@ def build_train_valid_test_data_iterators(
 
         # Build dataloders.
         train_dataloader = build_pretraining_data_loader(
-            train_ds, args.consumed_train_samples)
+            train_ds, args.consumed_train_samples, random_sample)
         valid_dataloader = build_pretraining_data_loader(
-            valid_ds, args.consumed_valid_samples)
-        test_dataloader = build_pretraining_data_loader(test_ds, 0)
+            valid_ds, args.consumed_valid_samples, random_sample)
+        test_dataloader = build_pretraining_data_loader(test_ds, 0, random_sample)
 
         # Flags to know if we need to do training/validation/testing.
         do_train = train_dataloader is not None and args.train_iters > 0
@@ -1103,17 +1115,17 @@ def build_train_valid_test_data_iterators(
 
     # Build iterators.
     if train_dataloader is not None:
-        train_data_iterator = iter(train_dataloader)
+        train_data_iterator = iter(cyclic_iterable(train_dataloader))
     else:
         train_data_iterator = None
 
     if valid_dataloader is not None:
-        valid_data_iterator = iter(valid_dataloader)
+        valid_data_iterator = iter(cyclic_iterable(valid_dataloader))
     else:
         valid_data_iterator = None
 
     if test_dataloader is not None:
-        test_data_iterator = iter(test_dataloader)
+        test_data_iterator = iter(cyclic_iterable(test_dataloader))
     else:
         test_data_iterator = None
 
