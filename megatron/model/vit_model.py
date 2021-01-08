@@ -122,7 +122,7 @@ def twod_interpolate_position_embeddings_hook(
 class VitModel(MegatronModule):
     """Vision Transformer Model."""
 
-    def __init__(self, 
+    def __init__(self,
                  num_classes,
                  finetune=False,
                  pre_process=True,
@@ -183,7 +183,7 @@ class VitModel(MegatronModule):
 
         # Transformer
         self.transformer = ParallelTransformer(
-            self.init_method, 
+            self.init_method,
             self.scaled_init_method,
             pre_process=self.pre_process,
             post_process=self.post_process
