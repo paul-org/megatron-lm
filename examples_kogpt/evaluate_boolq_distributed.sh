@@ -40,5 +40,4 @@ python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py \
     --max-position-embeddings 2048 \
     --log-interval 10 \
     --fp16 \
-    --load outputs \
-    --scaled-upper-triang-masked-softmax-fusion true
+    --load outputs

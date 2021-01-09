@@ -44,6 +44,4 @@ python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py \
     --checkpoint-activations \
     --log-interval 10 \
     --fp16 \
-    --epochs 0 \
-    --load outputs \
-    --scaled-upper-triang-masked-softmax-fusion true
+    --load outputs

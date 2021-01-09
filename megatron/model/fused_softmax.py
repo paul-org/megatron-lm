@@ -21,10 +21,10 @@ from megatron.model.enums import AttnMaskType
 
 class ScaledUpperTriangMaskedSoftmax(torch.autograd.Function):
     """
-    Fused operation which performs following three operations in sequence
-    1. Scale the tensor.
-    2. Apply upper triangular mask (typically used in gpt models).
-    3. Perform softmax.
+       Fused operation which performs following three operations in sequence
+       1. Scale the tensor.
+       2. Apply upper triangular mask (typically used in gpt models).
+       3. Perform softmax.
     """
 
     @staticmethod
@@ -53,10 +53,10 @@ class ScaledUpperTriangMaskedSoftmax(torch.autograd.Function):
 
 class ScaledMaskedSoftmax(torch.autograd.Function):
     """
-    Fused operation which performs following three operations in sequence
-    1. Scale the tensor.
-    2. Apply the mask.
-    3. Perform softmax.
+       Fused operation which performs following three operations in sequence
+       1. Scale the tensor.
+       2. Apply the mask.
+       3. Perform softmax.
     """
 
     @staticmethod

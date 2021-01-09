@@ -64,7 +64,4 @@ python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py \
                --clip-grad 1.0 \
                --hidden-dropout 0.1 \
                --attention-dropout 0.1 \
-               --eval-interval 50000 \
-               --eval-iters 50000 \
-               --fp16 \
-               --scaled-upper-triang-masked-softmax-fusion true
+               --fp16

@@ -38,5 +38,4 @@ python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py \
                --log-interval 10 \
                --eval-interval 100 \
                --eval-iters 50 \
-               --fp16 \
-               --scaled-upper-triang-masked-softmax-fusion true
+               --fp16
