@@ -47,5 +47,4 @@ python -m torch.distributed.launch $DISTRIBUTED_ARGS ./tasks/main.py \
                --eval-iters 50 \
                --weight-decay 1.0e-1 \
                --fp16 \
-               --scaled-upper-triang-masked-softmax-fusion true \
                --finetune

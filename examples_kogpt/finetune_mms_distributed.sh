@@ -58,5 +58,4 @@ python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py \
                --hidden-dropout 0.1 \
                --attention-dropout 0.1 \
                --fp16 \
-               --eod-mask-loss \
-               --scaled-upper-triang-masked-softmax-fusion true
+               --eod-mask-loss

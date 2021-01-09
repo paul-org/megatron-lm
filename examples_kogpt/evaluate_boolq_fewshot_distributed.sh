@@ -40,5 +40,4 @@ python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py \
     --log-interval 10 \
     --fp16 \
     --load outputs \
-    --pad-mask-loss \
-    --scaled-upper-triang-masked-softmax-fusion true
+    --pad-mask-loss
