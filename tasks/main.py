@@ -67,7 +67,7 @@ if __name__ == '__main__':
     elif args.task in ['MNLI', 'QQP']:
         from glue.finetune import main
     elif args.task in ['LAMBADA', 'WIKITEXT103', 'KOGPT_PPL']:
-        from zeroshot_gpt2.evaluate import main
+        from zeroshot_gpt.evaluate import main
     elif args.task.lower() == 'nsmc':
         from nsmc.finetune import main
     elif args.task.lower() == 'nsmc-fewshot':

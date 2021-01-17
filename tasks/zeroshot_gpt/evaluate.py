@@ -13,7 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""GPT2 zero-shot evaluation."""
+"""GPT zero-shot evaluation."""
 
 import math
 
@@ -47,7 +47,7 @@ def get_model_provider(eval_metric):
             raise NotImplementedError('output type for {} evaluation metric '
                                       'is not supported.'.format(eval_metric))
 
-        print_rank_0('building GPT2 model ...')
+        print_rank_0('building GPT model ...')
         if mpu.get_pipeline_model_parallel_world_size() > 1:
             # Determine model based on position of stage in pipeline.
             if mpu.is_pipeline_first_stage():
