@@ -25,11 +25,13 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__),
 import time
 
 import torch
+import kss
 try:
     import nltk
     nltk_available = True
 except ImportError:
     nltk_available = False
+
 
 from megatron.tokenizer import build_tokenizer
 from megatron.data import indexed_dataset
@@ -49,7 +51,7 @@ class CustomLanguageVars(nltk.tokenize.punkt.PunktLanguageVars):
         ))"""
 
 class IdentitySplitter(object):
-    def tokenize(self, *text):
+    def __call__(self, *text):
         return text
 
 class Encoder(object):
@@ -63,12 +65,18 @@ class Encoder(object):
             if not nltk_available:
                 print("NLTK is not available to split sentences.")
                 exit()
-            splitter = nltk.load("tokenizers/punkt/english.pickle")
+            if self.args.tokenizer_type == 'KoGPTTokenizer':
+                splitter = kss.split_sentences
+            else:
+                splitter = nltk.load("tokenizers/punkt/english.pickle").tokenize
             if self.args.keep_newlines:
+                if self.args.tokenizer_type == 'KoGPTTokenizer':
+                    print("kss is not available to split sentences with newlines.")
+                    exit()
                 # this prevents punkt from eating newlines after sentences
                 Encoder.splitter = nltk.tokenize.punkt.PunktSentenceTokenizer(
                     train_text = splitter._params,
-                    lang_vars = CustomLanguageVars())
+                    lang_vars = CustomLanguageVars()).tokenize
             else:
                 Encoder.splitter = splitter
 
@@ -81,8 +89,10 @@ class Encoder(object):
         for key in self.args.json_keys:
             text = data[key]
             doc_ids = []
-            for sentence in Encoder.splitter.tokenize(text):
+            for sentence in Encoder.splitter(text):
                 sentence_ids = Encoder.tokenizer.tokenize(sentence)
+                if self.args.append_eos:
+                    sentence_ids.append(Encoder.tokenizer.eos)
                 if len(sentence_ids) > 0:
                     doc_ids.append(sentence_ids)
             if self.args.append_eod:
@@ -105,14 +115,19 @@ def get_args():
     group = parser.add_argument_group(title='tokenizer')
     group.add_argument('--tokenizer-type', type=str, required=True,
                        choices=['BertWordPieceLowerCase','BertWordPieceCase',
-                                'GPT2BPETokenizer'],
+                                'GPT2BPETokenizer',
+                                'KoGPTTokenizer'],
                        help='What type of tokenizer to use.')
     group.add_argument('--vocab-file', type=str, default=None,
                        help='Path to the vocab file')
     group.add_argument('--merge-file', type=str, default=None,
                        help='Path to the BPE merge file (if necessary).')
+    group.add_argument('--tokenizer-file', type=str, default=None,
+                       help='Path to the HF tokenizer model.')
     group.add_argument('--append-eod', action='store_true',
                        help='Append an <eod> token to the end of a document.')
+    group.add_argument('--append-eos', action='store_true',
+                        help='Append an <eos> token to the end of a document.')
 
 
     group = parser.add_argument_group(title='output data')
@@ -120,6 +135,7 @@ def get_args():
                        help='Path to binary output file without suffix')
     group.add_argument('--dataset-impl', type=str, default='mmap',
                        choices=['lazy', 'cached', 'mmap'])
+
 
     group = parser.add_argument_group(title='runtime')
     group.add_argument('--workers', type=int, default=1,

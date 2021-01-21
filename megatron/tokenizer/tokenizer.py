@@ -17,6 +17,7 @@
 
 from abc import ABC
 from abc import abstractmethod
+from tokenizers import Tokenizer
 
 from .bert_tokenization import FullTokenizer as FullBertTokenizer
 from .gpt2_tokenization import GPT2Tokenizer
@@ -29,7 +30,7 @@ def build_tokenizer(args):
               flush=True)
 
     # Select and instantiate the tokenizer.
-    assert args.vocab_file is not None
+    assert args.vocab_file is not None or args.tokenizer_file is not None
     if args.tokenizer_type == 'BertWordPieceLowerCase':
         tokenizer = _BertWordPieceTokenizer(vocab_file=args.vocab_file,
                                             lower_case=True)
@@ -39,6 +40,8 @@ def build_tokenizer(args):
     elif args.tokenizer_type == 'GPT2BPETokenizer':
         assert args.merge_file is not None
         tokenizer = _GPT2BPETokenizer(args.vocab_file, args.merge_file)
+    elif args.tokenizer_type == 'KoGPTTokenizer':
+        tokenizer = _KoGPTTokenizer(args.tokenizer_file)
     else:
         raise NotImplementedError('{} tokenizer is not '
                                   'implemented.'.format(args.tokenizer_type))
@@ -218,3 +221,42 @@ class _GPT2BPETokenizer(AbstractTokenizer):
     @property
     def eod(self):
         return self.eod_id
+
+
+class _KoGPTTokenizer(AbstractTokenizer):
+    def __init__(self, model_file):
+        name = 'KoGPT CBPE'
+        super().__init__(name)
+
+        self.tokenizer = Tokenizer.from_file(model_file)
+        self.eod_id = self.tokenizer.token_to_id('</d>')
+        self.eos_id = self.tokenizer.token_to_id('</s>')
+        
+
+    @property
+    def vocab_size(self):
+        return self.tokenizer.get_vocab_size()
+
+    @property
+    def vocab(self):
+        return self.tokenizer.get_vocab()
+
+    @property
+    def inv_vocab(self):
+        return {v: k for k, v in self.vocab.items()}
+
+    def tokenize(self, text):
+        return self.tokenizer.encode(text).ids
+
+    def detokenize(self, token_ids):
+        return self.tokenizer.decode(token_ids)
+
+    @property
+    def eod(self):
+        return self.eod_id
+
+    @property
+    def eos(self):
+        return self.eos_id
+
+
