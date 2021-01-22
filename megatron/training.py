@@ -46,7 +46,7 @@ from megatron.learning_rates import AnnealingLR
 from megatron.model import DistributedDataParallel as LocalDDP
 from megatron.model.realm_model import ICTBertModel
 from megatron.utils import check_adlr_autoresume_termination
-from megatron.data.data_loaders import build_pretraining_data_loader
+from megatron.data.data_samplers import build_pretraining_data_loader
 from megatron.utils import report_memory
 
 
@@ -62,8 +62,7 @@ def pretrain(train_valid_test_dataset_provider,
              forward_step_func,
              ppl_datasets_provider=None,
              extra_args_provider=None,
-             args_defaults={},
-             random_sample=False):
+             args_defaults={}):
     """Main training program.
 
     This function will run the followings in the order provided:
@@ -120,8 +119,7 @@ def pretrain(train_valid_test_dataset_provider,
     timers('train/valid/test data iterators').start()
     train_data_iterator, valid_data_iterator, test_data_iterator \
         = build_train_valid_test_data_iterators(
-            train_valid_test_dataset_provider,
-            random_sample)
+            train_valid_test_dataset_provider)
     timers('train/valid/test data iterators').stop()
     print_datetime('after dataloaders are built')
 
@@ -1039,14 +1037,14 @@ def build_ppl_data_iterator(build_ppl_datasets_provider):
     return ppl_dataloader_list
 
 
-def cyclic_iterable(iterable):
+def cyclic_iter(iter):
     while True:
-        for x in iterable:
+        for x in iter:
             yield x
 
 
 def build_train_valid_test_data_iterators(
-        build_train_valid_test_datasets_provider, random_sample=False):
+        build_train_valid_test_datasets_provider):
     """XXX"""
     args = get_args()
 
@@ -1090,10 +1088,10 @@ def build_train_valid_test_data_iterators(
 
         # Build dataloders.
         train_dataloader = build_pretraining_data_loader(
-            train_ds, args.consumed_train_samples, random_sample)
+            train_ds, args.consumed_train_samples)
         valid_dataloader = build_pretraining_data_loader(
-            valid_ds, args.consumed_valid_samples, random_sample)
-        test_dataloader = build_pretraining_data_loader(test_ds, 0, random_sample)
+            valid_ds, args.consumed_valid_samples)
+        test_dataloader = build_pretraining_data_loader(test_ds, 0)
 
         # Flags to know if we need to do training/validation/testing.
         do_train = train_dataloader is not None and args.train_iters > 0
@@ -1113,19 +1111,26 @@ def build_train_valid_test_data_iterators(
     args.do_valid = flags[1].item()
     args.do_test = flags[2].item()
 
+
     # Build iterators.
+    dl_type = args.dataloader_type
+    assert dl_type in ['single', 'cyclic']
+
     if train_dataloader is not None:
-        train_data_iterator = iter(cyclic_iterable(train_dataloader))
+        train_data_iterator = iter(train_dataloader) if dl_type == 'single' \
+                              else iter(cyclic_iter(train_dataloader))
     else:
         train_data_iterator = None
 
     if valid_dataloader is not None:
-        valid_data_iterator = iter(cyclic_iterable(valid_dataloader))
+        valid_data_iterator = iter(valid_dataloader) if dl_type == 'single' \
+                              else iter(cyclic_iter(valid_dataloader))
     else:
         valid_data_iterator = None
 
     if test_dataloader is not None:
-        test_data_iterator = iter(cyclic_iterable(test_dataloader))
+        test_data_iterator = iter(test_dataloader) if dl_type == 'single' \
+                             else iter(cyclic_iter(test_dataloader))
     else:
         test_data_iterator = None
 
