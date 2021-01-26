@@ -29,9 +29,9 @@ from megatron.training import get_model
 from megatron.training import setup_model_and_optimizer
 from megatron.training import train_step
 from megatron.training import training_log
-from megatron.utils import check_adlr_autoresume_termination
 from megatron.utils import average_losses_across_data_parallel_group
-from megatron.utils import get_ltor_masks_and_position_ids
+from megatron.utils import calc_params_l2_norm
+from megatron.utils import check_adlr_autoresume_termination
 
 
 def process_batch(batch):
@@ -232,12 +232,13 @@ def _train(model, optimizer, lr_scheduler, forward_step,
             iteration += 1
 
             # Logging.
+            params_norm = calc_params_l2_norm(model)
             report_memory_flag = training_log(losses_dict, losses_dict_sum,
                                               optimizer.param_groups[0]['lr'],
                                               iteration,
                                               optimizer.get_loss_scale().item(),
                                               report_memory_flag, skipped_iter,
-                                              grad_norm)
+                                              grad_norm, params_norm)
 
             # Autoresume
             if args.adlr_autoresume and \
