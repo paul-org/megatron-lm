@@ -1,6 +1,7 @@
-pybind11
-torch
-six
-regex
-numpy
 kss
+numpy
+pybind11
+regex
+six
+tokenizer
+torch
