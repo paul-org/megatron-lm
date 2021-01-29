@@ -52,7 +52,6 @@ def chunks_to_jsonl(input, output_path, start=0):
             }
             to_dic = json.dumps(to_dic)
             jsonl.append(to_dic)
-        print(len(jsonl))
         with open(os.path.join(output_path, src + '.json'), 'wt', encoding='utf-8') as fw:
             for js in jsonl:
                 fw.write(js + os.linesep)
