@@ -454,10 +454,46 @@ def train_step(forward_step_func, data_iterator,
             torch.distributed.all_reduce(grad, group=mpu.get_embedding_group())
     timers('backward-embedding-all-reduce').stop()
 
+    # Update master gradients.
+    timers('backward-master-grad').start()
+    if args.fp16:
+        optimizer.update_master_grads()
+    timers('backward-master-grad').stop()
+
+    # Clipping gradients helps prevent the exploding gradient.
+    timers('backward-clip-grad').start()
+    if args.clip_grad > 0.:
+        if not args.fp16:
+            named_parameters = model.named_parameters()
+            parameters = []
+            parameter_names = []
+            for parameter_name, parameter in model.named_parameters():
+                parameters.append(parameter)
+                parameter_names.append(parameter_name)
+            mpu.clip_grad_norm(parameters, args.clip_grad,
+                               parameter_names=parameter_names)
+        else:
+            optimizer.clip_master_grads(args.clip_grad)
+    timers('backward-clip-grad').stop()
+
+
+    #print_rank_0("after backward")
+    #print_grads(model)
+    print_model(model)
+    print_rank_0(params_global_norm(model))
+    print_rank_0(params_grad_norm(model))
+
+
     # Update parameters.
     timers('optimizer').start()
     update_successful, grad_norm, num_zeros_in_grad = optimizer.step()
     timers('optimizer').stop()
+
+    #print_rank_0("after optimizer")
+    #print_model(model)
+    print_rank_0(params_global_norm(model))
+    #print_rank_0(params_grad_norm(model))
+    #sys.exit()
 
     # Update learning rate.
     if update_successful:
@@ -752,9 +788,9 @@ def train(forward_step_func, model, optimizer, lr_scheduler,
 
         # Exiting based on iterations
         if args.exit_interval and iteration % args.exit_interval == 0:
-            if not saved_checkpoint:
-                save_checkpoint_and_time(iteration, model, optimizer,
-                                         lr_scheduler)
+            #if not saved_checkpoint:
+            #    save_checkpoint_and_time(iteration, model, optimizer,
+            #                             lr_scheduler)
             torch.distributed.barrier()
             print_datetime('exiting program at iteration {}'.format(iteration))
             sys.exit()

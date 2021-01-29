@@ -14,6 +14,8 @@
 # limitations under the License.
 
 """Pretrain BERT for Inverse Cloze Task"""
+import sys
+import math
 
 from functools import partial
 import math
