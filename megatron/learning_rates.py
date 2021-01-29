@@ -71,7 +71,7 @@ class AnnealingLR(object):
         # For any steps larger than `self.decay_steps`, use `self.min_lr`.
         if self.num_steps > self.decay_steps:
             return self.min_lr
-        
+
         # If we are done with the warmup period, use the decay style.
         num_steps_ = self.num_steps - self.warmup_steps
         decay_steps_ = self.decay_steps - self.warmup_steps
@@ -87,7 +87,7 @@ class AnnealingLR(object):
         else:
             raise Exception('{} decay style is not supported.'.format(
                 self.decay_style))
-       
+
         return self.min_lr + coeff * delta_lr
 
 
@@ -97,7 +97,6 @@ class AnnealingLR(object):
         new_lr = self.get_lr()
         for group in self.optimizer.param_groups:
             group['lr'] = new_lr
-
 
     def state_dict(self):
         state_dict = {
@@ -135,7 +134,7 @@ class AnnealingLR(object):
             max_lr_ = sd['max_lr']
         self.max_lr = self._check_and_set(self.max_lr, max_lr_,
                                           'learning rate')
-        
+
         self.min_lr = self._check_and_set(self.min_lr, sd['min_lr'],
                                           'minimum learning rate')
 
