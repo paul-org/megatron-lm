@@ -21,6 +21,17 @@ parser.add_argument('--n-worker', type=int, default=1,
 args = parser.parse_args()
 
 
+def to_jsonl(src, text, id, title):
+    to_dict = {
+        'src': src,
+        'text': text,
+        'typ': "Kor",
+        'id': id,
+        'title': title
+    }
+    return json.dumps(to_dict)
+
+
 def chunks_to_jsonl(input, output_path, start=0):
     with open(input, 'rt') as f:
         src = '.'.join(os.path.split(input)[-1].split('.')[:-1])
@@ -29,29 +40,17 @@ def chunks_to_jsonl(input, output_path, start=0):
         all_lines = f.readlines()
         for l in all_lines:
             if l == '\n':
-                to_dic = {
-                    'src': src,
-                    'text': "".join(document),
-                    'typ': "Kor",
-                    'id': start,
-                    'title': document[0]
-                }
-                to_dic = json.dumps(to_dic)
+                to_json = to_jsonl(src, "".join(document), start,
+                                   document[0])
                 start += 1
-                jsonl.append(to_dic)
+                jsonl.append(to_json)
                 document = []
             else:
                 document.append(l)
         if len(document) > 0:
-            to_dic = {
-                'src': src,
-                'text': "".join(document),
-                'typ': "Kor",
-                'id': start,
-                'title': document[0]
-            }
-            to_dic = json.dumps(to_dic)
-            jsonl.append(to_dic)
+            to_json = to_jsonl(src, "".join(document), start,
+                               document[0])
+            jsonl.append(to_json)
         with open(os.path.join(output_path, src + '.json'), 'wt', encoding='utf-8') as fw:
             for js in jsonl:
                 fw.write(js + os.linesep)
