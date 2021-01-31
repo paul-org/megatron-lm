@@ -37,16 +37,15 @@ def chunks_to_jsonl(input, output_path, start=0):
         src = '.'.join(os.path.split(input)[-1].split('.')[:-1])
         document = []
         jsonl = []
-        all_lines = f.readlines()
-        for l in all_lines:
-            if l == '\n':
+        for line in f:
+            if line == '\n':
                 to_json = to_jsonl(src, "".join(document), start,
                                    document[0])
                 start += 1
                 jsonl.append(to_json)
                 document = []
             else:
-                document.append(l)
+                document.append(line)
         if len(document) > 0:
             to_json = to_jsonl(src, "".join(document), start,
                                document[0])
