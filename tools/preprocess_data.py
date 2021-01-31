@@ -114,7 +114,7 @@ def get_args():
 
     group = parser.add_argument_group(title='tokenizer')
     group.add_argument('--tokenizer-type', type=str, required=True,
-                       choices=['BertWordPieceLowerCase','BertWordPieceCase',
+                       choices=['BertWordPieceLowerCase', 'BertWordPieceCase',
                                 'GPT2BPETokenizer',
                                 'KoGPTTokenizer'],
                        help='What type of tokenizer to use.')
@@ -127,7 +127,7 @@ def get_args():
     group.add_argument('--append-eod', action='store_true',
                        help='Append an <eod> token to the end of a document.')
     group.add_argument('--append-eos', action='store_true',
-                        help='Append an <eos> token to the end of a document.')
+                       help='Append an <eos> token to the end of a sentence.')
 
 
     group = parser.add_argument_group(title='output data')

@@ -3,5 +3,5 @@ numpy
 pybind11
 regex
 six
-tokenizer
+tokenizers
 torch
