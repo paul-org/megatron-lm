@@ -1,18 +1,19 @@
 import argparse
-import os
 import json
+import os
+import sys
 from os import listdir
-from os.path import isfile, join
+from os.path import isdir, isfile, join
 from itertools import repeat
 from multiprocessing import Pool
 
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--input', type=str, required=True,
-                    help='Path to input TEXT')
+                    help='Path to input TEXT. MUST be a directory')
 
 parser.add_argument('--output', type=str, required=True,
-                    help='Path to output jsonl(Megatron-LM)')
+                    help='Path to output jsonl (Megatron-LM)')
 
 parser.add_argument('--n-worker', type=int, default=1,
                     help='workers for MP')
@@ -56,6 +57,9 @@ def chunks_to_jsonl(input, output_path, start=0):
 
 
 if __name__ == '__main__':
+    if not isdir(args.input):
+        print(f'input {args.input} is not a directory')
+        sys.exit(-1)
 
     onlyfiles = [os.path.join(args.input, f) for f in listdir(
         args.input) if isfile(join(args.input, f))]
