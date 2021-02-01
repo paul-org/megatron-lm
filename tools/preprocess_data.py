@@ -123,7 +123,7 @@ def get_args():
     group.add_argument('--merge-file', type=str, default=None,
                        help='Path to the BPE merge file (if necessary).')
     group.add_argument('--tokenizer-file', type=str, default=None,
-                       help='Path to the HF tokenizer model.')
+                       help='Path to the Hugging Face tokenizer model.')
     group.add_argument('--append-eod', action='store_true',
                        help='Append an <eod> token to the end of a document.')
     group.add_argument('--append-eos', action='store_true',
