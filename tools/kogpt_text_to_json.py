@@ -35,24 +35,21 @@ def to_jsonl(src, text, id, title):
 def chunks_to_jsonl(input, output_path, start=0):
     with open(input, 'rt') as f:
         src = '.'.join(os.path.split(input)[-1].split('.')[:-1])
-        document = []
-        jsonl = []
-        for line in f:
-            if line == '\n':
+        with open(os.path.join(output_path, src + '.json'), 'wt', encoding='utf-8') as fw:
+            document = []
+            for line in f:
+                if line == '\n':
+                    to_json = to_jsonl(src, "".join(document), start,
+                                       document[0])
+                    start += 1
+                    fw.write(to_json + os.linesep)
+                    document = []
+                else:
+                    document.append(line)
+            if len(document) > 0:
                 to_json = to_jsonl(src, "".join(document), start,
                                    document[0])
-                start += 1
-                jsonl.append(to_json)
-                document = []
-            else:
-                document.append(line)
-        if len(document) > 0:
-            to_json = to_jsonl(src, "".join(document), start,
-                               document[0])
-            jsonl.append(to_json)
-        with open(os.path.join(output_path, src + '.json'), 'wt', encoding='utf-8') as fw:
-            for js in jsonl:
-                fw.write(js + os.linesep)
+                fw.write(to_json + os.linesep)
 
 
 if __name__ == '__main__':
