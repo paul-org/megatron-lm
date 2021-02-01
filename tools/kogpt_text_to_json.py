@@ -30,7 +30,7 @@ def to_jsonl(src, text, id, title):
         'id': id,
         'title': title
     }
-    return json.dumps(to_dict)
+    return json.dumps(to_dict, ensure_ascii=False)
 
 
 def chunks_to_jsonl(input, output_path, start=0):
