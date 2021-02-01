@@ -529,7 +529,7 @@ def _add_data_args(parser):
     group.add_argument('--merge-file', type=str, default=None,
                        help='Path to the BPE merge file.')
     group.add_argument('--tokenizer-file', type=str, default=None,
-                       help='Path to the HF tokenizer file.')
+                       help='Path to the Hugging Face tokenizer file.')
     group.add_argument('--seq-length', type=int, default=None,
                        help="Maximum sequence length to process.")
     group.add_argument('--mask-prob', type=float, default=0.15,
