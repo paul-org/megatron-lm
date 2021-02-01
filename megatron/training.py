@@ -459,6 +459,7 @@ def train_step(forward_step_func, data_iterator,
     if args.fp16:
         optimizer.update_master_grads()
     timers('backward-master-grad').stop()
+    grad_norm_local = None
 
     # Clipping gradients helps prevent the exploding gradient.
     timers('backward-clip-grad').start()
@@ -473,16 +474,16 @@ def train_step(forward_step_func, data_iterator,
             mpu.clip_grad_norm(parameters, args.clip_grad,
                                parameter_names=parameter_names)
         else:
-            optimizer.clip_master_grads(args.clip_grad)
+            grad_norm_local = optimizer.clip_master_grads(args.clip_grad)
     timers('backward-clip-grad').stop()
 
+    #print_rank_0("print-grad_norm_local {}".format(grad_norm_local))
 
     #print_rank_0("after backward")
     #print_grads(model)
-    print_model(model)
-    print_rank_0(params_global_norm(model))
-    print_rank_0(params_grad_norm(model))
-
+    #print_model(model)
+    #print_rank_0(params_global_norm(model))
+    #print_rank_0(params_grad_norm(model))
 
     # Update parameters.
     timers('optimizer').start()
@@ -491,9 +492,11 @@ def train_step(forward_step_func, data_iterator,
 
     #print_rank_0("after optimizer")
     #print_model(model)
-    print_rank_0(params_global_norm(model))
+    #print_rank_0(params_global_norm(model))
     #print_rank_0(params_grad_norm(model))
     #sys.exit()
+
+    #print_rank_0("print-optimizer.overflow {}".format(optimizer.overflow))
 
     # Update learning rate.
     if update_successful:
