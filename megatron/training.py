@@ -314,7 +314,7 @@ def setup_model_and_optimizer(model_provider_func):
         print("Initializing ICT from pretrained BERT model", flush=True)
         unwrapped_model.init_state_dict_from_bert()
         if args.fp16:
-            optimizer._model_params_to_master_params()
+            optimizer.reload_model_params()
 
     return model, optimizer, lr_scheduler
 
