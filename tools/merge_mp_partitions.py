@@ -187,9 +187,7 @@ def main():
     from megatron.initialize import initialize_megatron
     from megatron import get_args
 
-    # TODO: fix scaled_upper_triang_masked_softmax_fusion only GPT choosed
-    initialize_megatron(extra_args_provider=get_mp_merge_args,
-                        args_defaults={'scaled_upper_triang_masked_softmax_fusion': True})
+    initialize_megatron(extra_args_provider=get_mp_merge_args)
     args = get_args()
     model_type = args.model_type
 
