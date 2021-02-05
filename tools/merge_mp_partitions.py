@@ -184,17 +184,14 @@ def get_mp_merge_args(parser):
 
 
 def main():
-
-    # Args
-    # args = _parse_args(extra_args_provider=get_mp_merge_args)
-    # model_type = args.model_type
-
     from megatron.initialize import initialize_megatron
-    initialize_megatron(extra_args_provider=None,
-                        args_defaults={'scaled_upper_triang_masked_softmax_fusion': True})
     from megatron import get_args
+
+    # TODO: fix scaled_upper_triang_masked_softmax_fusion only GPT choosed
+    initialize_megatron(extra_args_provider=get_mp_merge_args,
+                        args_defaults={'scaled_upper_triang_masked_softmax_fusion': True})
     args = get_args()
-    model_type = 'GPT'
+    model_type = args.model_type
 
     orig_tensor_model_parallel_size = args.tensor_model_parallel_size
     args.tensor_model_parallel_size = 1
