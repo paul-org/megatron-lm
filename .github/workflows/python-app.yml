@@ -12,7 +12,7 @@ on:
 jobs:
   build:
 
-    runs-on: nvcr.io/nvidia/pytorch:20.12-py3
+    runs-on: ubuntu-latest
 
     steps:
     - uses: actions/checkout@v2
