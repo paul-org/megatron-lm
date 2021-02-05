@@ -262,13 +262,15 @@ def main():
                     merged_param.data.copy_(partitions_param[0].data)
             # For parallel parameters, merge the values
             else:
+                # TODO: get stride from merged_param
+                stride = 1
                 print('     parallel parameter merge with stride {} along '
-                      'dimention {}'.format(merged_param.stride,
+                      'dimention {}'.format(stride,
                                             merged_param.partition_dim))
                 merge_partitions(merged_param,
                                  partitions_param,
                                  merged_param.partition_dim,
-                                 merged_param.stride)
+                                 stride)
 
         except StopIteration:
             break
