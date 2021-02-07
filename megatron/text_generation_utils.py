@@ -339,7 +339,7 @@ def generate_and_write_samples_unconditional(model):
         for datum in generate_samples_unconditional(model):
             if mpu.is_pipeline_last_stage() and \
                mpu.get_tensor_model_parallel_rank() == 0:
-                f.write(json.dumps(datum) + '\n')
+                f.write(json.dumps(datum, ensure_ascii=False) + '\n')
 
 
 def pad_batch(batch, pad_id, args):
