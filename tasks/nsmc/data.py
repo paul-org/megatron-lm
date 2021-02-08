@@ -4,7 +4,7 @@ import json
 import os
 import time
 import numpy as np
-from tqdm import tqdm
+
 from torch.utils.data import Dataset
 
 from megatron import print_rank_0
@@ -20,7 +20,6 @@ def build_gpt_subtask_sample(ids, label, text_len, unique_id):
 
     return sample
 
-
 def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, end_id):
     
     with open(datapath, "r", encoding="utf-8") as f:
@@ -31,15 +30,13 @@ def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, end_id)
     samples = []
     num_samples = 0
 
-    for (i, line) in tqdm(enumerate(lines[1:])):
+    for (i, line) in enumerate(lines[1:]):
         line = line.split('\t')
         text = line[1]
-        label = int(line[2])
+        label_ids = int(line[2])
         
-        text_ids = tokenizer.encode(text)
+        text_ids = tokenizer.tokenize(text)
         text_ids.append(end_id)
-
-        label_ids = tokenizer.encode(label)
 
         text_len = len(text_ids)
 
@@ -59,8 +56,8 @@ class NsmcDataset(Dataset):
     def __init__(self, datapath, tokenizer, max_seq_length=1024, end_token='</d>', pad_token = '<pad>'):
         self.tokenizer = tokenizer
         self.max_seq_length = max_seq_length
-        end_id = self.tokenizer.token_to_id(end_token)
-        pad_id = self.tokenizer.token_to_id(pad_token)
+        end_id = self.tokenizer.tokenizer.token_to_id(end_token)
+        pad_id = self.tokenizer.tokenizer.token_to_id(pad_token)
           
         self.samples = process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, end_id)
         
