@@ -184,10 +184,13 @@ def get_mp_merge_args(parser):
 
 
 def main():
+    from megatron.initialize import initialize_megatron
+    from megatron import get_args
 
-    # Args
-    args = _parse_args(extra_args_provider=get_mp_merge_args)
+    initialize_megatron(extra_args_provider=get_mp_merge_args)
+    args = get_args()
     model_type = args.model_type
+
     orig_tensor_model_parallel_size = args.tensor_model_parallel_size
     args.tensor_model_parallel_size = 1
     tokenizer = rebuild_tokenizer(args)
@@ -254,13 +257,17 @@ def main():
                     merged_param.data.copy_(partitions_param[0].data)
             # For parallel parameters, merge the values
             else:
+                try:
+                    stride = merged_param.partition_stride
+                except AttributeError:
+                    stride = merged_param.stride
                 print('     parallel parameter merge with stride {} along '
-                      'dimention {}'.format(merged_param.stride,
+                      'dimention {}'.format(stride,
                                             merged_param.partition_dim))
                 merge_partitions(merged_param,
                                  partitions_param,
                                  merged_param.partition_dim,
-                                 merged_param.stride)
+                                 stride)
 
         except StopIteration:
             break
