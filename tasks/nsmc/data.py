@@ -1,0 +1,74 @@
+
+import glob
+import json
+import os
+import time
+import numpy as np
+from tqdm import tqdm
+from torch.utils.data import Dataset
+
+from megatron import print_rank_0
+
+def build_gpt_subtask_sample(ids, label, text_len, unique_id):
+    """Convert to numpy and return a sample consumed by the batch producer."""
+
+    ids_np = np.array(ids, dtype=np.int64)
+    sample = ({'text': ids_np,
+               'label': int(label),
+               'text_len': int(text_len),
+               'uid': int(unique_id)})
+
+    return sample
+
+
+def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, end_id):
+    
+    with open(datapath, "r", encoding="utf-8") as f:
+            lines = []
+            for line in f:
+                lines.append(line.strip())
+    
+    samples = []
+    num_samples = 0
+
+    for (i, line) in tqdm(enumerate(lines[1:])):
+        line = line.split('\t')
+        text = line[1]
+        label = int(line[2])
+        
+        text_ids = tokenizer.encode(text)
+        text_ids.append(end_id)
+
+        label_ids = tokenizer.encode(label)
+
+        text_len = len(text_ids)
+
+        if len(text_ids) < max_seq_length:
+            text_ids.extend([pad_id] *(max_seq_length - len(text_ids)))
+ 
+        else:
+            text_ids = text_ids[:max_seq_length]
+        
+        samples.append(build_gpt_subtask_sample(text_ids, label_ids, text_len, num_samples))
+        num_samples += 1
+    
+    return samples
+
+class NsmcDataset(Dataset):
+
+    def __init__(self, datapath, tokenizer, max_seq_length=1024, end_token='</d>', pad_token = '<pad>'):
+        self.tokenizer = tokenizer
+        self.max_seq_length = max_seq_length
+        end_id = self.tokenizer.token_to_id(end_token)
+        pad_id = self.tokenizer.token_to_id(pad_token)
+          
+        self.samples = process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, end_id)
+        
+        print_rank_0('  >> total number of samples: {}'.format(
+            len(self.samples)))
+
+    def __getitem__(self, idx):
+        return self.samples[idx]
+
+    def __len__(self):
+        return len(self.samples)
