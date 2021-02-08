@@ -455,7 +455,7 @@ def load_checkpoint(model, optimizer, opt_param_scheduler, load_arg='load', stri
 def load_biencoder_checkpoint(model, only_query_model=False,
         only_context_model=False, custom_load_path=None):
     """
-    selectively load retrieval models for indexing/retrieving 
+    selectively load retrieval models for indexing/retrieving
     from saved checkpoints
     """
 
