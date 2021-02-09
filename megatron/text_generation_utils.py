@@ -24,7 +24,7 @@ import torch
 import torch.nn.functional as F
 
 from megatron import get_args
-from megatron import get_tokenizer
+from megatron import get_timers, get_tokenizer
 from megatron import mpu
 from megatron.training import communicate
 from megatron.utils import get_ltor_masks_and_position_ids
@@ -398,15 +398,19 @@ def forward_step(model, tokens, position_ids, attention_mask, tokentype_ids,
     # Hidden size changes when not using recompute, need to tell communicate()
     # the correct size
     args = get_args()
+    timers = get_timers()
+
     orig_seq_length = args.seq_length
     args.seq_length = tokens.shape[1]
 
     if not mpu.is_pipeline_first_stage():
+        timers('forward-recv').start()
         input_tensor, _ = communicate(
             tensor_send_next=None,
             tensor_send_prev=None,
             recv_forward=True,
             recv_backward=False)
+        timers('forward-recv').stop()
     else:
         input_tensor = None
 
