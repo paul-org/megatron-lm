@@ -53,7 +53,8 @@ def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, end_id)
 
 class NsmcDataset(Dataset):
 
-    def __init__(self, datapath, tokenizer, max_seq_length=1024, end_token='</d>', pad_token = '<pad>'):
+    def __init__(self, dataset_name, datapath, tokenizer, max_seq_length=1024, end_token='</d>', pad_token = '<pad>'):
+        self.dataset_name = dataset_name
         self.tokenizer = tokenizer
         self.max_seq_length = max_seq_length
         end_id = self.tokenizer.tokenizer.token_to_id(end_token)
