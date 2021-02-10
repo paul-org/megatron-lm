@@ -191,6 +191,7 @@ def main():
     args = get_args()
     model_type = args.model_type
 
+    # run only when rank is 0
     if mpu.get_tensor_model_parallel_rank() != 0:
         sys.exit()
 
