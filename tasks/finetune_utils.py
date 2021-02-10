@@ -109,7 +109,6 @@ def _cross_entropy_forward_step(batch, model):
         batch_ = batch
     args = get_args()
     tokens, types, labels, attention_mask = process_batch(batch_)
-
     timers('batch-generator').stop()
 
     # Forward model.
