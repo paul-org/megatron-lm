@@ -191,6 +191,9 @@ def main():
     args = get_args()
     model_type = args.model_type
 
+    if mpu.get_tensor_model_parallel_rank() != 0:
+        sys.exit()
+
     orig_tensor_model_parallel_size = args.tensor_model_parallel_size
     args.tensor_model_parallel_size = 1
     tokenizer = rebuild_tokenizer(args)
@@ -226,6 +229,8 @@ def main():
         print('> loading {} ...'.format(checkpoint_name))
         model_ = get_model(model_type)
         sd = torch.load(checkpoint_name, map_location='cpu')
+        if rank == 0:
+            checkpoint_version = sd['checkpoint_version']
         model_.load_state_dict(sd['model'])
         partitions.append(model_)
 
@@ -276,14 +281,15 @@ def main():
     # Save the model.
     args.tensor_model_parallel_size = 1
     mpu.initialize.set_tensor_model_parallel_rank(0)
-    sd = {}
-    sd['model'] = merged_model.state_dict_for_save_checkpoint()
-    sd['iteration'] = iteration
+    merged_sd = {}
+    merged_sd['checkpoint_version'] = checkpoint_version
+    merged_sd['model'] = merged_model.state_dict_for_save_checkpoint()
+    merged_sd['iteration'] = iteration
     merged_path = os.path.join(args.load, 'merged')
     checkpoint_name = get_checkpoint_name(merged_path, iteration)
     ensure_directory_exists(checkpoint_name)
     print('> saving merged model to {}'.format(checkpoint_name))
-    torch.save(sd, checkpoint_name)
+    torch.save(merged_sd, checkpoint_name)
 
     print('done :-)')
 
