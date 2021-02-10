@@ -50,7 +50,7 @@ class MultipleChoiceBase(MegatronModule):
                                                      init_method)
             self._multichoice_head_key = 'multichoice_head'
 
-    def forward(self, model_input, attention_mask, tokentype_ids=None):
+    def forward(self, model_input, attention_mask, tokentype_ids=None, cls_index=None):
 
         # [batch, choices, sequence] --> [batch * choices, sequence] -->
         #    transformer --> [batch, choices] --> softmax
@@ -80,6 +80,10 @@ class MultipleChoiceBase(MegatronModule):
         lm_output = self.language_model(*args, **kwargs)
         if mpu.is_pipeline_last_stage():
             _, pooled_output = lm_output
+            if cls_index is not None:
+                cls_index = cls_index.unsqueeze(-1)
+                cls_index = cls_index.expand((-1,) * (cls_index.dim() - 1) + (pooled_output.size(-1),))
+                pooled_output = pooled_output.gather(-2, cls_index).squeeze(-2)
             multichoice_output = self.multichoice_dropout(pooled_output)
             multichoice_logits = self.multichoice_head(multichoice_output)
 

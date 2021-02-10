@@ -20,6 +20,7 @@ import torch
 from megatron import get_args
 from megatron import print_rank_0
 from megatron import get_timers
+from megatron import get_tokenizer
 from megatron import mpu
 from megatron.checkpointing import load_checkpoint
 from megatron.checkpointing import save_checkpoint
@@ -29,23 +30,45 @@ from megatron.training import train_step
 from megatron.training import training_log
 from megatron.utils import check_adlr_autoresume_termination
 from megatron.utils import average_losses_across_data_parallel_group
+from megatron.utils import get_ltor_masks_and_position_ids
 
 
 def process_batch(batch):
     """Process batch and produce inputs for the model."""
     args = get_args()
+    tokenizer = get_tokenizer()
 
-    tokens = batch['text'].long().cuda().contiguous()
-    types = batch['types'].long().cuda().contiguous()
-    labels = batch['label'].long().cuda().contiguous()
-    attention_mask = batch['padding_mask'].float().cuda().contiguous()
-    if args.fp16:
-        attention_mask = attention_mask.half()
+    ##For BERT
+    if args.tokenizer_type in ['BertWordPieceLowerCase']:
+        tokens = batch['text'].long().cuda().contiguous()
+        types = batch['types'].long().cuda().contiguous()
+        labels = batch['label'].long().cuda().contiguous()
+        attention_mask = batch['padding_mask'].float().cuda().contiguous()
+        if args.fp16:
+            attention_mask = attention_mask.half()
 
-    return tokens, types, labels, attention_mask
+        return tokens, types, labels, attention_mask
+    ## For GPT
+    elif args.tokenizer_type in ['KoGPTTokenizer']:
+
+        tokens = batch['text'].long().cuda().contiguous()
+        labels = batch['label'].long().cuda().contiguous()
+        cls_index = batch['text_len'].long().cuda().contiguous()
+
+            # Get the masks and postition ids.
+        attention_mask, loss_mask, position_ids = get_ltor_masks_and_position_ids(
+            tokens,
+            tokenizer.eod,
+            args.reset_position_ids,
+            args.reset_attention_mask,
+            args.eod_mask_loss)
+
+    return tokens, labels, cls_index, loss_mask, attention_mask, position_ids
+
 
 
 def _cross_entropy_forward_step(batch, model, input_tensor):
+    args = get_args()
     """Simple forward step with cross-entropy loss."""
     timers = get_timers()
 
@@ -55,18 +78,32 @@ def _cross_entropy_forward_step(batch, model, input_tensor):
         batch_ = next(batch)
     except BaseException:
         batch_ = batch
-    tokens, types, labels, attention_mask = process_batch(batch_)
 
-    timers('batch-generator').stop()
+    ## For BERT
+    if args.tokenizer_type in ['BertWordPieceLowerCase']:
+        tokens, types, labels, attention_mask = process_batch(batch_)
+        timers('batch-generator').stop()
 
-    # Forward model.
-    if mpu.is_pipeline_first_stage():
-        assert input_tensor is None
-        # TODO: fixed for bert
-        output_tensor = model(tokens, attention_mask) #, tokentype_ids=types)
-    else:
-        assert input_tensor is not None
-        output_tensor = model(input_tensor, attention_mask)
+        # Forward model.
+        if mpu.is_pipeline_first_stage():
+            assert input_tensor is None
+            output_tensor = model(tokens, attention_mask, tokentype_ids=types)
+        else:
+            assert input_tensor is not None
+            output_tensor = model(input_tensor, attention_mask)
+    ## For GPT
+    elif args.tokenizer_type in ['KoGPTTokenizer']:
+        tokens, labels, cls_index, loss_mask, attention_mask, position_ids = process_batch(batch_)
+        timers('batch-generator').stop()
+
+        # Forward model.
+        if mpu.is_pipeline_first_stage():
+            assert input_tensor is None
+            output_tensor = model(tokens, attention_mask, tokentype_ids=types)
+        else:
+            assert input_tensor is not None
+            output_tensor = model(input_tensor, attention_mask)
+
 
     if mpu.is_pipeline_last_stage():
         logits = output_tensor
