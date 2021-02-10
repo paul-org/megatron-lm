@@ -95,15 +95,20 @@ def _cross_entropy_forward_step(batch, model, input_tensor):
     elif args.tokenizer_type in ['KoGPTTokenizer']:
         tokens, labels, cls_index, loss_mask, attention_mask, position_ids = process_batch(batch_)
         timers('batch-generator').stop()
-
-        # Forward model.
+        print_rank_0("attention mask shape:{}".format(attention_mask.shape))
+        # Forward pass through the model.
         if mpu.is_pipeline_first_stage():
             assert input_tensor is None
-            output_tensor = model(tokens, attention_mask, tokentype_ids=types)
+            if mpu.is_pipeline_last_stage():
+                output_tensor = model(tokens, attention_mask)
+            else:
+                output_tensor = model(tokens, attention_mask)
+        elif mpu.is_pipeline_last_stage():
+            assert input_tensor is not None
+            output_tensor = model(input_tensor, attention_mask, cls_index=cls_index)
         else:
             assert input_tensor is not None
             output_tensor = model(input_tensor, attention_mask)
-
 
     if mpu.is_pipeline_last_stage():
         logits = output_tensor

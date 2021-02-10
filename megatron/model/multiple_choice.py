@@ -50,7 +50,7 @@ class MultipleChoiceBase(MegatronModule):
                                                      init_method)
             self._multichoice_head_key = 'multichoice_head'
 
-    def forward(self, model_input, attention_mask, tokentype_ids=None, cls_index=None):
+    def forward(self, model_input, attention_mask, tokentype_ids=None):
 
         # [batch, choices, sequence] --> [batch * choices, sequence] -->
         #    transformer --> [batch, choices] --> softmax

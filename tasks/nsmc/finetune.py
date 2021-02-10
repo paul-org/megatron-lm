@@ -19,7 +19,7 @@ from megatron import get_args
 from megatron import print_rank_0
 from megatron import get_tokenizer
 from megatron import mpu
-from megatron.model.multiple_choice import MultipleChoice, MultipleChoiceFirstStage, MultipleChoiceIntermediateStage, MultipleChoiceLastStage
+from megatron.model.classification_gpt import Classification, ClassificationFirstStage, ClassificationIntermediateStage, ClassificationLastStage
 from tasks.eval_utils import accuracy_func_provider
 from tasks.finetune_utils import finetune
 from tasks.nsmc.data import NsmcDataset
@@ -40,17 +40,19 @@ def train_valid_datasets_provider():
 def model_provider():
     """Build the model."""
 
-    print_rank_0('building multichoice model for RACE ...')
+    print_rank_0('building multichoice model for NSMC ...')
+    print_rank_0("world size :{}".format(mpu.get_pipeline_model_parallel_world_size()))
     if mpu.get_pipeline_model_parallel_world_size() > 1:
         # Determine model based on position of stage in pipeline.
+       
         if mpu.is_pipeline_first_stage():
-            model = MultipleChoiceFirstStage(num_tokentypes=0)
+            model = ClassificationFirstStage(num_classes=2, num_tokentypes=0)
         elif mpu.is_pipeline_last_stage():
-            model = MultipleChoiceLastStage(num_tokentypes=0)
+            model = ClassificationLastStage(num_classes=2, num_tokentypes=0)
         else:
-            model = MultipleChoiceIntermediateStage(num_tokentypes=0)
+            model = ClassificationIntermediateStage(num_classes=2, num_tokentypes=0)
     else:
-        model = MultipleChoice(num_tokentypes=0)
+        model = Classification(num_classes=2, num_tokentypes=0)
 
     return model
 
