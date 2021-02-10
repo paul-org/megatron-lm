@@ -73,7 +73,6 @@ def _cross_entropy_forward_step(batch, model):
     except BaseException:
         batch_ = batch
     tokens, types, labels, attention_mask = process_batch(batch_)
-
     timers('batch-generator').stop()
 
     # Forward model.
