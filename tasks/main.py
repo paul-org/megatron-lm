@@ -30,6 +30,8 @@ def get_tasks_args(parser):
 
     group.add_argument('--task', type=str, required=True,
                        help='Task name.')
+    group.add_argument('--num-classes', type=int, required=True,
+                       help='Number of finetuning task classes')
     group.add_argument('--epochs', type=int, default=None,
                        help='Number of finetunning epochs. Zero results in '
                        'evaluation only.')
