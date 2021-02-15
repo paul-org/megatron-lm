@@ -222,6 +222,18 @@ class _GPT2BPETokenizer(AbstractTokenizer):
     def eod(self):
         return self.eod_id
 
+    @property
+    def cls(self):
+        return self.eod_id
+
+    @property
+    def sep(self):
+        return self.eod_id
+
+    @property
+    def pad(self):
+        return self.eod_id
+
 
 class _KoGPTTokenizer(AbstractTokenizer):
     def __init__(self, model_file):
@@ -231,7 +243,7 @@ class _KoGPTTokenizer(AbstractTokenizer):
         self.tokenizer = Tokenizer.from_file(model_file)
         self.eod_id = self.tokenizer.token_to_id('</d>')
         self.eos_id = self.tokenizer.token_to_id('</s>')
-        
+
 
     @property
     def vocab_size(self):

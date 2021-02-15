@@ -302,7 +302,7 @@ class TransformerLanguageModelBase(MegatronModule):
 
         # Transformer.
         self.transformer = ParallelTransformer(
-            attention_mask_func, self.init_method, 
+            attention_mask_func, self.init_method,
             output_layer_init_method)
         self._transformer_key = 'transformer'
 

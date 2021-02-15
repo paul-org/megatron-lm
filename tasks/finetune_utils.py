@@ -56,12 +56,14 @@ def _cross_entropy_forward_step(batch, model, input_tensor):
     except BaseException:
         batch_ = batch
     tokens, types, labels, attention_mask = process_batch(batch_)
+
     timers('batch-generator').stop()
 
     # Forward model.
     if mpu.is_pipeline_first_stage():
         assert input_tensor is None
-        output_tensor = model(tokens, attention_mask, tokentype_ids=types)
+        # TODO: fixed for bert
+        output_tensor = model(tokens, attention_mask) #, tokentype_ids=types)
     else:
         assert input_tensor is not None
         output_tensor = model(input_tensor, attention_mask)
