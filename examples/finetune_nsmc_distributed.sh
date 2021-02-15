@@ -15,6 +15,7 @@ CHECKPOINT_PATH=../checkpoints/nsmc
 
 python -m torch.distributed.launch $DISTRIBUTED_ARGS ./tasks/main.py \
                --task nsmc \
+               --num-classes 2 \
                --seed 1234 \
                --train-data $TRAIN_DATA \
                --valid-data $VALID_DATA \

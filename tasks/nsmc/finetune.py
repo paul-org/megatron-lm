@@ -39,18 +39,18 @@ def train_valid_datasets_provider():
 
 def model_provider():
     """Build the model."""
-
+    args = get_args()
     print_rank_0('building multichoice model for NSMC ...')
     print_rank_0("world size :{}".format(mpu.get_pipeline_model_parallel_world_size()))
     if mpu.get_pipeline_model_parallel_world_size() > 1:
         # Determine model based on position of stage in pipeline.
        
         if mpu.is_pipeline_first_stage():
-            model = ClassificationFirstStage(num_classes=2, num_tokentypes=0)
+            model = ClassificationFirstStage(num_classes=args.num_classes, num_tokentypes=0)
         elif mpu.is_pipeline_last_stage():
-            model = ClassificationLastStage(num_classes=2, num_tokentypes=0)
+            model = ClassificationLastStage(num_classes=args.num_classes, num_tokentypes=0)
         else:
-            model = ClassificationIntermediateStage(num_classes=2, num_tokentypes=0)
+            model = ClassificationIntermediateStage(num_classes=args.num_classes, num_tokentypes=0)
     else:
         model = Classification(num_classes=2, num_tokentypes=0)
 
