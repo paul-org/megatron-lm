@@ -26,7 +26,7 @@ export NCCL_DEBUG=INFO
 #export NCCL_IB_DISABLE=1
 #export NCCL_SOCKET_IFNAME=bond0
 
-DATA_PATH=$HOME/test/dataset/megatron/ko_wiki.train_text_document
+DATA_PATH=$HOME/dataset/megatron/ko_wiki.train_text_document
 CHECKPOINT_PATH=$HOME/Megatron-LM/slurm_test
 TOK_PATH=$HOME/Megatron-LM/tools/kogpt2.2.2_tokenizer-51200-balanced_x10.json
 
@@ -65,10 +65,11 @@ options=" \
 
 
 run_cmd="python -u ${DIR}/pretrain_gpt.py $@ ${options}"
+#Change the mount path of container depending on the environment (current : /t2slurm)
 srun -l \
      --container-image "$HOME/enroot_image/megatron+0.2.sqsh" \
-	 --container-mounts="/shared:/shared" \
-     --container-name="megatron-gpt2-single" \
+	 --container-mounts="/t2slurm:/t2slurm" \
+     --container-name="megatron-gpt2-single-$USER" \
      --output=$DIR/logs/%x_%j_$DATETIME.log sh -c "${run_cmd}"
 set +x
 
