@@ -49,7 +49,7 @@ def process_batch(batch):
 
         return tokens, types, labels, attention_mask
     ## For GPT
-    elif args.tokenizer_type in ['KoGPTTokenizer']:
+    elif args.tokenizer_type in ['KoGPTTokenizer', 'GPT2BPETokenizer']:
 
         tokens = batch['text'].long().cuda().contiguous()
         labels = batch['label'].long().cuda().contiguous()
@@ -95,7 +95,7 @@ def _cross_entropy_forward_step(batch, model, input_tensor):
     elif args.tokenizer_type in ['KoGPTTokenizer']:
         tokens, labels, cls_index, loss_mask, attention_mask, position_ids = process_batch(batch_)
         timers('batch-generator').stop()
-        
+
         # Forward pass through the model.
         if mpu.is_pipeline_first_stage():
             assert input_tensor is None

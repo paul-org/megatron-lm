@@ -27,7 +27,6 @@ export NCCL_DEBUG=INFO
 python -m torch.distributed.launch $DISTRIBUTED_ARGS ./tasks/main.py \
                --task nsmc \
                --finetune \
-               --num-classes 2 \
                --seed 1234 \
                --train-data $TRAIN_DATA \
                --valid-data $VALID_DATA \
@@ -52,7 +51,7 @@ python -m torch.distributed.launch $DISTRIBUTED_ARGS ./tasks/main.py \
                --tensorboard-dir $CHECKPOINT_PATH \
                --log-interval 10 \
                --eval-interval 100 \
-               --eval-iters 50 \
+               --eval-iters 1000 \
                --weight-decay 1.0e-1 \
                --clip-grad 1.0 \
                --hidden-dropout 0.1 \

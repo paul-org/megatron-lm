@@ -24,6 +24,7 @@ from tasks.eval_utils import accuracy_func_provider
 from tasks.finetune_utils import finetune
 from tasks.nsmc.data import NsmcDataset
 
+NUM_CLASSES = 2
 
 def train_valid_datasets_provider():
     """Provide train and validation datasets."""
@@ -46,13 +47,13 @@ def model_provider():
         # Determine model based on position of stage in pipeline.
        
         if mpu.is_pipeline_first_stage():
-            model = ClassificationFirstStage(num_classes=args.num_classes, num_tokentypes=0)
+            model = ClassificationFirstStage(num_classes=NUM_CLASSES, num_tokentypes=0)
         elif mpu.is_pipeline_last_stage():
-            model = ClassificationLastStage(num_classes=args.num_classes, num_tokentypes=0)
+            model = ClassificationLastStage(num_classes=NUM_CLASSES, num_tokentypes=0)
         else:
-            model = ClassificationIntermediateStage(num_classes=args.num_classes, num_tokentypes=0)
+            model = ClassificationIntermediateStage(num_classes=NUM_CLASSES, num_tokentypes=0)
     else:
-        model = Classification(num_classes=2, num_tokentypes=0)
+        model = Classification(num_classes=NUM_CLASSES, num_tokentypes=0)
 
     return model
 
