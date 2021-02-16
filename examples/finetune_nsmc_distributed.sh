@@ -1,8 +1,14 @@
 #!/bin/bash
-WORLD_SIZE=1
 
-DISTRIBUTED_ARGS="--nproc_per_node $WORLD_SIZE \
-                  --nnodes 1 \
+GPUS_PER_NODE=4
+NNODES=1
+WORLD_SIZE=$(($GPUS_PER_NODE*$NNODES))
+
+MP_SIZE=2
+PIPE_SIZE=2
+
+DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
+                  --nnodes $NNODES \
                   --node_rank 0 \
                   --master_addr localhost \
                   --master_port 6000"
@@ -10,28 +16,35 @@ DISTRIBUTED_ARGS="--nproc_per_node $WORLD_SIZE \
 TRAIN_DATA="../data/nsmc/ratings_train.txt"
 VALID_DATA="../data/nsmc/ratings_test.txt"
 VOCAB_FILE="../data/tokenizer/kogpt2.2.2_tokenizer-51200-balanced_x10.json"
-PRETRAINED_CHECKPOINT=../checkpoints/iter_0120000
+PRETRAINED_CHECKPOINT=../checkpoints
 CHECKPOINT_PATH=../checkpoints/nsmc
+
+export NCCL_SOCKET_IFNAME=eth0
+# export NCCL_TREE_THRESHOLD=0
+export NCCL_IB_DISABLE=1
+export NCCL_DEBUG=INFO
 
 python -m torch.distributed.launch $DISTRIBUTED_ARGS ./tasks/main.py \
                --task nsmc \
+               --finetune \
                --num-classes 2 \
                --seed 1234 \
                --train-data $TRAIN_DATA \
                --valid-data $VALID_DATA \
                --tokenizer-type KoGPTTokenizer \
                --tokenizer-file $VOCAB_FILE \
-               --epochs 3 \
+               --epochs 5 \
                --pretrained-checkpoint $PRETRAINED_CHECKPOINT \
-               --tensor-model-parallel-size 1 \
+               --tensor-model-parallel-size $MP_SIZE \
+               --pipeline-model-parallel-size $PIPE_SIZE \
                --num-layers 24 \
                --hidden-size 1024 \
                --num-attention-heads 16 \
-               --micro-batch-size 4 \
+               --micro-batch-size 8 \
                --checkpoint-activations \
-               --lr 1.0e-5 \
+               --lr 5.0e-5 \
                --lr-decay-style linear \
-               --lr-warmup-fraction 0.06 \
+               --lr-warmup-fraction 0.065 \
                --seq-length 512 \
                --max-position-embeddings 512 \
                --save-interval 100000 \
