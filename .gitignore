@@ -4,3 +4,14 @@ __pycache__
 build/
 dist/
 *.egg-info/
+
+# pyenv, autoenv
+.python-version
+.env
+
+# train with srun, enroot, pyxis
+/dataset
+/logs
+/checkpoint
+/enroot_image
+/megatron/data/helpers.*.so
