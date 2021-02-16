@@ -108,7 +108,7 @@ def _cross_entropy_forward_step(batch, model, input_tensor):
             output_tensor = model(input_tensor, attention_mask, cls_index=cls_index)
         else:
             assert input_tensor is not None
-            output_tensor = model(input_tensor, attention_mask)
+            output_tensor = model(input_tensor, attention_mask, cls_index=cls_index)
 
     if mpu.is_pipeline_last_stage():
         logits = output_tensor

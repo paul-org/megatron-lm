@@ -52,7 +52,7 @@ class ClassificationBase(MegatronModule):
                                                         init_method)
             self._classification_head_key = 'classification_head'
 
-    def forward(self, model_input, attention_mask, tokentype_ids=None):
+    def forward(self, model_input, attention_mask, tokentype_ids=None, cls_index=None):
 
         kwargs = {}
         if mpu.is_pipeline_first_stage():
@@ -69,7 +69,14 @@ class ClassificationBase(MegatronModule):
 
         if mpu.is_pipeline_last_stage():
             # (b, vocab, hidden)
-            pooled_output = lm_output[:, -1, :]
+            if cls_index is None:
+                pooled_output = lm_output[:, -1, :]
+            else:
+                # extract end token for each batch
+                cls_index = cls_index.unsqueeze(-1)
+                cls_index = cls_index.expand((-1,) * (cls_index.dim() - 1) + (lm_output.size(-1),))
+                pooled_output = lm_output.gather(-2, cls_index).squeeze(-2)
+
             classification_output = self.classification_dropout(pooled_output)
             classification_logits = self.classification_head(classification_output)
 
@@ -116,11 +123,12 @@ class Classification(ClassificationBase):
             num_classes, num_tokentypes=num_tokentypes)
 
     def forward(self, input_ids, attention_mask,
-                tokentype_ids=None):
+                tokentype_ids=None, cls_index=None):
         return super(Classification, self).forward(
             input_ids,
             attention_mask,
-            tokentype_ids=tokentype_ids)
+            tokentype_ids=tokentype_ids,
+            cls_index=cls_index)
 
 
 class ClassificationFirstStage(ClassificationBase):
@@ -155,7 +163,8 @@ class ClassificationLastStage(ClassificationBase):
         super(ClassificationLastStage, self).__init__(
             num_classes, num_tokentypes=num_tokentypes)
 
-    def forward(self, hidden_state, attention_mask):
+    def forward(self, hidden_state, attention_mask, cls_index):
         return super(ClassificationLastStage, self).forward(
             hidden_state,
-            attention_mask)
+            attention_mask,
+            cls_index)
