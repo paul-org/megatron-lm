@@ -93,7 +93,14 @@ def calculate_correct_answers(name, model, dataloader,
             ids = []
         for _, batch in enumerate(dataloader):
             # Run the model forward.
-            tokens, types, labels_, attention_mask = process_batch(batch)
+            # tokens, types, labels_, attention_mask = process_batch(batch)
+            if args.tokenizer_type in ['BertWordPieceLowerCase']:
+                tokens, types, labels_, attention_mask = process_batch(batch)
+                cls_index = None
+
+            elif args.tokenizer_type in ['KoGPTTokenizer', 'GPT2BPETokenizer']:
+                tokens, labels_, cls_index, loss_mask, attention_mask, position_ids = process_batch(batch)
+                types = None
 
             # For evaluation only mode we use drop_last = False to get all the
             # samples, which means we might not have a full batch, so we
@@ -120,7 +127,7 @@ def calculate_correct_answers(name, model, dataloader,
                 output_tensor = model(tokens, attention_mask, tokentype_ids=types)
             else:
                 assert input_tensor is not None
-                output_tensor = model(input_tensor, attention_mask)
+                output_tensor = model(input_tensor, attention_mask, cls_index=cls_index)
 
             if mpu.is_pipeline_last_stage():
                 logits = output_tensor

@@ -82,6 +82,7 @@ def _cross_entropy_forward_step(batch, model, input_tensor):
     ## For BERT
     if args.tokenizer_type in ['BertWordPieceLowerCase']:
         tokens, types, labels, attention_mask = process_batch(batch_)
+        cls_index = None
         timers('batch-generator').stop()
 
         # Forward model.
