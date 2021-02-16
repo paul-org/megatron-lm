@@ -38,17 +38,18 @@ python -m torch.distributed.launch $DISTRIBUTED_ARGS ./tasks/main.py \
                --tensor-model-parallel-size $MP_SIZE \
                --pipeline-model-parallel-size $PIPE_SIZE \
                --num-layers 24 \
-               --hidden-size 1024 \
+               --hidden-size 1920 \
                --num-attention-heads 16 \
+               --seq-length 512 \
+               --max-position-embeddings 1024 \
                --micro-batch-size 8 \
                --checkpoint-activations \
                --lr 5.0e-5 \
                --lr-decay-style linear \
                --lr-warmup-fraction 0.065 \
-               --seq-length 512 \
-               --max-position-embeddings 512 \
                --save-interval 100000 \
                --save $CHECKPOINT_PATH \
+               --tensorboard-dir $CHECKPOINT_PATH \
                --log-interval 10 \
                --eval-interval 100 \
                --eval-iters 50 \
