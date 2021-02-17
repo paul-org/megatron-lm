@@ -68,6 +68,8 @@ if __name__ == '__main__':
         from zeroshot_gpt2.evaluate import main
     elif args.task in ['nsmc']:
         from nsmc.finetune import main
+    elif args.task in ['qpairs']:
+        from qpairs.finetune import main
     else:
         raise NotImplementedError('Task {} is not implemented.'.format(
             args.task))
