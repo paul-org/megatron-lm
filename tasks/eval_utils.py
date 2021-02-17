@@ -85,6 +85,7 @@ def calculate_correct_answers(name, model, dataloader,
         # For all the batches in the dataset.
         total = 0
         correct = 0
+        is_gpt = True if args.tokenizer_type in ['KoGPTTokenizer', 'GPT2BPETokenizer'] else False
         if output_predictions:
             # This option is only possible when data parallel size is 1.
             assert mpu.get_data_parallel_world_size() == 1
@@ -94,13 +95,12 @@ def calculate_correct_answers(name, model, dataloader,
         for _, batch in enumerate(dataloader):
             # Run the model forward.
             # tokens, types, labels_, attention_mask = process_batch(batch)
-            if args.tokenizer_type in ['BertWordPieceLowerCase']:
-                tokens, types, labels_, attention_mask = process_batch(batch)
-                cls_index = None
-
-            elif args.tokenizer_type in ['KoGPTTokenizer', 'GPT2BPETokenizer']:
+            if is_gpt:
                 tokens, labels_, cls_index, loss_mask, attention_mask, position_ids = process_batch(batch)
                 types = None
+            else:
+                tokens, types, labels_, attention_mask = process_batch(batch)
+                cls_index = None
 
             # For evaluation only mode we use drop_last = False to get all the
             # samples, which means we might not have a full batch, so we
@@ -127,7 +127,10 @@ def calculate_correct_answers(name, model, dataloader,
                 output_tensor = model(tokens, attention_mask, tokentype_ids=types)
             else:
                 assert input_tensor is not None
-                output_tensor = model(input_tensor, attention_mask, cls_index=cls_index)
+                if is_gpt:
+                    output_tensor = model(input_tensor, attention_mask, cls_index=cls_index)
+                else:
+                    output_tensor = model(input_tensor, attention_mask)
 
             if mpu.is_pipeline_last_stage():
                 logits = output_tensor
