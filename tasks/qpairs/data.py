@@ -1,0 +1,64 @@
+import numpy as np
+import pandas as pd
+
+from torch.utils.data import Dataset
+
+from megatron import print_rank_0
+
+
+def build_gpt_subtask_sample(ids, label, text_len, unique_id):
+    """Convert to numpy and return a sample consumed by the batch producer."""
+
+    ids_np = np.array(ids, dtype=np.int64)
+    sample = ({'text': ids_np,
+               'label': int(label),
+               'text_len': int(text_len),
+               'uid': int(unique_id)})
+
+    return sample
+
+def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, end_id):
+    
+    data = pd.read_csv(datapath, sep='\t')
+    
+    samples = []
+    num_samples = 0
+
+    for i, line in data.iterrows():
+        text = line['question1'] + '<unused0>' + line['question2'] + '<unused1>'
+        label_ids = int(line['is_duplicate'])
+        
+        text_ids = tokenizer.tokenize(text)
+
+        text_len = len(text_ids)
+
+        if len(text_ids) < max_seq_length:
+            text_ids.extend([pad_id] *(max_seq_length - len(text_ids)))
+ 
+        else:
+            text_ids = text_ids[:max_seq_length]
+        
+        samples.append(build_gpt_subtask_sample(text_ids, label_ids, text_len, num_samples))
+        num_samples += 1
+    
+    return samples
+
+class QPairsDataset(Dataset):
+
+    def __init__(self, dataset_name, datapath, tokenizer, max_seq_length=1024, end_token='</d>', pad_token = '<pad>'):
+        self.dataset_name = dataset_name
+        self.tokenizer = tokenizer
+        self.max_seq_length = max_seq_length
+        end_id = self.tokenizer.tokenizer.token_to_id(end_token)
+        pad_id = self.tokenizer.tokenizer.token_to_id(pad_token)
+          
+        self.samples = process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, end_id)
+        
+        print_rank_0('  >> total number of samples: {}'.format(
+            len(self.samples)))
+
+    def __getitem__(self, idx):
+        return self.samples[idx]
+
+    def __len__(self):
+        return len(self.samples)
