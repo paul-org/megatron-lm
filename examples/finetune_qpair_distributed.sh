@@ -28,7 +28,7 @@ export NCCL_DEBUG=INFO
 CHECKPOINT_PATH=checkpoints/qpairs
 
 python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py \
-               --task qpairs \
+               --task qpair \
                --finetune \
                --seed 1234 \
                --train-data $TRAIN_DATA \
