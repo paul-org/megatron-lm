@@ -17,9 +17,6 @@ DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
                   --master_addr localhost \
                   --master_port 6000"
 
-# TRAIN_DATA="data/qpair/train.txt"
-# VALID_DATA="data/qpair/test.txt"
-
 TRAIN_DATA="../subtask-dataset/qpair/train.txt"
 VALID_DATA="../subtask-dataset/qpair/test.txt"
 VOCAB_FILE="../tokenizer/kogpt2.2.2_tokenizer-51200-balanced_x10.json"

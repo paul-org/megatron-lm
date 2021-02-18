@@ -85,7 +85,7 @@ def calculate_correct_answers(name, model, dataloader,
         # For all the batches in the dataset.
         total = 0
         correct = 0
-        is_gpt = True if args.tokenizer_type in ['KoGPTTokenizer', 'GPT2BPETokenizer'] else False
+        is_gpt = args.tokenizer_type in ['KoGPTTokenizer', 'GPT2BPETokenizer']
         if output_predictions:
             # This option is only possible when data parallel size is 1.
             assert mpu.get_data_parallel_world_size() == 1
@@ -94,7 +94,6 @@ def calculate_correct_answers(name, model, dataloader,
             ids = []
         for _, batch in enumerate(dataloader):
             # Run the model forward.
-            # tokens, types, labels_, attention_mask = process_batch(batch)
             if is_gpt:
                 tokens, labels_, cls_index, loss_mask, attention_mask, position_ids = process_batch(batch)
                 types = None
