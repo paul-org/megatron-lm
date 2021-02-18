@@ -68,8 +68,10 @@ if __name__ == '__main__':
         from nsmc.finetune import main
     elif args.task in ['paws']:
         from paws.finetune import main
-    elif args.task in ['qpairs']:
-        from qpairs.finetune import main
+    elif args.task in ['qpair']:
+        from qpair.finetune import main
+    elif args.task in ['kornli']:
+        from kornli.finetune import main
     else:
         raise NotImplementedError('Task {} is not implemented.'.format(
             args.task))
