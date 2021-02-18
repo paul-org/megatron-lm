@@ -106,7 +106,7 @@ if __name__ == '__main__':
     if args.task == 'RACE':
         from tasks.race.finetune import main
     elif args.task in ['MNLI', 'QQP']:
-        from tasks.glue.finetune import main
+        from glue.finetune import main
     elif args.task in ['LAMBADA', 'WIKITEXT103']:
         from zeroshot_gpt.evaluate import main
     elif args.task in ['ICT-ZEROSHOT-NQ', 'RETRIEVER-EVAL']:
