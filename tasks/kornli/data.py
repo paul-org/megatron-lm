@@ -51,9 +51,6 @@ def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, end_id)
         samples.append(build_gpt_subtask_sample(text_ids, label_ids, text_len, num_samples))
         num_samples += 1
 
-        # if num_samples == 100:
-        #     break
-
     return samples
 
 class KoNLIDataset(Dataset):
