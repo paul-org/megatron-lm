@@ -60,8 +60,6 @@ if __name__ == '__main__':
         from race.finetune import main
     elif args.task in ['MNLI', 'QQP']:
         from glue.finetune import main
-    elif args.task in ['MNLI-GPT']:
-        from glue.finetune_gpt import main
     elif args.task in ['LAMBADA', 'WIKITEXT103']:
         from zeroshot_gpt2.evaluate import main
     elif args.task in ['nsmc']:
