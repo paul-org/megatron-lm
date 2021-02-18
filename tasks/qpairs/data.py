@@ -17,31 +17,37 @@ def build_gpt_subtask_sample(ids, label, text_len, unique_id):
 
     return sample
 
-def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, end_id):
-    
+
+def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, end_id, is_train):
+
     data = pd.read_csv(datapath, sep='\t')
-    
+
     samples = []
     num_samples = 0
-
     for i, line in data.iterrows():
-        text = line['question1'] + '<unused0>' + line['question2'] + '<unused1>'
+        q1_ids = tokenizer.tokenize(line['question1'])
+        q2_ids = tokenizer.tokenize(line['question2'])
+        sep1 = tokenizer.tokenize('<unused0>')
+        sep2 = tokenizer.tokenize('<unused1>')
         label_ids = int(line['is_duplicate'])
-        
-        text_ids = tokenizer.tokenize(text)
-
-        text_len = len(text_ids)
-
-        if len(text_ids) < max_seq_length:
-            text_ids.extend([pad_id] *(max_seq_length - len(text_ids)))
- 
-        else:
-            text_ids = text_ids[:max_seq_length]
-        
-        samples.append(build_gpt_subtask_sample(text_ids, label_ids, text_len, num_samples))
-        num_samples += 1
-    
+        for i in range(2):
+            if i == 0:
+                text_ids = q1_ids + sep1 + q2_ids + sep2
+            elif i == 1:
+                if not is_train:
+                    break
+                text_ids = q2_ids + sep1 + q1_ids + sep2
+            else:
+                assert False
+            text_len = len(text_ids)
+            if len(text_ids) < max_seq_length:
+                text_ids.extend([pad_id] *(max_seq_length - len(text_ids)))
+            else:
+                text_ids = text_ids[:max_seq_length]
+            samples.append(build_gpt_subtask_sample(text_ids, label_ids, text_len, num_samples))
+            num_samples += 1
     return samples
+
 
 class QPairsDataset(Dataset):
 
@@ -51,9 +57,8 @@ class QPairsDataset(Dataset):
         self.max_seq_length = max_seq_length
         end_id = self.tokenizer.tokenizer.token_to_id(end_token)
         pad_id = self.tokenizer.tokenizer.token_to_id(pad_token)
-          
-        self.samples = process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, end_id)
-        
+        self.is_train = dataset_name.endswith('_train')
+        self.samples = process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, end_id, is_train=self.is_train)
         print_rank_0('  >> total number of samples: {}'.format(
             len(self.samples)))
 
