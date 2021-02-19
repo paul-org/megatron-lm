@@ -20,6 +20,7 @@ import time
 from functools import partial
 
 import torch
+from scipy.stats import pearsonr, spearmanr
 
 from megatron import get_args
 from megatron import print_rank_last, is_last_rank
