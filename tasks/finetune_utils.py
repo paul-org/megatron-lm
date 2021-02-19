@@ -114,14 +114,14 @@ def _cross_entropy_forward_step(batch, model, input_tensor):
 
     if mpu.is_pipeline_last_stage():
         logits = output_tensor
-
+        if args.task.lower() == 'korsts':
+            loss = torch.nn.functional.mse_loss(logits.squeeze(), labels)
+        else:
         # Cross-entropy loss.
-        loss_func = torch.nn.CrossEntropyLoss()
-        loss = loss_func(logits.contiguous().float(), labels)
-
+            loss_func = torch.nn.CrossEntropyLoss()
+            loss = loss_func(logits.contiguous().float(), labels)
         # Reduce loss for logging.
         averaged_loss = average_losses_across_data_parallel_group([loss])
-
         return loss, {'lm loss': averaged_loss[0]}
     return output_tensor
 

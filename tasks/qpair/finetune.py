@@ -53,7 +53,7 @@ def model_provider():
         else:
             model = ClassificationIntermediateStage(num_classes=NUM_CLASSES, num_tokentypes=0)
     else:
-        model = Classification(num_classes=2, num_tokentypes=0)
+        model = Classification(num_classes=NUM_CLASSES, num_tokentypes=0)
 
     return model
 

@@ -3,6 +3,7 @@ numpy
 pandas
 pybind11
 regex
+scipy
 six
 tokenizers
 torch

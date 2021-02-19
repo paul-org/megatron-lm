@@ -56,22 +56,24 @@ if __name__ == '__main__':
     initialize_megatron(extra_args_provider=get_tasks_args)
 
     args = get_args()
-    if args.task == 'RACE':
+    if args.task.lower() == 'race':
         from race.finetune import main
     elif args.task in ['MNLI', 'QQP']:
         from glue.finetune import main
     elif args.task in ['LAMBADA', 'WIKITEXT103']:
         from zeroshot_gpt2.evaluate import main
-    elif args.task in ['nsmc']:
+    elif args.task.lower()  == 'nsmc':
         from nsmc.finetune import main
-    elif args.task in ['paws']:
+    elif args.task.lower() == 'paws':
         from paws.finetune import main
-    elif args.task in ['qpair']:
+    elif args.task.lower() == 'qpair':
         from qpair.finetune import main
-    elif args.task in ['kornli']:
+    elif args.task.lower() == 'kornli':
         from kornli.finetune import main
-    elif args.task in ['cola']:
+    elif args.task.lower() == 'cola':
         from cola.finetune import main
+    elif args.task.lower() == 'korsts':
+        from korsts.finetune import main
     else:
         raise NotImplementedError('Task {} is not implemented.'.format(
             args.task))
