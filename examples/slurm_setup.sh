@@ -40,7 +40,7 @@ else
     declare -a arr=("book" "daum_100" "everyone_corpus_spoken" "everyone_corpus_web" "everyone_corpus_written" "ko_petitions" "ko_wiki" "kopora_namuwiki" "naver_100" "naver_news_blog" "naver_news_culture" "naver_news_economy" "naver_news_politics" "naver_news_science" "naver_news_society" "naver_news_world")
     for i in "${arr[@]}"
     do
-        cp /t2slurm/dataset/megatron/BIN/$i.train_text_document.bin $DIR/dataset/ #TODO: need to test
+        cp /t2slurm/dataset/megatron/BIN/$i.train_text_document.bin $DIR/dataset/ 
         cp /t2slurm/dataset/megatron/BIN/$i.train_text_document.idx $DIR/dataset/
     done
 fi
