@@ -26,8 +26,7 @@ ENROOT_IMAGE_PATH=$DIR/enroot_image
 if [ ! -f "$ENROOT_IMAGE_PATH/megatron+0.2.sqsh" ]; then
     echo "enroot import dockerd://megatron:0.2"
     mkdir -p $ENROOT_IMAGE_PATH
-    enroot import dockerd://megatron:0.2    #FIXME need 'docker login'
-    mv megatron+0.2.sqsh $ENROOT_IMAGE_PATH
+    enroot import --output $ENROOT_IMAGE_PATH/megatron+0.2.sqsh dockerd://megatron:0.2 
 else
     echo "$ENROOT_IMAGE_PATH/megatron+0.2.sqsh exists"
 fi
