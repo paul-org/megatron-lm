@@ -32,12 +32,13 @@ def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, end_id)
 
     for (i, line) in enumerate(lines[1:]):
         line = line.split('\t')
-        text1 = line[1]
-        text2 = line[2]
+        q1_ids = tokenizer.tokenize(line[1])
+        q2_ids = tokenizer.tokenize(line[2])
+        sep1 = tokenizer.tokenize('<unused0>')
+        sep2 = tokenizer.tokenize('<unused1>')
         label_ids = int(line[3])
-        text = text1 + '</s>' + '<unused0>' + text2 + '</s>' + '<unused0>' + text2 + '</s>' + '<unused0>' + text1 + '</s>' + '<unused1>'
-        
-        text_ids = tokenizer.tokenize(text)
+
+        text_ids = q1_ids + sep1 + q2_ids + sep1 + q2_ids + sep1 + q1_ids + sep2
 
         #select end of token index
         text_len = len(text_ids) -1
