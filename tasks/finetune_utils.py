@@ -53,7 +53,7 @@ def process_batch(batch):
 
         tokens = batch['text'].long().cuda().contiguous()
         labels = batch['label'].long().cuda().contiguous()
-        cls_index = batch['text_len'].long().cuda().contiguous()
+        cls_index = batch['end_of_token_index'].long().cuda().contiguous()
 
             # Get the masks and postition ids.
         attention_mask, loss_mask, position_ids = get_ltor_masks_and_position_ids(

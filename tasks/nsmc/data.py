@@ -9,13 +9,13 @@ from torch.utils.data import Dataset
 
 from megatron import print_rank_0
 
-def build_gpt_subtask_sample(ids, label, text_len, unique_id):
+def build_gpt_subtask_sample(ids, label, end_of_token_index, unique_id):
     """Convert to numpy and return a sample consumed by the batch producer."""
 
     ids_np = np.array(ids, dtype=np.int64)
     sample = ({'text': ids_np,
                'label': int(label),
-               'text_len': int(text_len),
+               'end_of_token_index': int(end_of_token_index),
                'uid': int(unique_id)})
 
     return sample
@@ -23,9 +23,9 @@ def build_gpt_subtask_sample(ids, label, text_len, unique_id):
 def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, end_id):
     
     with open(datapath, "r", encoding="utf-8") as f:
-            lines = []
-            for line in f:
-                lines.append(line.strip())
+        lines = []
+        for line in f:
+            lines.append(line.strip())
     
     samples = []
     num_samples = 0
@@ -39,7 +39,7 @@ def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, end_id)
         text_ids.append(end_id)
 
         #select end of token index
-        text_len = len(text_ids) -1
+        end_of_token_index = len(text_ids) -1
 
         if len(text_ids) < max_seq_length:
             text_ids.extend([pad_id] *(max_seq_length - len(text_ids)))
@@ -47,7 +47,7 @@ def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, end_id)
         else:
             text_ids = text_ids[:max_seq_length]
         
-        samples.append(build_gpt_subtask_sample(text_ids, label_ids, text_len, num_samples))
+        samples.append(build_gpt_subtask_sample(text_ids, label_ids, end_of_token_index, num_samples))
         num_samples += 1
     
     return samples
