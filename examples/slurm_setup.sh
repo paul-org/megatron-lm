@@ -17,7 +17,7 @@ fi
 cd $DIR
 DOCKER_IMAGE_COUNT=`docker images | grep megatron:0.2 | wc -l`
 if [[ "$DOCKER_IMAGE_COUNT" = "0"]]
-    docker build --tag megatron:0.2 -f docker/Dockerfile .  #FIXME: can't build an image
+    docker build --network=host --tag megatron:0.2 -f docker/Dockerfile docker/ 
 else
     echo "megatron:0.2 images exists"
 fi
