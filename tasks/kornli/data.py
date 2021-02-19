@@ -40,7 +40,8 @@ def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, end_id)
 
         text_ids = tokenizer.tokenize(text)
 
-        text_len = len(text_ids)
+        #select end of token index
+        text_len = len(text_ids) -1
 
         if len(text_ids) < max_seq_length:
             text_ids.extend([pad_id] *(max_seq_length - len(text_ids)))

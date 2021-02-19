@@ -38,12 +38,9 @@ def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, end_id)
         text = text1 + '</s>' + '<unused0>' + text2 + '</s>' + '<unused0>' + text2 + '</s>' + '<unused0>' + text1 + '</s>' + '<unused1>'
         
         text_ids = tokenizer.tokenize(text)
-        # text_ids = tokenizer.tokenize(text1)
-        # text_ids.append(pad_id)
-        # text_ids = tokenizer.tokenize(text2)
-        # text_ids.append(end_id)
 
-        text_len = len(text_ids)
+        #select end of token index
+        text_len = len(text_ids) -1
 
         if len(text_ids) < max_seq_length:
             text_ids.extend([pad_id] *(max_seq_length - len(text_ids)))

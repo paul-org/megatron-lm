@@ -68,14 +68,16 @@ class ClassificationBase(MegatronModule):
         lm_output = self.language_model(*args, **kwargs)
 
         if mpu.is_pipeline_last_stage():
-            # (b, vocab, hidden)
-            if cls_index is None:
-                pooled_output = lm_output[:, -1, :]
-            else:
-                # extract end token for each batch
-                cls_index = cls_index.unsqueeze(-1)
-                cls_index = cls_index.expand((-1,) * (cls_index.dim() - 1) + (lm_output.size(-1),))
-                pooled_output = lm_output.gather(-2, cls_index).squeeze(-2)
+
+            assert cls_index is not None
+
+            # lm output : (batch_size, seq_len, hidden_dim)
+            # cls_index : (batch_size, 1)
+
+            # extract end token for each batch
+            cls_index = cls_index.unsqueeze(-1).unsqueeze(-1)
+            cls_index = cls_index.expand((-1,) * (cls_index.dim() - 1) + (lm_output.size(-1),))
+            pooled_output = lm_output.gather(-2, cls_index).squeeze(-2)
 
             classification_output = self.classification_dropout(pooled_output)
             classification_logits = self.classification_head(classification_output)
@@ -167,4 +169,4 @@ class ClassificationLastStage(ClassificationBase):
         return super(ClassificationLastStage, self).forward(
             hidden_state,
             attention_mask,
-            cls_index)
+            cls_index=cls_index)
