@@ -7,7 +7,7 @@
 #SBATCH --output=logs/%j.%x.info.log
 #SBATCH --error=logs/%j.%x.error.log
 
-export MASTER_ADDR=`hostname -I  | cut -d' ' -f1` 
+export MASTER_ADDR=`hostname -I | cut -d' ' -f1`
 export MASTER_PORT=`comm -23 <(seq 49152 65535 | sort) <(ss -Htan | awk '{print $4}' | cut -d':' -f2 | sort -u) | shuf | head -n 1`
 export WORLD_SIZE=2
 export NCCL_DEBUG=INFO
@@ -20,7 +20,7 @@ ENROOT_IMAGE_PATH=$DIR/enroot_image
 CHECKPOINT_PATH=$DIR/checkpoint
 TOK_PATH=$DIR/tools/kogpt2.2.2_tokenizer-51200-balanced_x10.json
 
-MODE=${MODE:-check} 
+MODE=${MODE:-check}
 echo MODE:$MODE
 if [[ "$MODE" = "check" ]] ; then
 	DATASET_PATH="$DIR/dataset/ko_wiki.train_text_document"
@@ -54,7 +54,7 @@ options=" \
 	--global-batch-size 16 \
 	--seq-length 1024 \
 	--max-position-embeddings 1024 \
-	--train-iters 5000000 \
+	--train-iters 500000 \
 	--lr-decay-iters 320000 \
     --tokenizer-file $TOK_PATH \
 	--save $CHECKPOINT_PATH \
