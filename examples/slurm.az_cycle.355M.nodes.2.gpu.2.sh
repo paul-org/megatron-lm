@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --job-name=megatron-355M
 #SBATCH --nodes=2
-#SBATCH --gres=gpu:2
+#SBATCH --gpus-per-node=2
 #SBATCH --ntasks-per-node=2
 #SBATCH --partition=hpc
 #SBATCH --output=logs/%j.%x.info.log
@@ -9,7 +9,7 @@
 
 export MASTER_ADDR=`hostname -I | cut -d' ' -f1`
 export MASTER_PORT=`comm -23 <(seq 49152 65535 | sort) <(ss -Htan | awk '{print $4}' | cut -d':' -f2 | sort -u) | shuf | head -n 1`
-export WORLD_SIZE=4
+export WORLD_SIZE=$((SLURM_JOB_NUM_NODES * SLURM_GPUS_PER_NODE))
 export NCCL_DEBUG=INFO
 #export NCCL_IB_DISABLE=1
 #export NCCL_SOCKET_IFNAME=bond0
@@ -20,27 +20,28 @@ ENROOT_IMAGE_PATH=$DIR/enroot_image
 CHECKPOINT_PATH=$DIR/checkpoint
 TOK_PATH=$DIR/tools/kogpt2.2.2_tokenizer-51200-balanced_x10.json
 
+PREFIX=$DIR/dataset
+DATASET_0="$PREFIX/daum_100.train_text_document"
+DATASET_1="$PREFIX/everyone_corpus_spoken.train_text_document"
+DATASET_2="$PREFIX/everyone_corpus_web.train_text_document"
+DATASET_3="$PREFIX/everyone_corpus_written.train_text_document"
+DATASET_4="$PREFIX/ko_petitions.train_text_document"
+DATASET_5="$PREFIX/ko_wiki.train_text_document"
+DATASET_6="$PREFIX/kopora_namuwiki.train_text_document"
+DATASET_7="$PREFIX/naver_100.train_text_document"
+DATASET_8="$PREFIX/naver_news_blog.train_text_document"
+DATASET_9="$PREFIX/naver_news_culture.train_text_document"
+DATASET_10="$PREFIX/naver_news_economy.train_text_document"
+DATASET_11="$PREFIX/naver_news_politics.train_text_document"
+DATASET_12="$PREFIX/naver_news_science.train_text_document"
+DATASET_13="$PREFIX/naver_news_society.train_text_document"
+DATASET_14="$PREFIX/naver_news_world.train_text_document"
+
 echo MODE:$MODE
-if [[ "$MODE" = "check" ]] ; then
-	DATASET_PATH="$DIR/dataset/ko_wiki.train_text_document"
+if [[ "$MODE" = "check" ]]; then
+	DATASET_PATH="0.1 ${DATASET_5}"
 else
-    DATASET_0="$DIR/dataset/book.train_text_document"
-	DATASET_1="$DIR/dataset/daum_100.train_text_document"
-	DATASET_2="$DIR/dataset/everyone_corpus_spoken.train_text_document"
-	DATASET_3="$DIR/dataset/everyone_corpus_web.train_text_document"
-	DATASET_4="$DIR/dataset/everyone_corpus_written.train_text_document"
-	DATASET_5="$DIR/dataset/ko_petitions.train_text_document"
-	DATASET_6="$DIR/dataset/ko_wiki.train_text_document"
-	DATASET_7="$DIR/dataset/kopora_namuwiki.train_text_document"
-	DATASET_8="$DIR/dataset/naver_100.train_text_document"
-	DATASET_9="$DIR/dataset/naver_news_blog.train_text_document"
-	DATASET_10="$DIR/dataset/naver_news_culture.train_text_document"
-	DATASET_11="$DIR/dataset/naver_news_economy.train_text_document"
-	DATASET_12="$DIR/dataset/naver_news_politics.train_text_document"
-	DATASET_13="$DIR/dataset/naver_news_science.train_text_document"
-	DATASET_14="$DIR/dataset/naver_news_society.train_text_document"
-	DATASET_15="$DIR/dataset/naver_news_world.train_text_document"
-	DATASET_PATH="0.1 ${DATASET_0} 0.1 ${DATASET_1} 0.1 ${DATASET_2} 0.1 ${DATASET_3} 0.1 ${DATASET_4} 0.1 ${DATASET_5} 0.1 ${DATASET_6} 0.1 ${DATASET_7} 0.1 ${DATASET_8} 0.1 ${DATASET_9} 0.1 ${DATASET_10} 0.1 ${DATASET_11} 0.1 ${DATASET_12} 0.1 ${DATASET_13} 0.1 ${DATASET_14} 0.1 ${DATASET_15}"
+	DATASET_PATH="0.1 ${DATASET_0} 0.1 ${DATASET_1} 0.1 ${DATASET_2} 0.1 ${DATASET_3} 0.1 ${DATASET_4} 0.1 ${DATASET_5} 0.1 ${DATASET_6} 0.1 ${DATASET_7} 0.1 ${DATASET_8} 0.1 ${DATASET_9} 0.1 ${DATASET_10} 0.1 ${DATASET_11} 0.1 ${DATASET_12} 0.1 ${DATASET_13} 0.1 ${DATASET_14}"
 fi
 
 options=" \
@@ -79,7 +80,7 @@ options=" \
 run_cmd="unset CXX; unset CC; python -u ${DIR}/pretrain_gpt.py $@ ${options}"
 
 if [ ! -f $ENROOT_IMAGE_PATH/megatron+0.2.sqsh ]; then
-	echo "The container image for enroot dose not exists."
+	echo "The enroot image does not exist."
 	exit
 fi
 
@@ -89,7 +90,6 @@ echo WORLD_SIZE:$WORLD_SIZE
 echo SLURM_NTASKS:$SLURM_NTASKS
 echo $run_cmd
 
-cd $DIR
 srun -l \
      --container-image "$ENROOT_IMAGE_PATH/megatron+0.2.sqsh" \
 	 --container-mounts="/shared:/shared" \
