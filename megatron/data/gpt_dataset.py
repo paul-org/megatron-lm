@@ -304,6 +304,15 @@ def _build_index_mappings(name, data_prefix, documents, sizes,
         torch.distributed.get_world_size(group=mpu.get_tensor_model_parallel_group()))
 
     # Load mappings.
+    while True:
+        _idx_files = [doc_idx_filename, sample_idx_filename, shuffle_idx_filename]
+        if all(os.path.isfile(x) for x in _idx_files):
+            print('> finished checking the exsitence of idx npy files', flush=True)
+            break
+        else:
+            print("> waiting to build npy files", flush=True)
+            time.sleep(5)
+
     start_time = time.time()
     print_rank_0(' > loading doc-idx mapping from {}'.format(
         doc_idx_filename))
