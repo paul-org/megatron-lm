@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 #SBATCH --job-name=megatron-355M
 #SBATCH --nodes=1
 #SBATCH --gres=gpu:2
@@ -20,7 +20,7 @@ ENROOT_IMAGE_PATH=$DIR/enroot_image
 CHECKPOINT_PATH=$DIR/checkpoint
 TOK_PATH=$DIR/tools/kogpt2.2.2_tokenizer-51200-balanced_x10.json
 
-MODE=${MODE:-check}
+
 echo MODE:$MODE
 if [[ "$MODE" = "check" ]] ; then
 	DATASET_PATH="$DIR/dataset/ko_wiki.train_text_document"
@@ -79,16 +79,20 @@ options=" \
 
 run_cmd="unset CXX; unset CC; python -u ${DIR}/pretrain_gpt.py $@ ${options}"
 
+if [ ! -f $ENROOT_IMAGE_PATH/megatron+0.2.sqsh ]; then
+	echo "The container image for enroot dose not exists."
+	exit
+fi
+
 echo MASTER_ADDR:$MASTER_ADDR
 echo MASTER_PORT:$MASTER_PORT
-echo NODE_RANK:$NODE_RANK
 echo WORLD_SIZE:$WORLD_SIZE
 echo SLURM_NTASKS:$SLURM_NTASKS
 echo $run_cmd
 
 cd $DIR
 srun -l \
-     --container-image "/shared/home/convaicycle/enroot_image/megatron+0.2.sqsh" \
+     --container-image "$ENROOT_IMAGE_PATH/megatron+0.2.sqsh" \
 	 --container-mounts="/shared:/shared" \
 	 --container-name="megatron-355M" \
      --output=$LOG_PATH/%j.%x.log sh -c "$run_cmd"

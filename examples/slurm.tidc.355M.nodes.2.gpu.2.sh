@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 #SBATCH --job-name=megatron-355M
 #SBATCH --nodes=2
 #SBATCH --gres=gpu:2
@@ -16,7 +16,7 @@ export MASTER_ADDR=$SLURMD_NODENAME
 export MASTER_PORT=6000
 export WORLD_SIZE=4
 export NCCL_DEBUG=INFO
-#export NCCL_IB_DISABLE=1
+export NCCL_IB_DISABLE=1
 #export NCCL_SOCKET_IFNAME=bond0
 
 DATETIME=`date +'%Y-%m-%d_%H-%M-%S'`
