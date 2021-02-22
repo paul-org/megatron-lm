@@ -307,10 +307,9 @@ def _build_index_mappings(name, data_prefix, documents, sizes,
     while True:
         _idx_files = [doc_idx_filename, sample_idx_filename, shuffle_idx_filename]
         if all(os.path.isfile(x) for x in _idx_files):
-            print('> finished checking the exsitence of idx npy files', flush=True)
             break
         else:
-            print("> waiting to build npy files", flush=True)
+            print("> waiting to build npy(indexed mapping) files", flush=True)
             time.sleep(5)
 
     start_time = time.time()
