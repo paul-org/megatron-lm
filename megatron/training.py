@@ -365,7 +365,7 @@ def backward_step(optimizer, model, input_tensor, output_tensor, output_tensor_g
     # Backward pass.
     if output_tensor_grad is None:
         output_tensor = optimizer.scale_loss(output_tensor)
-    torch.autograd.backward(output_tensor.float(), grad_tensors=output_tensor_grad)
+    torch.autograd.backward(output_tensor, grad_tensors=output_tensor_grad)
 
     # Collect the grad of the input_tensor.
     input_tensor_grad = None
