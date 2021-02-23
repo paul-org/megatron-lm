@@ -91,16 +91,13 @@ class MegatronOptimizer(ABC):
                 params.append(param)
         return params
 
-
     def clip_grad_norm(self, clip_grad):
         params = self.get_parameters()
         return clip_grad_norm_fp32(params, clip_grad)
 
-
     def count_zeros(self):
         params = self.get_parameters()
         return count_zeros_fp32(params)
-
 
     @abstractmethod
     def zero_grad(self, set_to_none=True):
@@ -392,7 +389,6 @@ class Float16OptimizerWithFloat16Params(MegatronOptimizer):
 
     def reload_model_params(self):
         self._copy_model_params_to_main_params()
-
 
     @torch.no_grad()
     def step(self):
