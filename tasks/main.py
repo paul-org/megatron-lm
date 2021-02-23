@@ -90,6 +90,8 @@ if __name__ == '__main__':
         from ko_glue.boolq.fewshot.evaluate import main
     elif args.task.lower() == 'summarization':
         from summarization.finetune import main
+    elif args.task in ['mms']:
+        from marketing_mms.finetune import main
     else:
         raise NotImplementedError('Task {} is not implemented.'.format(
             args.task))
