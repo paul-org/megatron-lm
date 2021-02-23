@@ -70,6 +70,8 @@ if __name__ == '__main__':
         from qpair.finetune import main
     elif args.task in ['kornli']:
         from kornli.finetune import main
+    elif args.task in ['cola']:
+        from cola.finetune import main
     else:
         raise NotImplementedError('Task {} is not implemented.'.format(
             args.task))

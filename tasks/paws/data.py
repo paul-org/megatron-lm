@@ -26,7 +26,6 @@ def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, end_id)
         lines = []
         for line in f:
             lines.append(line.strip())
-
     samples = []
     num_samples = 0
 

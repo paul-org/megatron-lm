@@ -36,7 +36,8 @@ def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, end_id)
         label_ids = int(line[2])
 
         text_ids = tokenizer.tokenize(text)
-        text_ids.append(end_id)
+        sep1 = tokenizer.tokenize('<unused0>')
+        text_ids = text_ids + sep1
 
         #select end of token index
         if len(text_ids) < max_seq_length:
