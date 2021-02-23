@@ -53,7 +53,10 @@ def process_batch(batch):
     elif args.tokenizer_type in ['KoGPTTokenizer', 'GPT2BPETokenizer']:
 
         tokens = batch['text'].long().cuda().contiguous()
-        labels = batch['label'].long().cuda().contiguous()
+        if args.task.lower() == 'korsts':
+            labels = batch['label'].float().cuda().contiguous()
+        else:
+            labels = batch['label'].long().cuda().contiguous()
         cls_index = batch['end_of_token_index'].long().cuda().contiguous()
 
             # Get the masks and postition ids.

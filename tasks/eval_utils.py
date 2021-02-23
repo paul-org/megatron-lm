@@ -104,9 +104,10 @@ def calculate_correct_answers(name, model, dataloader,
         # For all the batches in the dataset.
         total = 0
         correct = 0
-        pearson_corr = 0.0
-        spearman_corr = 0.0
         is_gpt = args.tokenizer_type in ['KoGPTTokenizer', 'GPT2BPETokenizer']
+        if args.task.lower() == 'korsts':
+            pearson_corr = 0.0
+            spearman_corr = 0.0
         if output_predictions:
             # This option is only possible when data parallel size is 1.
             assert mpu.get_data_parallel_world_size() == 1
@@ -161,9 +162,12 @@ def calculate_correct_answers(name, model, dataloader,
                         logits.float()).data.cpu().numpy().tolist())
                     labels.extend(labels_.data.cpu().numpy().tolist())
                     ids.extend(batch['uid'].cpu().numpy().tolist())
-                if name.lower().startswith('korsts'):
-                    pearson_corr += pearsonr(logits.squeeze().cpu().numpy(), labels_.data.cpu().numpy())[0]
-                    spearman_corr += spearmanr(logits.squeeze().cpu().numpy(), labels_.data.cpu().numpy())[0]
+                if args.task.lower() == 'korsts':
+                    pearson = pearsonr(logits.squeeze().cpu().numpy(), labels_.data.cpu().numpy())[0]
+                    pearson_corr += pearson
+                    spearman = spearmanr(logits.squeeze().cpu().numpy(), labels_.data.cpu().numpy())[0]
+                    spearman_corr += spearman
+                    total += 1
                 else:
                     # for classification
                     # Compute the correct answers.
@@ -171,7 +175,7 @@ def calculate_correct_answers(name, model, dataloader,
                     corrects = (predicted == labels_)
                     # Add to the counters.
                     correct += corrects.sum().item()
-                total += labels_.size(0)
+                    total += labels_.size(0)
             else:
                 communicate(
                     tensor_send_next=output_tensor,
@@ -184,8 +188,8 @@ def calculate_correct_answers(name, model, dataloader,
 
     # Reduce.
     if mpu.is_pipeline_last_stage():
-        if name.lower().startswith('korsts'):
-            unreduced = torch.cuda.LongTensor([pearson_corr, spearman_corr, total])
+        if args.task.lower() == 'korsts':
+            unreduced = torch.cuda.FloatTensor([pearson_corr, spearman_corr, total])
             torch.distributed.all_reduce(unreduced,
                                          group=mpu.get_data_parallel_group())
             # Print on screen.
@@ -220,7 +224,7 @@ def calculate_correct_answers(name, model, dataloader,
             if output_predictions:
                 return correct_ans, total_count, (softmaxes, labels, ids)
             return correct_ans, total_count
-    if name.lower().startswith('korsts'):
+    if args.task.lower() == 'korsts':
         if output_predictions:
             return 0, 0, 0, ()
         return 0, 0, 0
