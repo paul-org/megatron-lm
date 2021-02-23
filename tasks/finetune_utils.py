@@ -25,6 +25,7 @@ from megatron import mpu
 from megatron.checkpointing import load_checkpoint
 from megatron.checkpointing import save_checkpoint
 from megatron.training import evaluate_and_print_results
+from megatron.training import get_model
 from megatron.training import setup_model_and_optimizer
 from megatron.training import train_step
 from megatron.training import training_log
@@ -288,7 +289,11 @@ def finetune(train_valid_datasets_provider, model_provider,
 
     # Build model, optimizer and learning rate scheduler.
     timers('model and optimizer').start()
-    model, optimizer, lr_scheduler = setup_model_and_optimizer(model_provider)
+    if args.epochs > 0:
+        model, optimizer, lr_scheduler = setup_model_and_optimizer(model_provider)
+    else:
+        model = get_model(model_provider)
+        args.iteration = 0
     timers('model and optimizer').stop()
 
     # If pretrained checkpoint is provided and we have not trained for
@@ -302,7 +307,8 @@ def finetune(train_valid_datasets_provider, model_provider,
         args.load = original_load
         # This is critical when only model is loaded. We should make sure
         # main parameters are also updated.
-        optimizer.reload_model_params()
+        if args.epochs > 0:
+            optimizer.reload_model_params()
     timers('pretrained checkpoint').stop()
 
     # Print setup timing.
@@ -319,5 +325,6 @@ def finetune(train_valid_datasets_provider, model_provider,
     else:
         if end_of_epoch_callback is not None:
             print_rank_0('evaluation only mode, setting epoch to -1')
-            end_of_epoch_callback(model, epoch=-1, output_predictions=True)
+            output_predictions = True if mpu.get_data_parallel_world_size() == 1 else False
+            end_of_epoch_callback(model, epoch=-1, output_predictions=output_predictions)
     print_rank_0('done :-)')
