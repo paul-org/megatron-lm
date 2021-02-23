@@ -325,6 +325,6 @@ def finetune(train_valid_datasets_provider, model_provider,
     else:
         if end_of_epoch_callback is not None:
             print_rank_0('evaluation only mode, setting epoch to -1')
-            output_predictions = True if mpu.get_data_parallel_world_size() == 1 else False
+            output_predictions = mpu.get_data_parallel_world_size() == 1
             end_of_epoch_callback(model, epoch=-1, output_predictions=output_predictions)
     print_rank_0('done :-)')
