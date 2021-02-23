@@ -47,8 +47,9 @@ def accuracy_func_provider(single_dataset_provider):
         print_rank_last('calculating metrics ...')
         correct = 0
         total = 0
-        pearson_corr = 0.0
-        spearman_corr = 0.0
+        if args.task.lower() == 'korsts':
+            pearson_corr = 0.0
+            spearman_corr = 0.0
         if output_predictions:
             assert mpu.get_data_parallel_world_size() == 1
             named_predictions = []
@@ -163,10 +164,8 @@ def calculate_correct_answers(name, model, dataloader,
                     labels.extend(labels_.data.cpu().numpy().tolist())
                     ids.extend(batch['uid'].cpu().numpy().tolist())
                 if args.task.lower() == 'korsts':
-                    pearson = pearsonr(logits.squeeze().cpu().numpy(), labels_.data.cpu().numpy())[0]
-                    pearson_corr += pearson
-                    spearman = spearmanr(logits.squeeze().cpu().numpy(), labels_.data.cpu().numpy())[0]
-                    spearman_corr += spearman
+                    pearson_corr += pearsonr(logits.squeeze().cpu().numpy(), labels_.data.cpu().numpy())[0]
+                    spearman_corr += spearmanr(logits.squeeze().cpu().numpy(), labels_.data.cpu().numpy())[0]
                     total += 1
                 else:
                     # for classification
@@ -192,7 +191,6 @@ def calculate_correct_answers(name, model, dataloader,
             unreduced = torch.cuda.FloatTensor([pearson_corr, spearman_corr, total])
             torch.distributed.all_reduce(unreduced,
                                          group=mpu.get_data_parallel_group())
-            # Print on screen.
             pearson_corr_sum = unreduced[0].item()
             spearman_corr_sum = unreduced[1].item()
             total_count = unreduced[2].item()
