@@ -47,6 +47,8 @@ def accuracy_func_provider(single_dataset_provider):
         print_rank_last('calculating metrics ...')
         correct = 0
         total = 0
+        pearson_corr = 0.0
+        spearman_corr = 0.0
         if output_predictions:
             assert mpu.get_data_parallel_world_size() == 1
             named_predictions = []
@@ -54,18 +56,34 @@ def accuracy_func_provider(single_dataset_provider):
         for name, dataloader in dataloaders:
             output = calculate_correct_answers(name, model, dataloader,
                                                epoch, output_predictions)
-            if not output_predictions:
-                correct_ans, total_count = output
+            if args.task.lower() == 'korsts':
+                if not output_predictions:
+                    pearson_corr_sum, spearman_corr_sum, total_count = output
+                else:
+                    pearson_corr_sum, spearman_corr_sum, total_count, predictions = output
+                    named_predictions.append((name, predictions))
+                    names += '_' + name
+                pearson_corr += pearson_corr_sum
+                spearman_corr += spearman_corr_sum
+                total += total_count
+                if is_last_rank():
+                    percent_pearson = float(pearson_corr) * 100.0 / float(total)
+                    percent_spearman = float(spearman_corr) * 100.0 / float(total)
+                    print(f' >> |epoch: {epoch}| overall: pearson corr. = {percent_pearson:.4f} % '
+                          f' spearman corr. = {percent_spearman:.4f} %')
             else:
-                correct_ans, total_count, predictions = output
-                named_predictions.append((name, predictions))
-                names += '_' + name
-            correct += correct_ans
-            total += total_count
-        if is_last_rank():
-            percent = float(correct) * 100.0 / float(total)
-            print(' >> |epoch: {}| overall: correct / total = {} / {} = '
-                  '{:.4f} %'.format(epoch, correct, total, percent))
+                if not output_predictions:
+                    correct_ans, total_count = output
+                else:
+                    correct_ans, total_count, predictions = output
+                    named_predictions.append((name, predictions))
+                    names += '_' + name
+                correct += correct_ans
+                total += total_count
+                if is_last_rank():
+                    percent = float(correct) * 100.0 / float(total)
+                    print(' >> |epoch: {}| overall: correct / total = {} / {} = '
+                        '{:.4f} %'.format(epoch, correct, total, percent))
 
         if output_predictions and is_last_rank():
             assert args.load is not None
@@ -144,8 +162,8 @@ def calculate_correct_answers(name, model, dataloader,
                     labels.extend(labels_.data.cpu().numpy().tolist())
                     ids.extend(batch['uid'].cpu().numpy().tolist())
                 if name.lower().startswith('korsts'):
-                    pearson_corr += pearsonr(logits.squeeze().cpu().numpy(), labels.cpu().numpy())[0]
-                    spearman_corr += spearmanr(logits.squeeze().cpu().numpy(), labels.cpu().numpy())[0]
+                    pearson_corr += pearsonr(logits.squeeze().cpu().numpy(), labels_.data.cpu().numpy())[0]
+                    spearman_corr += spearmanr(logits.squeeze().cpu().numpy(), labels_.data.cpu().numpy())[0]
                 else:
                     # for classification
                     # Compute the correct answers.
@@ -169,18 +187,18 @@ def calculate_correct_answers(name, model, dataloader,
         if name.lower().startswith('korsts'):
             unreduced = torch.cuda.LongTensor([pearson_corr, spearman_corr, total])
             torch.distributed.all_reduce(unreduced,
-                                        group=mpu.get_data_parallel_group())
+                                         group=mpu.get_data_parallel_group())
             # Print on screen.
             pearson_corr_sum = unreduced[0].item()
             spearman_corr_sum = unreduced[1].item()
-            total_count = unreduced[1].item()
+            total_count = unreduced[2].item()
             pearson_corr_avg = float(pearson_corr_sum) * 100.0 / float(total_count)
             spearman_corr_avg = float(spearman_corr_sum) * 100.0 / float(total_count)
 
             elapsed_time = time.time() - start_time
             print_rank_last(f' > |epoch: {epoch}| metrics for {name}: pearson corr.'
                             f'= {pearson_corr_avg:.4f}, spearman corr. {spearman_corr_avg:.4f}, '
-                            'elapsed time (sec): {:.3f}')
+                            f'elapsed time (sec): {elapsed_time:.3f}')
 
             if output_predictions:
                 return pearson_corr_sum, spearman_corr_sum, total_count, (softmaxes, labels, ids)
@@ -202,6 +220,11 @@ def calculate_correct_answers(name, model, dataloader,
             if output_predictions:
                 return correct_ans, total_count, (softmaxes, labels, ids)
             return correct_ans, total_count
-    if output_predictions:
-        return 0, 0, ()
-    return 0, 0
+    if name.lower().startswith('korsts'):
+        if output_predictions:
+            return 0, 0, 0, ()
+        return 0, 0, 0
+    else:
+        if output_predictions:
+            return 0, 0, ()
+        return 0, 0

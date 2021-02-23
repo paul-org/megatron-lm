@@ -40,7 +40,6 @@ def train_valid_datasets_provider():
 
 def model_provider():
     """Build the model."""
-    args = get_args()
     print_rank_0('building multichoice model for QPair ...')
     print_rank_0("world size :{}".format(mpu.get_pipeline_model_parallel_world_size()))
     if mpu.get_pipeline_model_parallel_world_size() > 1:
