@@ -50,7 +50,6 @@ def accuracy_func_provider(single_dataset_provider):
         print_rank_last('calculating metrics ...')
         correct = 0
         total = 0
-
         if output_predictions:
             assert mpu.get_data_parallel_world_size() == 1
             named_predictions = []
@@ -58,8 +57,21 @@ def accuracy_func_provider(single_dataset_provider):
         for name, dataloader in dataloaders:
             output = calculate_correct_answers(name, model, dataloader,
                                                epoch, output_predictions)
-            if not output_predictions:
-                correct_ans, total_count = output
+            if args.task.lower() == 'korsts':
+                if not output_predictions:
+                    pearson_corr_sum, spearman_corr_sum, total_count = output
+                else:
+                    pearson_corr_sum, spearman_corr_sum, total_count, predictions = output
+                    named_predictions.append((name, predictions))
+                    names += '_' + name
+                pearson_corr += pearson_corr_sum
+                spearman_corr += spearman_corr_sum
+                total += total_count
+                if is_last_rank():
+                    percent_pearson = float(pearson_corr) * 100.0 / float(total)
+                    percent_spearman = float(spearman_corr) * 100.0 / float(total)
+                    print(f' >> |epoch: {epoch}| overall: pearson corr. = {percent_pearson:.4f} % '
+                          f' spearman corr. = {percent_spearman:.4f} %')
             else:
                 correct_ans, total_count, predictions = output
                 named_predictions.append((name, predictions))
