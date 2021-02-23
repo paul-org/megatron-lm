@@ -1,22 +1,23 @@
 #!/bin/bash
 #SBATCH --job-name=megatron-355M
-#SBATCH --nodes=1
+#SBATCH --nodes=2
 #SBATCH --gpus-per-node=2
 #SBATCH --ntasks-per-node=2
+#SBATCH --partition=hpc
 #SBATCH --output=logs/%j.%x.info.log
 #SBATCH --error=logs/%j.%x.error.log
 
 #############################
 # train Megatron LM
-# [check mode]  MODE=check sbatch examples/slurm_train.nodes.x.gpu.y.sh
-# [normal mode] sbatch examples/slurm_train.nodes.x.gpu.y.sh
+# [check mode]  MODE=check sbatch slurm/cyclecloud.[size].nodes.[nodes].gpu.[gpus].sh
+# [normal mode] sbatch slurm/cyclecloud.[size].nodes.[nodes].gpu.[gpus].sh
 #############################
 
-export MASTER_ADDR=$SLURMD_NODENAME
-export MASTER_PORT=6000
+export MASTER_ADDR=`hostname -I | cut -d' ' -f1`
+export MASTER_PORT=`comm -23 <(seq 49152 65535 | sort) <(ss -Htan | awk '{print $4}' | cut -d':' -f2 | sort -u) | shuf | head -n 1`
 export WORLD_SIZE=$((SLURM_JOB_NUM_NODES * SLURM_GPUS_PER_NODE))
 export NCCL_DEBUG=INFO
-export NCCL_IB_DISABLE=1
+#export NCCL_IB_DISABLE=1
 #export NCCL_SOCKET_IFNAME=bond0
 
 DIR=`pwd`
@@ -50,7 +51,7 @@ else
 fi
 
 options=" \
-	--tensor-model-parallel-size 1 \
+	--tensor-model-parallel-size 2 \
 	--pipeline-model-parallel-size 2 \
 	--num-layers 24 \
 	--hidden-size 1024 \
@@ -82,7 +83,7 @@ options=" \
     --fp16 "
 
 
-run_cmd="python -u $DIR/pretrain_gpt.py $@ $options"
+run_cmd="unset CXX; unset CC; python -u ${DIR}/pretrain_gpt.py $@ ${options}"
 
 if [ ! -f $ENROOT_IMAGE_PATH/megatron+0.2.sqsh ]; then
 	echo "The enroot image does not exist."
@@ -97,7 +98,7 @@ echo $run_cmd
 
 srun -l \
      --container-image="$ENROOT_IMAGE_PATH/megatron+0.2.sqsh" \
-	 --container-mounts="/t2slurm:/t2slurm" \
+	 --container-mounts="/shared:/shared" \
 	 --container-name="megatron-355M" \
      --output=$LOG_PATH/%j.%x.log sh -c "$run_cmd"
 set +x

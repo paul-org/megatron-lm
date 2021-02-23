@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 
 #############################
 # train environment setting
@@ -17,7 +17,7 @@ fi
 cd $DIR
 DOCKER_IMAGE_COUNT=`docker images | grep megatron:0.2 | wc -l`
 if [[ "$DOCKER_IMAGE_COUNT" = "0"]]
-    docker build --network=host --tag megatron:0.2 -f docker/Dockerfile docker/ 
+    docker build --network=host --tag megatron:0.2 -f docker/Dockerfile docker/
 else
     echo "megatron:0.2 images exists"
 fi
@@ -26,7 +26,7 @@ ENROOT_IMAGE_PATH=$DIR/enroot_image
 if [ ! -f "$ENROOT_IMAGE_PATH/megatron+0.2.sqsh" ]; then
     echo "enroot import dockerd://megatron:0.2"
     mkdir -p $ENROOT_IMAGE_PATH
-    enroot import --output $ENROOT_IMAGE_PATH/megatron+0.2.sqsh dockerd://megatron:0.2 
+    enroot import --output $ENROOT_IMAGE_PATH/megatron+0.2.sqsh dockerd://megatron:0.2
 else
     echo "$ENROOT_IMAGE_PATH/megatron+0.2.sqsh exists"
 fi
@@ -37,10 +37,11 @@ if [[ "$MODE" = "check" ]] ; then
 	wget -O $DIR/dataset/ko_wiki.train_text_document.bin https://covaistorage.blob.core.windows.net/slumtest/megatron/ko_wiki.train_text_document.bin
     wget -O $DIR/dataset/ko_wiki.train_text_document.idx https://covaistorage.blob.core.windows.net/slumtest/megatron/ko_wiki.train_text_document.idx
 else
+    # this works only on tidc slurm
     declare -a arr=("book" "daum_100" "everyone_corpus_spoken" "everyone_corpus_web" "everyone_corpus_written" "ko_petitions" "ko_wiki" "kopora_namuwiki" "naver_100" "naver_news_blog" "naver_news_culture" "naver_news_economy" "naver_news_politics" "naver_news_science" "naver_news_society" "naver_news_world")
     for i in "${arr[@]}"
     do
-        cp /t2slurm/dataset/megatron/BIN/$i.train_text_document.bin $DIR/dataset/ 
+        cp /t2slurm/dataset/megatron/BIN/$i.train_text_document.bin $DIR/dataset/
         cp /t2slurm/dataset/megatron/BIN/$i.train_text_document.idx $DIR/dataset/
     done
 fi
