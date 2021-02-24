@@ -76,6 +76,29 @@ def build_train_valid_test_datasets(data_prefix, data_impl, splits_string,
     return (blending_train_dataset, blending_valid_dataset,
             blending_test_dataset)
 
+def build_ppl_datasets(data_prefix, data_impl, ppl_num_samples,
+                       seq_length, seed, skip_warmup):
+    """build ppl datasets"""
+    
+    ppl_datasets=[]
+    # Indexed dataset.
+    for i in range(len(data_prefix)):
+        indexed_dataset = get_indexed_dataset_(data_prefix[i],
+                                            data_impl,
+                                            skip_warmup)
+        total_num_of_documents = indexed_dataset.sizes.shape[0]
+        documents=np.arange(0, total_num_of_documents,step=1, dtype=np.int32)
+        name= data_prefix[i].split('/')[-1] 
+        ppl_dataset = GPTDataset(name, data_prefix[i],
+                                     documents, 
+                                     indexed_dataset,
+                                     ppl_num_samples,
+                                     seq_length, seed)
+        ppl_datasets.append((name, ppl_dataset))                            
+    
+    print_rank_0(" > finished building indexed ppl dataset ")
+    
+    return ppl_datasets
 
 def _build_train_valid_test_datasets(data_prefix, data_impl, splits_string,
                                      train_valid_test_num_samples,
@@ -89,7 +112,7 @@ def _build_train_valid_test_datasets(data_prefix, data_impl, splits_string,
 
     total_num_of_documents = indexed_dataset.sizes.shape[0]
     splits = get_train_valid_test_split_(splits_string, total_num_of_documents)
-
+    
     # Print stats about the splits.
     print_rank_0(' > dataset split:')
 
