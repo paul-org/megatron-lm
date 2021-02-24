@@ -22,7 +22,7 @@ from megatron import print_rank_0
 from megatron import get_timers
 from megatron import get_tokenizer
 from megatron import mpu
-from megatron.data.gpt_dataset import build_train_valid_test_datasets
+from megatron.data.gpt_dataset import build_train_valid_test_datasets, build_ppl_datasets
 from megatron.model import (GPTModel,
                             GPTModelFirstStage,
                             GPTModelIntermediateStage,
@@ -140,9 +140,23 @@ def train_valid_test_datasets_provider(train_val_test_num_samples):
 
     return train_ds, valid_ds, test_ds
 
+def ppl_datasets_provider(num_samples):
+    args = get_args()
+
+    print_rank_0('> building ppl datasets for GPT ...')
+    ppl_ds_list = build_ppl_datasets(
+        data_prefix=args.ppl_data_path,
+        data_impl=args.data_impl,
+        ppl_num_samples=num_samples,
+        seq_length=args.seq_length,
+        seed=args.seed,
+        skip_warmup=(not args.mmap_warmup))
+    print_rank_0("> finished creating evaluation ppl datasets ...")
+
+    return ppl_ds_list
 
 if __name__ == "__main__":
 
-    pretrain(train_valid_test_datasets_provider, model_provider, forward_step,
+    pretrain(train_valid_test_datasets_provider, model_provider, forward_step, ppl_datasets_provider,
              args_defaults={'tokenizer_type': 'KoGPTTokenizer',
                             'scaled_upper_triang_masked_softmax_fusion': True})
