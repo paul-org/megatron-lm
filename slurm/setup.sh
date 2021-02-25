@@ -4,7 +4,7 @@
 # train environment setting
 #############################
 
-#git clone Megatron-LM repo & tokenizer
+# clone Megatron-LM repo
 DIR=$HOME/Megatron-LM
 if [ ! -d "$DIR" ]; then
     cd $HOME
@@ -13,7 +13,7 @@ else
     echo "$DIR exists"
 fi
 
-#enroot import and image check
+# import and check enroot image
 cd $DIR
 DOCKER_IMAGE_COUNT=`docker images | grep megatron:0.2 | wc -l`
 if [[ "$DOCKER_IMAGE_COUNT" = "0" ]]; then
@@ -31,18 +31,16 @@ else
     echo "$ENROOT_IMAGE_PATH/megatron+0.2.sqsh exists"
 fi
 
-#slum data download
+# download slurm data
 mkdir -p $DIR/dataset
 if [[ "$MODE" = "check" ]] ; then
-	wget -O $DIR/dataset/ko_wiki.train_text_document.bin https://covaistorage.blob.core.windows.net/slumtest/megatron/ko_wiki.train_text_document.bin
-    wget -O $DIR/dataset/ko_wiki.train_text_document.idx https://covaistorage.blob.core.windows.net/slumtest/megatron/ko_wiki.train_text_document.idx
+    wget -N -P $DIR/dataset https://covaistorage.blob.core.windows.net/slumtest/megatron/ko_wiki.train_text_document.idx
+	wget -N -P $DIR/dataset https://covaistorage.blob.core.windows.net/slumtest/megatron/ko_wiki.train_text_document.bin
 else
-    # works on TiDC slurm only
-    declare -a arr=("book" "daum_100" "everyone_corpus_spoken" "everyone_corpus_web" "everyone_corpus_written" "ko_petitions" "ko_wiki" "kopora_namuwiki" "naver_100" "naver_news_blog" "naver_news_culture" "naver_news_economy" "naver_news_politics" "naver_news_science" "naver_news_society" "naver_news_world")
-    for i in "${arr[@]}"
+    for f in "daum_100" "everyone_corpus_spoken" "everyone_corpus_web" "everyone_corpus_written" "ko_petitions" "ko_wiki" "kopora_namuwiki" "naver_100" "naver_news_blog" "naver_news_culture" "naver_news_economy" "naver_news_politics" "naver_news_science" "naver_news_society" "naver_news_world"
     do
-        cp /t2slurm/dataset/megatron/BIN/$i.train_text_document.bin $DIR/dataset/
-        cp /t2slurm/dataset/megatron/BIN/$i.train_text_document.idx $DIR/dataset/
+	    wget -N -P $DIR/dataset https://covaistorage.blob.core.windows.net/slumtest/BIN/$f.train_text_document.idx
+	    wget -N -P $DIR/dataset https://covaistorage.blob.core.windows.net/slumtest/BIN/$f.train_text_document.bin
     done
 fi
 
