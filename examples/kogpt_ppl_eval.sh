@@ -13,11 +13,10 @@ DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
                   --master_addr localhost \
                   --master_port 6000"
 
-VALID_DATA=$1
-echo $VALID_DATA
-
 TASK="KOGPT_PPL"
 
+VALID_DATA=$1
+echo $VALID_DATA
 PRETRAINED_CHECKPOINT=checkpoints/gpt2_1B_test_metalearn/
 
 PYTHONPATH=. python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py \
