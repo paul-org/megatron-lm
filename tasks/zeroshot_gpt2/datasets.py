@@ -34,6 +34,8 @@ def build_dataset(task):
         return _build_lambada_dataset()
     if task == 'WIKITEXT103':
         return _build_wikitext103_dataset()
+    if task == 'KOGPT_PPL':
+        return _build_kogpt_dataset()
 
     raise NotImplementedError('dataset for {} task is not '
                               'implemented.'.format(task))
@@ -146,9 +148,34 @@ def _build_wikitext103_dataset():
 
     assert len(args.valid_data) == 1
     with open(args.valid_data[0], "rb") as reader:
+        print_rank_0(f'reading : {args.valid_data[0]}')
         entire_data = reader.read().decode('utf-8')
     num_original_tokens = len(entire_data.strip().split(" "))
+    print_rank_0(f'entire_data : {entire_data}')
     entire_data = get_detokenizer(args.valid_data[0])(entire_data)
+    tokenized_data = tokenizer.tokenize(entire_data)
+    print_rank_0(f'tokenized_data : {tokenized_data}')
+    num_tokenized_tokens = len(tokenized_data)
+
+    val_dataset = _LMDataset(tokenized_data, args.seq_length, tokenizer.eod,
+                             num_original_tokens, num_tokenized_tokens,
+                             args.overlapping_eval)
+    print_rank_0(' > number of original tokens: {}, number of detokenized '
+                 'tokens: {}'.format(num_original_tokens, num_tokenized_tokens))
+
+    return val_dataset
+
+
+def _build_kogpt_dataset():
+    """"""
+    args = get_args()
+    tokenizer = get_tokenizer()
+
+    assert len(args.valid_data) == 1
+    with open(args.valid_data[0], "rb") as reader:
+        print_rank_0(f'reading : {args.valid_data[0]}')
+        entire_data = reader.read().decode('utf-8')
+    num_original_tokens = len(entire_data.strip().split(" "))
     tokenized_data = tokenizer.tokenize(entire_data)
     num_tokenized_tokens = len(tokenized_data)
 
