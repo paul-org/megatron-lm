@@ -148,13 +148,10 @@ def _build_wikitext103_dataset():
 
     assert len(args.valid_data) == 1
     with open(args.valid_data[0], "rb") as reader:
-        print_rank_0(f'reading : {args.valid_data[0]}')
         entire_data = reader.read().decode('utf-8')
     num_original_tokens = len(entire_data.strip().split(" "))
-    print_rank_0(f'entire_data : {entire_data}')
     entire_data = get_detokenizer(args.valid_data[0])(entire_data)
     tokenized_data = tokenizer.tokenize(entire_data)
-    print_rank_0(f'tokenized_data : {tokenized_data}')
     num_tokenized_tokens = len(tokenized_data)
 
     val_dataset = _LMDataset(tokenized_data, args.seq_length, tokenizer.eod,
