@@ -99,6 +99,5 @@ echo $run_cmd
 srun -l \
      --container-image="$ENROOT_IMAGE_PATH/megatron+0.2.sqsh" \
 	 --container-mounts="/mnt/nfs-singlenode:/mnt/nfs-singlenode" \
-	 --container-name="megatron-355M" \
      --output=$LOG_PATH/%j.%x.log sh -c "$run_cmd"
 set +x
