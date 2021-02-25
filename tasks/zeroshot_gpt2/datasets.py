@@ -17,6 +17,7 @@
 
 import json
 import math
+import itertools
 
 import numpy as np
 import torch
@@ -173,13 +174,12 @@ def _build_kogpt_dataset():
         print_rank_0(f'reading : {args.valid_data[0]}')
         entire_data = reader.read().decode('utf-8')
     num_original_tokens = len(entire_data.strip().split(" "))
-    tokenized_data = tokenizer.tokenize(entire_data)
+    tokenized_sents = [tokenizer.tokenize(i + '\n')  for i in entire_data.split("\n")]
+    tokenized_data = list(itertools.chain.from_iterable(tokenized_sents))
     num_tokenized_tokens = len(tokenized_data)
-
     val_dataset = _LMDataset(tokenized_data, args.seq_length, tokenizer.eod,
                              num_original_tokens, num_tokenized_tokens,
                              args.overlapping_eval)
-    print_rank_0(' > number of original tokens: {}, number of detokenized '
-                 'tokens: {}'.format(num_original_tokens, num_tokenized_tokens))
-
+    print_rank_0(f' > number of original tokens: {num_original_tokens}, number of tokenized '
+                 f'tokens: {num_tokenized_tokens}')
     return val_dataset
