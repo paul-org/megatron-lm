@@ -98,6 +98,6 @@ echo $run_cmd
 
 srun -l \
      --container-image="$ENROOT_IMAGE_PATH/megatron+0.2.sqsh" \
-	 --container-mounts="/shared:/shared" \
+	 --container-mounts="/cycleanf:/cycleanf" \
      --output=$LOG_PATH/%j.%x.log sh -c "$run_cmd"
 set +x
