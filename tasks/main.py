@@ -74,6 +74,8 @@ if __name__ == '__main__':
         from cola.finetune import main
     elif args.task.lower() == 'korsts':
         from korsts.finetune import main
+    elif args.task.lower() == 'boolq':
+        from ko_glue.boolq.finetune import main
     else:
         raise NotImplementedError('Task {} is not implemented.'.format(
             args.task))

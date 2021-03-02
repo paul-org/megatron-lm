@@ -63,4 +63,4 @@ python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py \
                --eval-interval 200 \
                --eval-iters 500 \
                --fp16 \
-               --scaled-upper-triang-masked-softmax-fusion true |tee out_230000.txt
+               --scaled-upper-triang-masked-softmax-fusion true
