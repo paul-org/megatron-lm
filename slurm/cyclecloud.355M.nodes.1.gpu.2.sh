@@ -13,7 +13,7 @@
 # [normal mode] sbatch slurm/cyclecloud.[size].nodes.[nodes].gpu.[gpus].sh
 #############################
 
-export MASTER_ADDR=`hostname -I | cut -d' ' -f1`
+export MASTER_ADDR=`hostname -i | cut -d' ' -f1`
 export MASTER_PORT=`comm -23 <(seq 49152 65535 | sort) <(ss -Htan | awk '{print $4}' | cut -d':' -f2 | sort -u) | shuf | head -n 1`
 export WORLD_SIZE=$((SLURM_JOB_NUM_NODES * SLURM_GPUS_PER_NODE))
 export NCCL_DEBUG=INFO
