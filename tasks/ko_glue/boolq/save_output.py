@@ -3,8 +3,8 @@ import csv
 
 
 def main(datapath: str = './subtask-dataset/glue/Test_BoolQ.tsv',
-         predpath: str = './output/predictions_boolq_metric.pt',
-         savepath: str = './output/Test_BoolQ.tsv'):
+         predpath: str = './outputs/predictions_boolq_metric.pt',
+         savepath: str = './outputs/Test_BoolQ.tsv'):
 
     target_idx = 5
     round_digit = 3
