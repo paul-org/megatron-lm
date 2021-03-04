@@ -52,7 +52,7 @@ python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py \
                --lr 0.5e-5 \
                --lr-warmup-fraction 0.065 \
                --lr-decay-style linear \
-               --save-interval 1000 \
+               --save-interval 3500 \
                --save $CHECKPOINT_PATH \
                --tensorboard-dir $CHECKPOINT_PATH \
                --log-interval 10 \
