@@ -949,11 +949,7 @@ def build_ppl_data_iterator(build_ppl_datasets_provider):
     args.do_ppl = flags[0].item()
 
     # Build iterators.
-    if ppl_dataloader_list:
-        #ppl_dataloader = iter(ppl_dataloader)
-        ppl_dataloader_list=[(data_loader[0], iter(data_loader[1])) for data_loader in ppl_dataloader_list]
-    else:
-        ppl_dataloader_list = None
+    ppl_dataloader_list=[(data_loader[0], iter(data_loader[1])) for data_loader in ppl_dataloader_list]
 
     return ppl_dataloader_list
 
