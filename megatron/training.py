@@ -844,8 +844,8 @@ def train(forward_step_func, model, optimizer, lr_scheduler,
             if args.ppl_data_path:
                 evaluate_and_print_results_for_ppl(prefix, forward_step_func,
                                         ppl_data_iterators, model,
-                                        iteration, False)
-            
+                                        iteration, 20, False)
+
         # Checkpointing
         saved_checkpoint = False
         if args.save and args.save_interval and \
@@ -853,7 +853,7 @@ def train(forward_step_func, model, optimizer, lr_scheduler,
             save_checkpoint_and_time(iteration, model, optimizer,
                                      lr_scheduler)
             saved_checkpoint = True
-        
+
         # Exiting based on duration
         if args.exit_duration_in_mins:
             train_time = (time.time() - _TRAIN_START_TIME) / 60.0
@@ -924,7 +924,7 @@ def evaluate(forward_step_func, data_iterator, model, verbose=False):
                         tensor_send_prev=None,
                         recv_forward=False,
                         recv_backward=False)
-            
+
             args.consumed_valid_samples += mpu.get_data_parallel_world_size() \
                                            * args.micro_batch_size \
                                            * get_num_microbatches()
@@ -936,9 +936,10 @@ def evaluate(forward_step_func, data_iterator, model, verbose=False):
 
     return total_loss_dict
 
+
 def evaluate_and_print_results_for_ppl(prefix, forward_step_func,
                                data_iterator_list, model,
-                               iteration, verbose=False):
+                               iteration, ppl_cross_entropy_max=20, verbose=False):
     """Helper function to evaluate and dump results on screen."""
     args = get_args()
     writer = get_tensorboard_writer()
@@ -946,10 +947,9 @@ def evaluate_and_print_results_for_ppl(prefix, forward_step_func,
     length=0
 
     if not data_iterator_list:
-        data_iterator_list=[(i.split('/')[-1], None) for i in args.ppl_data_path] 
+        data_iterator_list=[(i.split('/')[-1], None) for i in args.ppl_data_path]
 
-    for _data_iterator in data_iterator_list:
-        ppl_ds_name, data_iterator =_data_iterator
+    for ppl_ds_name, data_iterator in data_iterator_list:
         total_loss_dict = evaluate(forward_step_func, data_iterator, model, verbose)
         #restore consumed valid samples by excuting evaluate function above.
         args.consumed_valid_samples -= mpu.get_data_parallel_world_size() \
@@ -958,25 +958,26 @@ def evaluate_and_print_results_for_ppl(prefix, forward_step_func,
         string = ' {} : validation loss at {} | '.format(ppl_ds_name, prefix)
         for key in total_loss_dict:
             string += '{} value: {:.6E} | '.format(key, total_loss_dict[key].item())
-            ppl = math.exp(min(20, total_loss_dict[key].item()))
+            ppl = math.exp(min(ppl_cross_entropy_max, total_loss_dict[key].item()))
             string += '{} PPL: {:.6E} | '.format(key, ppl)
-            if writer and is_last_rank():  
+            if writer and is_last_rank():
                 writer.add_scalar('PPL Corpus/{}| {} value-validation'.format(ppl_ds_name,key),
                                 total_loss_dict[key].item(),
                                 iteration)
                 writer.add_scalar('PPL Corpus/{}| {} ppl-validation'.format(ppl_ds_name, key), ppl, iteration)
-                # writer.add_scalar('PPL Corpus/{}| {} value-validation vs samples'.format(ppl_ds_name, key),
-                #                 total_loss_dict[key].item(),
-                #                 args.consumed_train_samples)
-                # writer.add_scalar('PPL Corpus/{}| {} ppl-validation vs samples'.format(ppl_ds_name, key), ppl,
-                #                 args.consumed_train_samples)
+                writer.add_scalar('PPL Corpus/{}| {} value-validation vs samples'.format(ppl_ds_name, key),
+                                total_loss_dict[key].item(),
+                                args.consumed_train_samples)
+                writer.add_scalar('PPL Corpus/{}| {} ppl-validation vs samples'.format(ppl_ds_name, key), ppl,
+                                args.consumed_train_samples)
         log.append(string)
         length = max(length, len(string))
-    
+
     print_rank_last('-' * (length + 1))
     print_rank_last('[PPL Dataset Evaluation]'+'\n')
     print_rank_last('\n'.join(log))
     print_rank_last('-' * (length + 1))
+
 
 def evaluate_and_print_results(prefix, forward_step_func,
                                data_iterator, model,
@@ -1010,38 +1011,25 @@ def evaluate_and_print_results(prefix, forward_step_func,
 
 def build_ppl_data_iterator(build_ppl_datasets_provider):
     args = get_args()
-    ppl_dataloader = None
     ppl_dataloader_list= []
     print_rank_0('> building ppl datasets ...')
-    
+
     if mpu.get_tensor_model_parallel_rank() == 0:
-        eval_iters = (args.train_iters // args.eval_interval + 1) * \
+        ppl_iters = (args.train_iters // args.eval_interval + 1) * \
                       args.eval_iters
-        ppl_iters= eval_iters
+
         # test_iters = args.eval_iters
-        ppl_num_samples= eval_iters * args.global_batch_size
-        
+        ppl_num_samples= ppl_iters * args.global_batch_size
+
         # Build the datasets.
         ppl_ds_list = build_ppl_datasets_provider(ppl_num_samples)
 
         # Build dataloders.
-        ppl_dataloader_list =[ (x[0], build_pretraining_data_loader(
-                                x[1], args.consumed_valid_samples)) for x in ppl_ds_list ]
-
-        do_ppl = ppl_dataloader_list is not None and args.eval_iters > 0
-        # Need to broadcast num_tokens and num_type_tokens.
-        flags = torch.cuda.LongTensor([int(do_ppl)])
-    else:
-        flags = torch.cuda.LongTensor([0])
-
-    # Broadcast num tokens.
-    torch.distributed.broadcast(flags,
-                                mpu.get_tensor_model_parallel_src_rank(),
-                                group=mpu.get_tensor_model_parallel_group())
-    args.do_ppl = flags[0].item()
+        ppl_dataloader_list =[ (name, build_pretraining_data_loader(
+                                ppl_dataset, args.consumed_valid_samples)) for name, ppl_dataset in ppl_ds_list ]
 
     # Build iterators.
-    ppl_dataloader_list=[(data_loader[0], iter(data_loader[1])) for data_loader in ppl_dataloader_list]
+    ppl_dataloader_list=[(name, iter(data_loader)) for name, data_loader in ppl_dataloader_list]
 
     return ppl_dataloader_list
 
