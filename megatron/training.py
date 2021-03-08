@@ -918,38 +918,25 @@ def cyclic_iter(iter):
 
 def build_ppl_data_iterator(build_ppl_datasets_provider):
     args = get_args()
-    ppl_dataloader = None
     ppl_dataloader_list= []
     print_rank_0('> building ppl datasets ...')
 
     if mpu.get_tensor_model_parallel_rank() == 0:
-        eval_iters = (args.train_iters // args.eval_interval + 1) * \
+        ppl_iters = (args.train_iters // args.eval_interval + 1) * \
                       args.eval_iters
-        ppl_iters= eval_iters
+
         # test_iters = args.eval_iters
-        ppl_num_samples= eval_iters * args.global_batch_size
+        ppl_num_samples= ppl_iters * args.global_batch_size
 
         # Build the datasets.
         ppl_ds_list = build_ppl_datasets_provider(ppl_num_samples)
 
         # Build dataloders.
-        ppl_dataloader_list =[ (x[0], build_pretraining_data_loader(
-                                x[1], args.consumed_valid_samples)) for x in ppl_ds_list ]
-
-        do_ppl = ppl_dataloader_list is not None and args.eval_iters > 0
-        # Need to broadcast num_tokens and num_type_tokens.
-        flags = torch.cuda.LongTensor([int(do_ppl)])
-    else:
-        flags = torch.cuda.LongTensor([0])
-
-    # Broadcast num tokens.
-    torch.distributed.broadcast(flags,
-                                mpu.get_tensor_model_parallel_src_rank(),
-                                group=mpu.get_tensor_model_parallel_group())
-    args.do_ppl = flags[0].item()
+        ppl_dataloader_list =[ (name, build_pretraining_data_loader(
+                                ppl_dataset, args.consumed_valid_samples)) for name, ppl_dataset in ppl_ds_list ]
 
     # Build iterators.
-    ppl_dataloader_list=[(data_loader[0], iter(data_loader[1])) for data_loader in ppl_dataloader_list]
+    ppl_dataloader_list=[(name, iter(data_loader)) for name, data_loader in ppl_dataloader_list]
 
     return ppl_dataloader_list
 
