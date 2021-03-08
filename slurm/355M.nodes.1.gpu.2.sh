@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH --job-name=megatron-355M
-#SBATCH --nodes=2
+#SBATCH --nodes=1
 #SBATCH --gpus-per-node=2
 #SBATCH --ntasks-per-node=2
 #SBATCH --output=logs/%j.%x.info.log
@@ -8,15 +8,18 @@
 
 #############################
 # train Megatron LM
-# [check mode]  MODE=check sbatch slurm/oci.[size].nodes.[nodes].gpu.[gpus].sh
-# [normal mode] sbatch slurm/oci.[size].nodes.[nodes].gpu.[gpus].sh
+# [check mode]  MODE=check sbatch slurm/[size].nodes.[nodes].gpu.[gpus].sh
+# [normal mode] sbatch slurm/[size].nodes.[nodes].gpu.[gpus].sh
 #############################
 
 export MASTER_ADDR=`hostname -i | cut -d' ' -f1`
 export MASTER_PORT=`comm -23 <(seq 49152 65535 | sort) <(ss -Htan | awk '{print $4}' | cut -d':' -f2 | sort -u) | shuf | head -n 1`
 export WORLD_SIZE=$((SLURM_JOB_NUM_NODES * SLURM_GPUS_PER_NODE))
 export NCCL_DEBUG=INFO
-# export NCCL_IB_DISABLE=1
+case `hostname` in
+	ddp*|DDP*)
+		export NCCL_IB_DISABLE=1
+esac
 #export NCCL_SOCKET_IFNAME=bond0
 
 DIR=`pwd`
@@ -50,7 +53,7 @@ else
 fi
 
 options=" \
-	--tensor-model-parallel-size 2 \
+	--tensor-model-parallel-size 1 \
 	--pipeline-model-parallel-size 2 \
 	--num-layers 24 \
 	--hidden-size 1024 \

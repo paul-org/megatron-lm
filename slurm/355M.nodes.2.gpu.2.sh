@@ -8,15 +8,18 @@
 
 #############################
 # train Megatron LM
-# [check mode]  MODE=check sbatch slurm/tidc.[size].nodes.[nodes].gpu.[gpus].sh
-# [normal mode] sbatch slurm/tidc.[size].nodes.[nodes].gpu.[gpus].sh
+# [check mode]  MODE=check sbatch slurm/[size].nodes.[nodes].gpu.[gpus].sh
+# [normal mode] sbatch slurm/[size].nodes.[nodes].gpu.[gpus].sh
 #############################
 
 export MASTER_ADDR=`hostname -i | cut -d' ' -f1`
 export MASTER_PORT=`comm -23 <(seq 49152 65535 | sort) <(ss -Htan | awk '{print $4}' | cut -d':' -f2 | sort -u) | shuf | head -n 1`
 export WORLD_SIZE=$((SLURM_JOB_NUM_NODES * SLURM_GPUS_PER_NODE))
 export NCCL_DEBUG=INFO
-export NCCL_IB_DISABLE=1
+case `hostname` in
+	DDP*|ddp*)
+		export NCCL_IB_DISABLE=1
+esac
 #export NCCL_SOCKET_IFNAME=bond0
 
 DIR=`pwd`
