@@ -33,6 +33,7 @@ from megatron.model import (GPTModel,
 from megatron.training import get_model
 from megatron.text_generation_utils import generate_and_write_samples_unconditional
 from megatron.text_generation_utils import generate_samples_input_from_file
+from megatron.text_generation_utils import generate_samples_input_from_mms
 from megatron.text_generation_utils import generate_samples_interactive
 
 
@@ -89,6 +90,8 @@ def add_text_generate_args(parser):
     group.add_argument("--recompute", action='store_true',
                        help='During generation recompute all attention '
                        'instead of using previously computed keys/values.')
+    group.add_argument("--paraphrasing", action='store_true',
+                       help='Save paraphrasing sentences')
 
     return parser
 
@@ -109,7 +112,10 @@ def main():
     if args.num_samples == 0:
         args.micro_batch_size = 1
         if args.sample_input_file != None:
-            generate_samples_input_from_file(model, args.multiline_sample)
+            if args.paraphrasing:
+                generate_samples_input_from_mms(model)
+            else:
+                generate_samples_input_from_file(model, args.multiline_sample)
         else:
             generate_samples_interactive(model)
     else:

@@ -97,8 +97,134 @@ def compress(texts: list) -> list:
     return results
 
 
-def generate_samples_input_from_file(model, multiline=False):
+def generate_samples_input_from_mms(model):
+    args = get_args()
+    tokenizer = get_tokenizer()
 
+    # Read the sample file and open the output file.
+    assert args.sample_input_file is not None, \
+        'sample input file is not provided.'
+    if mpu.is_pipeline_first_stage() and mpu.get_tensor_model_parallel_rank() == 0:
+        lines = []
+        with open(args.sample_input_file, "r", encoding="utf-8") as f:
+            for line_idx, line in enumerate(f):
+                if line_idx == 0:
+                    continue
+                line = line.strip().split(',')
+                for idx in range(2):
+                    # forward
+                    if idx == 1:
+                        text_a = line[0]
+                        # summary
+                        sep1 = '<unused0>'
+                    # reverse
+                    else:
+                        text_a = line[1]
+                        # generation
+                        sep1 = '<unused1>'
+
+                    if text_a == "":
+                        continue
+
+                    text_ids = text_a + sep1
+                    lines.append(text_ids)
+
+        # end of line
+        lines = lines + ['\n']
+        input_count = len(lines)
+        input_pos = 0
+        if args.sample_output_file is None:
+            sample_output_file = args.sample_input_file + ".out"
+            print('`sample-output-file` not specified, setting '
+                  'it to {}'.format(sample_output_file))
+        else:
+            sample_output_file = args.sample_output_file
+        fname_out = open(sample_output_file, "w+")
+
+    context_count = 0
+    model.eval()
+    with torch.no_grad():
+        while True:
+            terminate_runs = 0
+            raw_text_len = 0
+
+            if mpu.is_pipeline_first_stage() \
+               and mpu.get_tensor_model_parallel_rank() == 0:
+                raw_text = lines[input_pos]
+                input_pos += 1
+                if input_pos == input_count:
+                    raw_text = "stop"
+                raw_text_len = len(raw_text)
+
+                if "stop" in raw_text:
+                    terminate_runs = 1
+                else:
+                    context_tokens = tokenizer.tokenize(raw_text)
+                    context_length = len(context_tokens)
+
+                    if context_length >= (args.seq_length // 2):
+                        print("\nContext length", context_length,
+                              "\nPlease give smaller context (half of the "
+                              "sequence length)!", flush=True)
+                        continue
+            else:
+                context_tokens = tokenizer.tokenize("EMPTY TEXT")
+                context_length = 0
+
+            input_info = [terminate_runs, raw_text_len, context_length]
+            input_info_tensor = torch.cuda.LongTensor(input_info)
+            torch.distributed.all_reduce(input_info_tensor,
+                                         group=mpu.get_model_parallel_group())
+            terminate_runs = input_info_tensor[0].item()
+            raw_text_len = input_info_tensor[1].item()
+            context_length = input_info_tensor[2].item()
+
+            if terminate_runs == 1:
+                return
+
+            # For pipeline parallel we send context tokens to other stages
+            # so they get the lengths correct
+            if mpu.get_tensor_model_parallel_rank() == 0 \
+               and args.pipeline_model_parallel_size > 1:
+                if mpu.is_pipeline_first_stage():
+                    src = mpu.get_pipeline_model_parallel_first_rank()
+                    group = mpu.get_pipeline_model_parallel_group()
+                    context_tokens_tensor = torch.cuda.LongTensor(context_tokens)
+                    torch.distributed.broadcast(context_tokens_tensor, src, group)
+                else:
+                    src = mpu.get_pipeline_model_parallel_first_rank()
+                    group = mpu.get_pipeline_model_parallel_group()
+                    context_tokens_tensor = torch.empty(context_length,
+                                                        dtype=torch.int64,
+                                                        device=torch.device("cuda"))
+                    torch.distributed.broadcast(context_tokens_tensor, src, group)
+                    context_tokens = context_tokens_tensor.cpu().numpy().tolist()
+
+            token_stream = get_token_stream(model, [context_tokens])
+            for _, decode_tokens in enumerate(token_stream):
+                pass
+
+            if mpu.get_tensor_model_parallel_rank() == 0:
+                if mpu.is_pipeline_first_stage():
+                    decode_tokens, _ = decode_tokens
+                    decode_tokens = decode_tokens[0].cpu().numpy().tolist()
+                    trim_decode_tokens = tokenizer.detokenize(
+                    decode_tokens[context_length:])
+                    # context or label
+                    fname_out.write(trim_decode_tokens)
+                    if input_pos % 2 == 0:
+                        fname_out.write(",")
+                        # id
+                        fname_out.write(str(int(input_pos / 2)))
+                        fname_out.write("\n")
+                    else:
+                        fname_out.write(",")
+
+            raw_text = None
+            context_count += 1
+
+
+def generate_samples_input_from_file(model, multiline=False):
     args = get_args()
     tokenizer = get_tokenizer()
 
@@ -195,7 +321,7 @@ def generate_samples_input_from_file(model, multiline=False):
                     decode_tokens, _ = decode_tokens
                     decode_tokens = decode_tokens[0].cpu().numpy().tolist()
                     trim_decode_tokens = tokenizer.detokenize(
-                        decode_tokens)[raw_text_len:]
+                        decode_tokens[context_length:])
                     print("\nMegatron-LM:", trim_decode_tokens, flush=True)
 
                     fname_out.write("\n\nMegatron-LM:")
