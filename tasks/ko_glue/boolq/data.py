@@ -2,6 +2,7 @@ import numpy as np
 import pandas as pd
 
 from torch.utils.data import Dataset
+from typing import List, Tuple
 
 from megatron import print_rank_0
 
@@ -18,26 +19,33 @@ def build_gpt_subtask_sample(ids, label, end_of_token_index, unique_id):
     return sample
 
 def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, end_id):
+    """process single datapath"""
+
+    def split_inputs(line: List[str]) -> Tuple[str, str, str]:
+        """spilt inputs"""
+        line = line.split('\t')
+        return (line[3], line[4], line[5])
+
+    def print_sample(line: List[str]) -> None:
+        """print sample"""
+        text_a, text_b, label = split_inputs(line)
+        print_rank_0(text_a)
+        print_rank_0(text_b)
+        print_rank_0(label)
+
     with open(datapath, "r", encoding="utf-8") as f:
         lines = []
         for line in f:
             lines.append(line.strip())
 
+    # check
+    print_sample(lines[1])
+
     samples = []
     num_samples = 0
 
     for (i, line) in enumerate(lines[1:]):
-        line = line.split('\t')
-
-        text_a = line[3]
-        text_b = line[4]
-        label = line[5]
-
-        if num_samples == 0:
-            print_rank_0(text_a)
-            print_rank_0(text_b)
-            print_rank_0(label)
-
+        text_a, text_b, label = split_inputs(line)
 
         if text_a == "" or text_b == "":
             continue
