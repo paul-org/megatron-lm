@@ -143,19 +143,12 @@ def _cross_entropy_forward_step(batch, model, input_tensor):
         assert input_tensor is not None
         output_tensor = model(input_tensor, attention_mask)
 
-
     if mpu.is_pipeline_last_stage():
         losses = output_tensor.float()
         loss_mask = loss_mask.view(-1).float()
         print_rank_0(loss_mask)
         print_rank_0(loss_mask.sum())
         loss = torch.sum(losses.view(-1) * loss_mask) / loss_mask.sum()
-
-        # TODO: test
-        # logits = output_tensor
-        # # Cross-entropy loss.
-        # loss_func = torch.nn.CrossEntropyLoss()
-        # loss = loss_func(logits.contiguous().float(), labels)
 
         # Reduce loss for logging.
         averaged_loss = average_losses_across_data_parallel_group([loss])

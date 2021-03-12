@@ -20,57 +20,57 @@ def build_gpt_subtask_sample(ids, label, end_of_token_index, unique_id):
     return sample
 
 def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, end_id):
-    # ignore_idx = -100
     ignore_idx = tokenizer.eod_id
     max_seq_length += 1
 
-    with open(datapath, "r", encoding="utf-8") as f:
-        lines = []
-        for line in f:
-            lines.append(line.strip())
+    data = pd.read_csv(datapath, sep=',')
 
     samples = []
     num_samples = 0
 
-    for (i, line) in enumerate(lines[1:]):
-        line = line.split(',')
-        text_a = line[0]
-        text_b = line[1]
+    # forward, reverse
+    for idx in range(2):
+        for i, line in data.iterrows():
+            # forward
+            if idx == 0:
+                text_a = line['input']
+                text_b = line['output']
+                sep1 = tokenizer.tokenize('<unused0>')
+                sep2 = tokenizer.tokenize('<unused1>')
+            # reverse
+            else:
+                text_a = line['output']
+                text_b = line['input']
+                sep1 = tokenizer.tokenize('<unused1>')
+                sep2 = tokenizer.tokenize('<unused0>')
 
-        if text_a == "" or text_b == "":
-            continue
+            if text_a == "" or text_b == "":
+                continue
 
-        q1_ids = tokenizer.tokenize(text_a)
-        q2_ids = tokenizer.tokenize(text_b)
-        sep1 = tokenizer.tokenize('<unused0>')
-        sep2 = tokenizer.tokenize('<unused1>')
+            q1_ids = tokenizer.tokenize(text_a)
+            q2_ids = tokenizer.tokenize(text_b)
 
-        text_ids = q1_ids + sep1 + q2_ids + sep2
+            text_ids = q1_ids + sep1 + q2_ids + sep2
 
-        #select end of token index
-        if len(text_ids) < max_seq_length:
-            text_ids.extend([ignore_idx] * (max_seq_length - len(text_ids)))
-        else:
-            text_ids = text_ids[:max_seq_length]
-        end_of_token_index = min(len(text_ids), max_seq_length) - 1
-        assert end_of_token_index > 0
+            #select end of token index
+            if len(text_ids) < max_seq_length:
+                text_ids.extend([ignore_idx] * (max_seq_length - len(text_ids)))
+            else:
+                text_ids = text_ids[:max_seq_length]
+            end_of_token_index = min(len(text_ids), max_seq_length) - 1
+            assert end_of_token_index > 0
 
-        #select context
-        ctx_len = len(q1_ids) + len(sep1)
-        if ctx_len > max_seq_length:
-            print_rank_0('warning: ctx_len > max_seq_length')
-            continue
+            #select context
+            ctx_len = len(q1_ids) + len(sep1)
+            if ctx_len > max_seq_length:
+                print_rank_0('warning: ctx_len > max_seq_length')
+                continue
 
-        # copy
-        label_ids = deepcopy(text_ids)
-        label_ids[:ctx_len] =  [ignore_idx for i in range(ctx_len)]
+            label_ids = deepcopy(text_ids)
+            label_ids[:ctx_len] =  [ignore_idx for i in range(ctx_len)]
 
-        samples.append(build_gpt_subtask_sample(text_ids[:-1], label_ids[1:], end_of_token_index, num_samples))
-        num_samples += 1
-
-        if num_samples == 0:
-            print_rank_0(text_ids[:-1])
-            print_rank_0(label_ids[1:])
+            samples.append(build_gpt_subtask_sample(text_ids[:-1], label_ids[1:], end_of_token_index, num_samples))
+            num_samples += 1
 
     return samples
 
