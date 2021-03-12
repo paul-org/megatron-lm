@@ -18,6 +18,7 @@
 import copy
 import json
 import os
+import pandas as pd
 import time
 
 import torch
@@ -106,28 +107,32 @@ def generate_samples_input_from_mms(model):
         'sample input file is not provided.'
     if mpu.is_pipeline_first_stage() and mpu.get_tensor_model_parallel_rank() == 0:
         lines = []
-        with open(args.sample_input_file, "r", encoding="utf-8") as f:
-            for line_idx, line in enumerate(f):
-                if line_idx == 0:
+        data = pd.read_csv(args.sample_input_file, sep=',')
+        for line_idx, line in data.iterrows():
+
+            if line_idx == 0:
+                print(line)
+                print(line['input'])
+                print(line['output'])
+
+            # forward and reversed
+            for idx in range(2):
+                # forward
+                if idx == 1:
+                    text_a = line['input']
+                    # summary
+                    sep1 = '<unused0>'
+                # reverse
+                else:
+                    text_a = line['output']
+                    # generation
+                    sep1 = '<unused1>'
+
+                if text_a == "":
                     continue
-                line = line.strip().split(',')
-                for idx in range(2):
-                    # forward
-                    if idx == 1:
-                        text_a = line[0]
-                        # summary
-                        sep1 = '<unused0>'
-                    # reverse
-                    else:
-                        text_a = line[1]
-                        # generation
-                        sep1 = '<unused1>'
 
-                    if text_a == "":
-                        continue
-
-                    text_ids = text_a + sep1
-                    lines.append(text_ids)
+                text_ids = text_a + sep1
+                lines.append(text_ids)
 
         # end of line
         lines = lines + ['\n']

@@ -39,7 +39,7 @@ python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py \
     --valid-data $VALID_DATA \
     --tokenizer-type KoGPTTokenizer \
     --tokenizer-file $TOK_MODEL \
-    --epochs 50 \
+    --epochs 100 \
     --tensor-model-parallel-size $MP_SIZE \
     --pipeline-model-parallel-size $PIPE_SIZE \
     --num-layers 24 \
@@ -60,8 +60,8 @@ python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py \
     --clip-grad 1.0 \
     --hidden-dropout 0.1 \
     --attention-dropout 0.1 \
-    --eval-interval 200 \
-    --eval-iters 3000 \
+    --eval-interval 1000 \
+    --eval-iters 100 \
     --fp16 \
     --eod-mask-loss \
     --scaled-upper-triang-masked-softmax-fusion true
