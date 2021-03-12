@@ -36,13 +36,13 @@ def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, end_id)
                 text_a = line['input']
                 text_b = line['output']
                 sep1 = tokenizer.tokenize('<unused0>')
-                sep2 = tokenizer.tokenize('<unused1>')
+                sep2 = tokenizer.tokenize('<unused2>')
             # reverse
             else:
                 text_a = line['output']
                 text_b = line['input']
                 sep1 = tokenizer.tokenize('<unused1>')
-                sep2 = tokenizer.tokenize('<unused0>')
+                sep2 = tokenizer.tokenize('<unused2>')
 
             if text_a == "" or text_b == "":
                 continue
