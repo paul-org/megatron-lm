@@ -145,6 +145,8 @@ def generate_samples_input_from_mms(model):
         else:
             sample_output_file = args.sample_output_file
         fname_out = open(sample_output_file, "w+")
+        # header
+        fname_out.write('input,output,id\n')
 
     context_count = 0
     model.eval()
@@ -216,7 +218,7 @@ def generate_samples_input_from_mms(model):
                     trim_decode_tokens = tokenizer.detokenize(
                     decode_tokens[context_length:])
                     # context or label
-                    fname_out.write(trim_decode_tokens)
+                    fname_out.write('"' + trim_decode_tokens + '"')
                     if input_pos % 2 == 0:
                         fname_out.write(",")
                         # id
