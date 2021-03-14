@@ -218,7 +218,7 @@ def generate_samples_input_from_mms(model):
                     trim_decode_tokens = tokenizer.detokenize(
                     decode_tokens[context_length:])
                     # context or label
-                    fname_out.write('"' + trim_decode_tokens + '"')
+                    fname_out.write('"' + trim_decode_tokens.replace('"', '') + '"')
                     if input_pos % 2 == 0:
                         fname_out.write(",")
                         # id
