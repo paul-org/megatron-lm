@@ -99,11 +99,13 @@ def process_batch(batch):
     args = get_args()
     tokenizer = get_tokenizer()
 
-    tokens = batch['text'].long().cuda().contiguous()
-    labels = tokens[1:] + tokenizer.eod_id
-    labels = labels.long().cuda().contiguous()
-    cls_index = batch['end_of_token_index'].long().cuda().contiguous()
+    tokens = batch['text'].long()
+    labels = tokens[:,1:].long().cuda().contiguous()
+    tokens = tokens[:, :-1].cuda().contiguous()
 
+    cls_index = batch['end_of_token_index'].long().cuda().contiguous()
+    # print("tokens:{}".format(tokens.shape))
+    # print("labels:{}".format(labels.shape))
     # Get the masks and postition ids.
     attention_mask, loss_mask, position_ids = get_ltor_masks_and_position_ids(
         tokens,

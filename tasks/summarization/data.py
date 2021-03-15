@@ -8,7 +8,7 @@ from torch.utils.data import Dataset
 
 from megatron import print_rank_0
 
-def build_gpt_subtask_sample(ids, label, end_of_token_index, unique_id):
+def build_gpt_subtask_sample(ids, end_of_token_index, unique_id):
     """Convert to numpy and return a sample consumed by the batch producer."""
 
     ids_np = np.array(ids, dtype=np.int64)
@@ -32,7 +32,7 @@ def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, task_ty
         summary_index = 'extractive_summary'
 
     for (i, doc) in enumerate(docs):
-        article = doc['original_article']
+        article = doc['original_article'][0]
         summary_doc = doc[summary_index]
         if summary_index == 'extractive_summary':
             summary_doc = ' '.join(summary_doc).strip()
@@ -49,7 +49,7 @@ def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, task_ty
             text_ids = text_ids[:max_seq_length]
         end_of_token_index = min(len(text_ids), max_seq_length) - 1
         assert end_of_token_index > 0
-
+        text_ids = text_ids + [tokenizer.eod_id]
         samples.append(build_gpt_subtask_sample(text_ids, end_of_token_index, num_samples))
         num_samples += 1
 

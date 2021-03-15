@@ -88,6 +88,8 @@ if __name__ == '__main__':
         from ko_glue.boolq.zeroshot.evaluate import main
     elif args.task.lower() == 'boolq-fewshot':
         from ko_glue.boolq.fewshot.evaluate import main
+    elif args.task.lower() == 'summarization':
+        from summarization.finetune import main
     else:
         raise NotImplementedError('Task {} is not implemented.'.format(
             args.task))
