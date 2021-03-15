@@ -107,7 +107,8 @@ def generate_samples_input_from_mms(model):
         'sample input file is not provided.'
     if mpu.is_pipeline_first_stage() and mpu.get_tensor_model_parallel_rank() == 0:
         lines = []
-        data = pd.read_csv(args.sample_input_file, sep=',')
+        data = pd.read_json(args.sample_input_file, orient='records', lines=True)
+        data = data[: 10]
         for line_idx, line in data.iterrows():
 
             if line_idx == 0:
@@ -145,8 +146,6 @@ def generate_samples_input_from_mms(model):
         else:
             sample_output_file = args.sample_output_file
         fname_out = open(sample_output_file, "w+")
-        # header
-        fname_out.write('input,output,id\n')
 
     context_count = 0
     model.eval()
@@ -217,15 +216,15 @@ def generate_samples_input_from_mms(model):
                     decode_tokens = decode_tokens[0].cpu().numpy().tolist()
                     trim_decode_tokens = tokenizer.detokenize(
                     decode_tokens[context_length:])
-                    # context or label
-                    fname_out.write('"' + trim_decode_tokens.replace('"', '') + '"')
-                    if input_pos % 2 == 0:
-                        fname_out.write(",")
-                        # id
-                        fname_out.write(str(int(input_pos / 2)))
-                        fname_out.write("\n")
+                    # starts input_pos = 1
+                    if input_pos % 2 != 0:
+                        inf_dict = {}
+                        inf_dict.update({'id': int(input_pos / 2)})
+                        inf_dict.update({'input': trim_decode_tokens})
                     else:
-                        fname_out.write(",")
+                        inf_dict.update({'output': trim_decode_tokens})
+                        json.dump(inf_dict, fname_out, ensure_ascii=False)
+                        fname_out.write("\n")
 
             raw_text = None
             context_count += 1
