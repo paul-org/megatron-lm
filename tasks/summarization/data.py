@@ -19,6 +19,8 @@ def build_gpt_subtask_sample(ids, end_of_token_index, unique_id):
     return sample
 
 def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, task_type):
+    ignore_idx = tokenizer.eod_id
+    max_seq_length += 1
 
     with open(datapath, "r", encoding="utf-8") as f:
         docs = json.load(f)
@@ -44,12 +46,12 @@ def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, task_ty
 
         #select end of token index
         if len(text_ids) < max_seq_length:
-            text_ids.extend([pad_id] *(max_seq_length - len(text_ids)))
+            text_ids.extend([ignore_idx] *(max_seq_length - len(text_ids)))
         else:
             text_ids = text_ids[:max_seq_length]
         end_of_token_index = min(len(text_ids), max_seq_length) - 1
         assert end_of_token_index > 0
-        text_ids = text_ids + [tokenizer.eod_id]
+        
         samples.append(build_gpt_subtask_sample(text_ids, end_of_token_index, num_samples))
         num_samples += 1
 

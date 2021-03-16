@@ -16,7 +16,7 @@ DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
 TRAIN_DATA="../subtask-dataset/summary/summary_train.json"
 VALID_DATA="../subtask-dataset/summary/summary_test.json"
 VOCAB_FILE="../tokenizer/kogpt2.2.2_tokenizer-51200-balanced_x10.json"
-PRETRAINED_CHECKPOINT=../checkpoints
+PRETRAINED_CHECKPOINT=../checkpoints/500k
 CHECKPOINT_PATH=../checkpoints/summarization
 
 export NCCL_SOCKET_IFNAME=eth0
@@ -49,8 +49,8 @@ python -m torch.distributed.launch $DISTRIBUTED_ARGS ./tasks/main.py \
                --save-interval 100000 \
                --save $CHECKPOINT_PATH \
                --tensorboard-dir $CHECKPOINT_PATH \
-               --log-interval 10 \
-               --eval-interval 100 \
+               --log-interval 100 \
+               --eval-interval 500 \
                --eval-iters 1000 \
                --weight-decay 1.0e-1 \
                --clip-grad 1.0 \
