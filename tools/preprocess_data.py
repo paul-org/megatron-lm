@@ -87,7 +87,8 @@ class Encoder(object):
         data = json.loads(json_line)
         ids = {}
         for key in self.args.json_keys:
-            text = data[key]
+            text = self.prepend_additional_keys(data, data[key])
+
             doc_ids = []
             for sentence in Encoder.splitter(text):
                 sentence_ids = Encoder.tokenizer.tokenize(sentence)
@@ -95,10 +96,21 @@ class Encoder(object):
                     sentence_ids.append(Encoder.tokenizer.eos)
                 if len(sentence_ids) > 0:
                     doc_ids.append(sentence_ids)
-            if self.args.append_eod:
+            if self.args.append_eod and len(doc_ids) > 0:
                 doc_ids[-1].append(Encoder.tokenizer.eod)
             ids[key] = doc_ids
         return ids, len(json_line)
+
+    def prepend_additional_keys(self, data: dict, text: str) -> str:
+        # prepend additional keys
+        # CAUTION: the order is IMPORTANT
+        # MUST prepend a title first so that a category would be prepended before the title
+        if self.args.prepend_title and 'title' in data:
+            text = data['title'] + '\n' + text
+        if self.args.prepend_category and 'category' in data:
+            text = data['category'] + '\n' + text
+        return text
+
 
 def get_args():
     parser = argparse.ArgumentParser()
@@ -111,6 +123,11 @@ def get_args():
                        help='Split documents into sentences.')
     group.add_argument('--keep-newlines', action='store_true',
                        help='Keep newlines between sentences when splitting.')
+    # additional keys
+    group.add_argument('--prepend-category', action='store_true',
+                       help='Prepend a category as a new line before the title and text.')
+    group.add_argument('--prepend-title', action='store_true',
+                       help='Prepend a title as a new line before the text.')
 
     group = parser.add_argument_group(title='tokenizer')
     group.add_argument('--tokenizer-type', type=str, required=True,
