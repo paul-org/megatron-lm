@@ -34,22 +34,21 @@ DATASET_1="$PREFIX/everyone_corpus_spoken.train_text_document"
 DATASET_2="$PREFIX/everyone_corpus_web.train_text_document"
 DATASET_3="$PREFIX/everyone_corpus_written.train_text_document"
 DATASET_4="$PREFIX/ko_petitions.train_text_document"
-DATASET_5="$PREFIX/ko_wiki.train_text_document"
-DATASET_6="$PREFIX/kopora_namuwiki.train_text_document"
+DATASET_5="$PREFIX/kowiki.train_text_document"
+DATASET_6="$PREFIX/namuwiki.train_text_document"
 DATASET_7="$PREFIX/naver_100.train_text_document"
-DATASET_8="$PREFIX/naver_news_blog.train_text_document"
-DATASET_9="$PREFIX/naver_news_culture.train_text_document"
-DATASET_10="$PREFIX/naver_news_economy.train_text_document"
-DATASET_11="$PREFIX/naver_news_politics.train_text_document"
-DATASET_12="$PREFIX/naver_news_science.train_text_document"
-DATASET_13="$PREFIX/naver_news_society.train_text_document"
-DATASET_14="$PREFIX/naver_news_world.train_text_document"
+DATASET_8="$PREFIX/naver_news_culture.train_text_document"
+DATASET_9="$PREFIX/naver_news_economy.train_text_document"
+DATASET_10="$PREFIX/naver_news_politics.train_text_document"
+DATASET_11="$PREFIX/naver_news_science.train_text_document"
+DATASET_12="$PREFIX/naver_news_society.train_text_document"
+DATASET_13="$PREFIX/naver_news_world.train_text_document"
 
 echo MODE:$MODE
 if [[ "$MODE" = "check" ]]; then
 	DATASET_PATH="0.1 ${DATASET_5}"
 else
-	DATASET_PATH="0.1 ${DATASET_0} 0.1 ${DATASET_1} 0.1 ${DATASET_2} 0.1 ${DATASET_3} 0.1 ${DATASET_4} 0.1 ${DATASET_5} 0.1 ${DATASET_6} 0.1 ${DATASET_7} 0.1 ${DATASET_8} 0.1 ${DATASET_9} 0.1 ${DATASET_10} 0.1 ${DATASET_11} 0.1 ${DATASET_12} 0.1 ${DATASET_13} 0.1 ${DATASET_14}"
+	DATASET_PATH="0.1 ${DATASET_0} 0.1 ${DATASET_1} 0.1 ${DATASET_2} 0.1 ${DATASET_3} 0.1 ${DATASET_4} 0.1 ${DATASET_5} 0.1 ${DATASET_6} 0.1 ${DATASET_7} 0.1 ${DATASET_8} 0.1 ${DATASET_9} 0.1 ${DATASET_10} 0.1 ${DATASET_11} 0.1 ${DATASET_12} 0.1 ${DATASET_13}"
 fi
 
 options=" \
