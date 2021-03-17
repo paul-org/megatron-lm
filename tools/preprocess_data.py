@@ -54,6 +54,17 @@ class IdentitySplitter(object):
     def __call__(self, *text):
         return text
 
+
+class ParagraphSplitter(object):
+    def __call__(self, *texts):
+        for text in texts:
+            paragraphs = text.split('\n')
+            for paragraph in paragraphs[:-1]:
+                yield paragraph + '\n'
+            if paragraphs:
+                yield paragraphs[-1]
+
+
 class Encoder(object):
     def __init__(self, args):
         self.args = args
@@ -79,7 +90,8 @@ class Encoder(object):
                     lang_vars = CustomLanguageVars()).tokenize
             else:
                 Encoder.splitter = splitter
-
+        elif self.args.split_paragraphs:
+            Encoder.splitter = ParagraphSplitter()
         else:
             Encoder.splitter = IdentitySplitter()
 
@@ -121,9 +133,10 @@ def get_args():
                        help='space separate listed of keys to extract from json')
     group.add_argument('--split-sentences', action='store_true',
                        help='Split documents into sentences.')
+    group.add_argument('--split-paragraphs', action='store_true',
+                       help='Split documents into paragraphs.')
     group.add_argument('--keep-newlines', action='store_true',
                        help='Keep newlines between sentences when splitting.')
-    # additional keys
     group.add_argument('--prepend-category', action='store_true',
                        help='Prepend a category as a new line before the title and text.')
     group.add_argument('--prepend-title', action='store_true',
