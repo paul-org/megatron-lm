@@ -148,6 +148,7 @@ def get_args():
                        help='Split documents into sentences.')
     group.add_argument('--keep-newlines', action='store_true',
                        help='Keep newlines between sentences when splitting.')
+    # additional keys
     group.add_argument('--prepend-category', action='store_true',
                        help='Prepend a category as a new line before the title and text.')
     group.add_argument('--prepend-title', action='store_true',
