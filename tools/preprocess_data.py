@@ -99,7 +99,7 @@ class Encoder(object):
         data = json.loads(json_line)
         ids = {}
         for key in self.args.json_keys:
-            text = self.prepend_additional_keys(data, data[key])
+            text = self.make_document_header(data) + data[key]
 
             doc_ids = []
             for sentence in Encoder.splitter(text):
@@ -113,15 +113,13 @@ class Encoder(object):
             ids[key] = doc_ids
         return ids, len(json_line)
 
-    def prepend_additional_keys(self, data: dict, text: str) -> str:
-        # prepend additional keys
-        # CAUTION: the order is IMPORTANT
-        # MUST prepend a title first so that a category would be prepended before the title
-        if self.args.prepend_title and 'title' in data:
-            text = data['title'] + '\n' + text
+    def make_document_header(self, data: dict) -> str:
+        header = ''
         if self.args.prepend_category and 'category' in data:
-            text = data['category'] + '\n' + text
-        return text
+            header += data['category'] + '\n'
+        if self.args.prepend_title and 'title' in data:
+            header += data['title'] + '\n'
+        return header
 
 
 def get_args():
