@@ -108,7 +108,6 @@ torch::Tensor bwd_cuda(
 	  batches,
 	  attn_heads);
 			   );
-
   //backward pass is completely in-place
   return output_grads;
 }
