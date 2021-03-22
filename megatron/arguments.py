@@ -519,6 +519,8 @@ def _add_data_args(parser):
                        '1) a single data path, 2) multiple datasets in the'
                        'form: dataset1-weight dataset1-path dataset2-weight '
                        'dataset2-path ...')
+    group.add_argument('--idx-path', type=str, default=None,
+                       help='Path to the index numpy files.')
     group.add_argument('--ppl-data-path', nargs='*', default=None,
                        help='Path to the ppl dataset. Accepted format:'
                        '1) a single data path, 2) multiple datasets in the'

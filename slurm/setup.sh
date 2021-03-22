@@ -46,3 +46,4 @@ fi
 
 mkdir -p $DIR/logs
 mkdir -p $DIR/checkpoint
+mkdir -p $DIR/idx

@@ -11,6 +11,7 @@ dist/
 
 # train with srun, enroot, pyxis
 /dataset
+/idx
 /logs
 /checkpoint
 /enroot_image

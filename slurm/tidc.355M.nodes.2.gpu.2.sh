@@ -23,6 +23,7 @@ DIR=`pwd`
 LOG_PATH=$DIR/logs
 ENROOT_IMAGE_PATH=$DIR/enroot_image
 CHECKPOINT_PATH=$DIR/checkpoint
+IDX_PATH=$DIR/idx
 TOK_PATH=$DIR/tools/kogpt2.3.0_tokenizer-51200.json
 
 PREFIX=$DIR/dataset
@@ -78,6 +79,7 @@ options=" \
 	--save-interval 10000 \
 	--eval-interval 1000 \
 	--eval-iters 10 \
+	--idx-path $IDX_PATH \
     --fp16 "
 
 
