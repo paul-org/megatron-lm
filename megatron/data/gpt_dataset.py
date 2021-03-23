@@ -78,7 +78,7 @@ def build_train_valid_test_datasets(data_prefix, data_impl, splits_string,
 
 
 def build_ppl_datasets(data_prefix, data_impl, ppl_num_samples,
-                       seq_length, seed, skip_warmup):
+                       seq_length, seed, skip_warmup, idx_path):
     """build ppl datasets"""
 
     ppl_datasets = []
@@ -94,7 +94,7 @@ def build_ppl_datasets(data_prefix, data_impl, ppl_num_samples,
                                  documents,
                                  indexed_dataset,
                                  ppl_num_samples,
-                                 seq_length, seed)
+                                 seq_length, seed, idx_path)
         ppl_datasets.append((name, ppl_dataset))
 
     print_rank_0(" > finished building indexed ppl dataset ")
