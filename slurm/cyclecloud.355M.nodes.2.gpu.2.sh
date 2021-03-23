@@ -22,7 +22,6 @@ export LD_LIBRARY_PATH=/cycleanf/home/convaicycle/nccl-rdma-sharp-plugins/lib$LD
 export NCCL_DEBUG=INFO
 export NCCL_IB_PCI_RELAXED_ORDERING=1
 export NCCL_PLUGIN_P2P=ucx
-#export NCCL_SOCKET_IFNAME=bond0
 export NCCL_TOPO_FILE=/cycleanf/msft/topo.xml
 export OMPI_MCA_btl=^openib
 export OMPI_MCA_pml=ucx
