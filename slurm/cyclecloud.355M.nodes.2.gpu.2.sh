@@ -16,9 +16,19 @@
 export MASTER_ADDR=`hostname -i | cut -d' ' -f1`
 export MASTER_PORT=`comm -23 <(seq 49152 65535 | sort) <(ss -Htan | awk '{print $4}' | cut -d':' -f2 | sort -u) | shuf | head -n 1`
 export WORLD_SIZE=$((SLURM_JOB_NUM_NODES * SLURM_GPUS_PER_NODE))
+
+export CUDA_DEVICE_ORDER=PCI_BUS_ID
+export LD_LIBRARY_PATH=/cycleanf/home/convaicycle/nccl-rdma-sharp-plugins/lib$LD_LIBRARY_PATH
 export NCCL_DEBUG=INFO
-#export NCCL_IB_DISABLE=1
+export NCCL_IB_PCI_RELAXED_ORDERING=1
+export NCCL_PLUGIN_P2P=ucx
 #export NCCL_SOCKET_IFNAME=bond0
+export NCCL_TOPO_FILE=/cycleanf/msft/topo.xml
+export OMPI_MCA_btl=^openib
+export OMPI_MCA_pml=ucx
+export UCX_IB_ENABLE_CUDA_AFFINITY=n
+export UCX_NET_DEVICES=ibP257p0s0:1,ibP258p0s0:1,ibP259p0s0:1,ibP260p0s0:1,ibP261p0s0:1,ibP262p0s0:1,ibP263p0s0:1,ibP264p0s0:1
+export UCX_TLS=rc
 
 DIR=`pwd`
 LOG_PATH=$DIR/logs
