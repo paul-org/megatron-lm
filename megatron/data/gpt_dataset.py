@@ -30,7 +30,7 @@ from megatron.data.indexed_dataset import make_dataset as make_indexed_dataset
 
 def build_train_valid_test_datasets(data_prefix, data_impl, splits_string,
                                     train_valid_test_num_samples,
-                                    seq_length, seed, skip_warmup, idx_prefix):
+                                    seq_length, seed, skip_warmup, idx_path):
     """Build train, valid, and test datasets."""
 
     # Single dataset.
@@ -38,7 +38,7 @@ def build_train_valid_test_datasets(data_prefix, data_impl, splits_string,
         return _build_train_valid_test_datasets(data_prefix[0],
                                                 data_impl, splits_string,
                                                 train_valid_test_num_samples,
-                                                seq_length, seed, skip_warmup, idx_prefix)
+                                                seq_length, seed, skip_warmup, idx_path)
 
     # Blending dataset.
     # Parse the values.
@@ -54,7 +54,7 @@ def build_train_valid_test_datasets(data_prefix, data_impl, splits_string,
         train_ds, valid_ds, test_ds = _build_train_valid_test_datasets(
             prefixes[i], data_impl, splits_string,
             datasets_train_valid_test_num_samples[i],
-            seq_length, seed, skip_warmup, idx_prefix)
+            seq_length, seed, skip_warmup, idx_path)
         if train_ds:
             train_datasets.append(train_ds)
         if valid_ds:
@@ -104,7 +104,7 @@ def build_ppl_datasets(data_prefix, data_impl, ppl_num_samples,
 
 def _build_train_valid_test_datasets(data_prefix, data_impl, splits_string,
                                      train_valid_test_num_samples,
-                                     seq_length, seed, skip_warmup, idx_prefix):
+                                     seq_length, seed, skip_warmup, idx_path):
     """Build train, valid, and test datasets."""
 
     # Indexed dataset.
@@ -135,7 +135,7 @@ def _build_train_valid_test_datasets(data_prefix, data_impl, splits_string,
             dataset = GPTDataset(name, data_prefix,
                                   documents, indexed_dataset,
                                   train_valid_test_num_samples[index],
-                                  seq_length, seed, idx_prefix)
+                                  seq_length, seed, idx_path)
         return dataset
 
     train_dataset = build_dataset(0, 'train')
@@ -164,7 +164,7 @@ def get_indexed_dataset_(data_prefix, data_impl, skip_warmup):
 class GPTDataset(torch.utils.data.Dataset):
 
     def __init__(self, name, data_prefix, documents, indexed_dataset,
-                 num_samples, seq_length, seed, idx_prefix):
+                 num_samples, seq_length, seed, idx_path=None):
 
         self.name = name
         self.indexed_dataset = indexed_dataset
@@ -176,7 +176,7 @@ class GPTDataset(torch.utils.data.Dataset):
         # Build index mappings.
         self.doc_idx, self.sample_idx, self.shuffle_idx = _build_index_mappings(
             self.name, data_prefix, documents, self.indexed_dataset.sizes,
-            num_samples, seq_length, seed, idx_prefix)
+            num_samples, seq_length, seed, idx_path)
 
     def __len__(self):
         # -1 is due to data structure used to retieve the index:
@@ -213,7 +213,7 @@ class GPTDataset(torch.utils.data.Dataset):
 
 
 def _build_index_mappings(name, data_prefix, documents, sizes,
-                          num_samples, seq_length, seed, idx_prefix=None):
+                          num_samples, seq_length, seed, idx_path=None):
     """Build doc-idx, sample-idx, and shuffle-idx.
     doc-idx: is an array (ordered) of documents to be used in training.
     sample-idx: is the start document index and document offset for each
@@ -227,9 +227,9 @@ def _build_index_mappings(name, data_prefix, documents, sizes,
     np_rng = np.random.RandomState(seed=seed)
 
     # Filename of the index mappings.
-    if idx_prefix:
-        _, filename = os.path.split(data_prefix)
-        data_prefix = os.path.join(idx_prefix, filename)
+    if idx_path:
+        os.makedirs(idx_path, exist_ok=True)
+        data_prefix = os.path.join(idx_path, os.path.basename(data_prefix))
 
     _filename = data_prefix
     _filename += '_{}_indexmap'.format(name)
