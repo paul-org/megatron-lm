@@ -18,7 +18,7 @@ export MASTER_PORT=`comm -23 <(seq 49152 65535 | sort) <(ss -Htan | awk '{print 
 export WORLD_SIZE=$((SLURM_JOB_NUM_NODES * SLURM_GPUS_PER_NODE))
 
 export CUDA_DEVICE_ORDER=PCI_BUS_ID
-export LD_LIBRARY_PATH=/cycleanf/home/convaicycle/nccl-rdma-sharp-plugins/lib$LD_LIBRARY_PATH
+export LD_LIBRARY_PATH=/cycleanf/home/convaicycle/nccl-rdma-sharp-plugins/lib:$LD_LIBRARY_PATH
 export NCCL_DEBUG=INFO
 export NCCL_IB_PCI_RELAXED_ORDERING=1
 export NCCL_PLUGIN_P2P=ucx
