@@ -15,6 +15,8 @@
 
 """Finetune utilities."""
 
+from functools import partial
+
 import torch
 
 from megatron import get_args
@@ -32,6 +34,7 @@ from megatron.training import training_log
 from megatron.utils import average_losses_across_data_parallel_group
 from megatron.utils import calc_params_l2_norm
 from megatron.utils import check_adlr_autoresume_termination
+from megatron.utils import get_ltor_masks_and_position_ids
 
 
 def process_batch(batch):
@@ -39,7 +42,7 @@ def process_batch(batch):
     args = get_args()
     tokenizer = get_tokenizer()
 
-    ##For BERT
+    # For BERT
     if args.tokenizer_type in ['BertWordPieceLowerCase']:
         tokens = batch['text'].long().cuda().contiguous()
         types = batch['types'].long().cuda().contiguous()
@@ -49,7 +52,7 @@ def process_batch(batch):
             attention_mask = attention_mask.half()
 
         return tokens, types, labels, attention_mask
-    ## For GPT
+    # For GPT
     elif args.tokenizer_type in ['KoGPTTokenizer', 'GPT2BPETokenizer']:
 
         tokens = batch['text'].long().cuda().contiguous()
@@ -59,20 +62,46 @@ def process_batch(batch):
             labels = batch['label'].long().cuda().contiguous()
         cls_index = batch['end_of_token_index'].long().cuda().contiguous()
 
-            # Get the masks and postition ids.
+        # Get the masks and postition ids.
         attention_mask, loss_mask, position_ids = get_ltor_masks_and_position_ids(
             tokens,
             tokenizer.eod,
             args.reset_position_ids,
             args.reset_attention_mask,
             args.eod_mask_loss)
+        if args.fp16:
+            attention_mask = attention_mask.half()
 
-    return tokens, labels, cls_index, loss_mask, attention_mask, position_ids
+    return tokens, cls_index, labels, attention_mask, loss_mask, position_ids
 
 
+def cross_entropy_loss_func(labels, output_tensor):
+    logits = output_tensor
 
-def _cross_entropy_forward_step(batch, model, input_tensor):
-    args = get_args()
+    # Cross-entropy loss.
+    loss_func = torch.nn.CrossEntropyLoss()
+    loss = loss_func(logits.contiguous().float(), labels)
+
+    # Reduce loss for logging.
+    averaged_loss = average_losses_across_data_parallel_group([loss])
+
+    return loss, {'lm loss': averaged_loss[0]}
+
+
+def mse_loss_func(labels, output_tensor):
+    logits = output_tensor
+
+    # MSE loss
+    loss_func = torch.nn.functional.mse_loss
+    loss = loss_func(logits.squeeze().contiguous().float(), labels.float())
+
+    # Reduce loss for logging.
+    averaged_loss = average_losses_across_data_parallel_group([loss])
+
+    return loss, {'lm loss': averaged_loss[0]}
+
+
+def _cross_entropy_forward_step(batch, model):
     """Simple forward step with cross-entropy loss."""
     timers = get_timers()
 
@@ -82,48 +111,24 @@ def _cross_entropy_forward_step(batch, model, input_tensor):
         batch_ = next(batch)
     except BaseException:
         batch_ = batch
-
-    # For BERT
-    if args.tokenizer_type in ['BertWordPieceLowerCase']:
-        tokens, types, labels, attention_mask = process_batch(batch_)
-        cls_index = None
+    if args.tokenizer_type in ['KoGPTTokenizer']:
+        tokens, cls_index, labels, attention_mask, _, _ = process_batch(batch_)
         timers('batch-generator').stop()
 
         # Forward model.
-        if mpu.is_pipeline_first_stage():
-            assert input_tensor is None
-            output_tensor = model(tokens, attention_mask, tokentype_ids=types)
-        else:
-            assert input_tensor is not None
-            output_tensor = model(input_tensor, attention_mask)
-    # For GPT
-    elif args.tokenizer_type in ['KoGPTTokenizer']:
-        tokens, labels, cls_index, loss_mask, attention_mask, position_ids = process_batch(batch_)
+        output_tensor = model(tokens, attention_mask, cls_index=cls_index)
+    else:
+        tokens, types, labels, attention_mask = process_batch(batch_)
         timers('batch-generator').stop()
 
-        # Forward pass through the model.
-        if mpu.is_pipeline_first_stage():
-            assert input_tensor is None
-            if mpu.is_pipeline_last_stage():  # PIPELINE_MP_SIZE == 1
-                output_tensor = model(tokens, attention_mask, cls_index=cls_index)
-            else:  # PIPELINE_MP_SIZE > 1
-                output_tensor = model(tokens, attention_mask)
-        else:
-            assert input_tensor is not None
-            output_tensor = model(input_tensor, attention_mask, cls_index=cls_index)
+        # Forward model.
+        output_tensor = model(tokens, attention_mask, tokentype_ids=types)
 
-    if mpu.is_pipeline_last_stage():
-        logits = output_tensor
-        if args.task.lower() == 'korsts':
-            loss = torch.nn.functional.mse_loss(logits.squeeze().contiguous().float(), labels.float())
-        else:
-            # Cross-entropy loss.
-            loss_func = torch.nn.CrossEntropyLoss()
-            loss = loss_func(logits.contiguous().float(), labels)
-        # Reduce loss for logging.
-        averaged_loss = average_losses_across_data_parallel_group([loss])
-        return loss, {'lm loss': averaged_loss[0]}
-    return output_tensor
+    loss_func = cross_entropy_loss_func
+    if args.task.lower() == 'korsts':
+        loss_func = mse_loss_func
+
+    return output_tensor, partial(loss_func, labels)
 
 
 def build_data_loader(dataset, micro_batch_size, num_workers, drop_last):
@@ -180,6 +185,8 @@ def _build_train_valid_dataloaders(train_dataset, valid_dataset):
     # This is necessary so pipeline transfers know what size they are
     # and the LR schedule, which is based on samples seen, gets set
     # correctly.
+    args.orig_micro_batch_size = args.micro_batch_size
+    args.orig_global_batch_size = args.global_batch_size
     if hasattr(train_dataset, 'sample_multiplier'):
         args.micro_batch_size *= train_dataset.sample_multiplier
         args.global_batch_size *= train_dataset.sample_multiplier
@@ -194,7 +201,8 @@ def _train(model, optimizer, lr_scheduler, forward_step,
     timers = get_timers()
 
     # Turn on training mode which enables dropout.
-    model.train()
+    for m in model:
+        m.train()
 
     # Tracking loss.
     losses_dict_sum = {}
@@ -225,10 +233,8 @@ def _train(model, optimizer, lr_scheduler, forward_step,
             start_iteration = 0
 
             # Train for one step.
-            losses_dict, skipped_iter, grad_norm = train_step(forward_step,
-                                                              batch, model,
-                                                              optimizer,
-                                                              lr_scheduler)
+            out = train_step(forward_step, batch, model, optimizer, lr_scheduler)
+            losses_dict, skipped_iter, grad_norm, num_zeros_in_grad = out
             iteration += 1
 
             # Logging.
@@ -240,7 +246,7 @@ def _train(model, optimizer, lr_scheduler, forward_step,
                                               iteration,
                                               optimizer.get_loss_scale().item(),
                                               report_memory_flag, skipped_iter,
-                                              grad_norm, params_norm)
+                                              grad_norm, params_norm, num_zeros_in_grad)
 
             # Autoresume
             if args.adlr_autoresume and \
