@@ -215,11 +215,11 @@ def get_model(model_provider_func):
         model = []
         for i in range(args.virtual_pipeline_model_parallel_size):
             mpu.set_virtual_pipeline_model_parallel_rank(i)
-            m = model_provider_func(
+            this_model = model_provider_func(
                 pre_process=pre_process,
                 post_process=post_process
             )
-            model.append(m)
+            model.append(this_model)
     else:
         model = model_provider_func(
             pre_process=pre_process,
