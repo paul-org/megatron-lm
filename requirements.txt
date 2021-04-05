@@ -1,4 +1,5 @@
 kss
+nltk
 numpy
 pandas
 pybind11

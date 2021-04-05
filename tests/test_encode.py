@@ -4,7 +4,7 @@ from tools.preprocess_data import Encoder
 
 documents = '{"text": "문장이다.\\n 문장이다.\\n 문장이다."}'
 
-args = namedtuple('args', ['json_keys', 'split_sentences', 'split_paragraphs', 'keep_newlines', 'prepend_category', 'prepend_title'])
+args = namedtuple('args', [])
 args.append_eod = True
 args.append_eos = False
 args.json_keys = ['text']
