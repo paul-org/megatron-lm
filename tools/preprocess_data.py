@@ -31,6 +31,7 @@ try:
     nltk_available = True
 except ImportError:
     nltk_available = False
+import itertools
 
 
 from megatron.tokenizer import build_tokenizer
@@ -108,6 +109,8 @@ class Encoder(object):
                     sentence_ids.append(Encoder.tokenizer.eos)
                 if len(sentence_ids) > 0:
                     doc_ids.append(sentence_ids)
+            if self.args.split_paragraphs:
+                doc_ids = [list(itertools.chain(*doc_ids))]
             if self.args.append_eod and len(doc_ids) > 0:
                 doc_ids[-1].append(Encoder.tokenizer.eod)
             ids[key] = doc_ids
