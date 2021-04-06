@@ -81,7 +81,23 @@ def top_k_logits(logits, top_k=0, top_p=0.0, filter_value=-float('Inf')):
     return logits
 
 
-def generate_samples_input_from_file(model):
+def compress(texts: list) -> list:
+    results = []
+    s = ""
+    for text in texts:
+        if text == '\n':
+            results.append(s)
+            s = ""
+        else:
+            s += text
+
+    results.append(s)
+    results.append('\n')
+
+    return results
+
+
+def generate_samples_input_from_file(model, multiline=False):
 
     args = get_args()
     tokenizer = get_tokenizer()
@@ -92,6 +108,8 @@ def generate_samples_input_from_file(model):
     if mpu.is_pipeline_first_stage() and mpu.get_tensor_model_parallel_rank() == 0:
         fname = open(args.sample_input_file, "r")
         all_raw_text = fname.readlines()
+        if multiline:
+            all_raw_text = compress(all_raw_text)
         input_count = len(all_raw_text)
         input_pos = 0
         if args.sample_output_file is None:
@@ -119,6 +137,7 @@ def generate_samples_input_from_file(model):
 
                 if "stop" in raw_text:
                     terminate_runs = 1
+                    context_length = 0
                 else:
                     context_tokens = tokenizer.tokenize(raw_text)
                     context_length = len(context_tokens)

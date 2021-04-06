@@ -74,6 +74,9 @@ def add_text_generate_args(parser):
     group.add_argument("--sample-input-file", type=str, default=None,
                        help='Get input from file instead of interactive mode, '
                        'each line is an input.')
+    group.add_argument("--multiline-sample", action='store_true',
+                       help='Assume that each sample may have multiple lines '
+                       'and is seperated by a blank line')
     group.add_argument("--sample-output-file", type=str, default=None,
                        help='Output file got from --sample-input-file')
     group.add_argument("--num-samples", type=int, default=0,
@@ -104,7 +107,7 @@ def main():
     if args.num_samples == 0:
         args.micro_batch_size = 1
         if args.sample_input_file != None:
-            generate_samples_input_from_file(model)
+            generate_samples_input_from_file(model, args.multiline_sample)
         else:
             generate_samples_interactive(model)
     else:
