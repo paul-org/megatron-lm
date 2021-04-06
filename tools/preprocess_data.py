@@ -91,7 +91,7 @@ class Encoder(object):
                     lang_vars = CustomLanguageVars()).tokenize
             else:
                 Encoder.splitter = splitter
-        elif self.args.split_paragraphs:
+        elif self.args.fast_tokenizing:
             Encoder.splitter = ParagraphSplitter()
         else:
             Encoder.splitter = IdentitySplitter()
@@ -109,7 +109,7 @@ class Encoder(object):
                     sentence_ids.append(Encoder.tokenizer.eos)
                 if len(sentence_ids) > 0:
                     doc_ids.append(sentence_ids)
-            if self.args.split_paragraphs:
+            if self.args.fast_tokenizing:
                 doc_ids = [list(itertools.chain(*doc_ids))]
             if self.args.append_eod and len(doc_ids) > 0:
                 doc_ids[-1].append(Encoder.tokenizer.eod)
@@ -134,8 +134,6 @@ def get_args():
                        help='space separate listed of keys to extract from json')
     group.add_argument('--split-sentences', action='store_true',
                        help='Split documents into sentences.')
-    group.add_argument('--split-paragraphs', action='store_true',
-                       help='Split documents into paragraphs.')
     group.add_argument('--keep-newlines', action='store_true',
                        help='Keep newlines between sentences when splitting.')
     group.add_argument('--prepend-category', action='store_true',
@@ -159,7 +157,8 @@ def get_args():
                        help='Append an <eod> token to the end of a document.')
     group.add_argument('--append-eos', action='store_true',
                        help='Append an <eos> token to the end of a sentence.')
-
+    group.add_argument('--fast-tokenizing', action='store_true',
+                       help='Make pre-tokenization faster by splitting documents into paragraphs.')
 
     group = parser.add_argument_group(title='output data')
     group.add_argument('--output-prefix', type=str, required=True,
