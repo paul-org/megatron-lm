@@ -34,7 +34,7 @@ def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, task_ty
         summary_index = 'extractive_summary'
 
     for (i, doc) in enumerate(docs):
-        article = doc['original_article'][0]
+        article = ' '.join(doc['original_article']).strip()
         summary_doc = doc[summary_index]
         if summary_index == 'extractive_summary':
             summary_doc = ' '.join(summary_doc).strip()
