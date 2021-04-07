@@ -62,7 +62,7 @@ if __name__ == '__main__':
         from glue.finetune import main
     elif args.task in ['LAMBADA', 'WIKITEXT103', 'KOGPT_PPL']:
         from zeroshot_gpt2.evaluate import main
-    elif args.task.lower()  == 'nsmc':
+    elif args.task.lower() == 'nsmc':
         from nsmc.finetune import main
     elif args.task.lower() == 'paws':
         from paws.finetune import main
@@ -78,6 +78,8 @@ if __name__ == '__main__':
         from ko_glue.boolq.finetune import main
     elif args.task.lower() == 'boolq-zeroshot':
         from ko_glue.boolq.zeroshot.evaluate import main
+    elif args.task.lower() == 'boolq-fewshot':
+        from ko_glue.boolq.fewshot.evaluate import main
     else:
         raise NotImplementedError('Task {} is not implemented.'.format(
             args.task))
