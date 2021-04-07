@@ -36,6 +36,7 @@ run_cmd="python -m torch.distributed.launch $DISTRIBUTED_ARGS $DIR/tools/generat
        --out-seq-length 256 \
        --temperature 1.0 \
        --sample-input-file $DIR/examples/samples.txt \
+       --sample-output-file $DIR/examples/samples.txt.out \
        --multiline-sample \
        --top_p 0.9 \
        --finetune \
