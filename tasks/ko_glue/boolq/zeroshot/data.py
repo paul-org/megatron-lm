@@ -46,14 +46,13 @@ def process_single_datapath_zero(datapath, tokenizer, max_seq_length, pad_id, en
                 text_label = '예.'
 
             q1_ids = tokenizer.tokenize(text_a + '\n')
-            sep1 = tokenizer.tokenize('질문 : ')
+            sep1 = tokenizer.tokenize('Q : ')
             q2_ids = tokenizer.tokenize(text_b + '\n')
-            sep2 = tokenizer.tokenize('답변 : ')
+            sep2 = tokenizer.tokenize('A : ')
             tok_text_label = tokenizer.tokenize(text_label)
+            text_ids = q1_ids + sep1 + q2_ids + sep2 + tok_text_label
 
             label_ids = int(label)
-
-            text_ids = q1_ids + sep1 + q2_ids + sep2 + tok_text_label
 
             end_of_token_index = min(len(text_ids), max_seq_length) - 1
             assert end_of_token_index > 0
