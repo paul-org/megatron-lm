@@ -36,4 +36,5 @@ python /opt/conda/lib/python3.8/site-packages/torch/distributed/launch.py $DISTR
        --tokenizer-file $TOK_MODEL  \
        --sample-input-file $SAMPLE_FILE \
        --top_p 0.9 \
+       --multiline-sample \
        --recompute

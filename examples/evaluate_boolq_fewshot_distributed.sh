@@ -1,15 +1,15 @@
 #!/bin/bash
 
 # fix below paths
-PRETRAINED_CHECKPOINT=checkpoint/gpt2_1B_test_metalearn
+PRETRAINED_CHECKPOINT=checkpoint/7.5B.gbs.512.actual_train_old_data_west
 TOK_MODEL=./tools/kogpt2.2.2_tokenizer-51200-balanced_x10.json
 
-GPUS_PER_NODE=4
+GPUS_PER_NODE=8
 NNODES=1
 WORLD_SIZE=$(($GPUS_PER_NODE*$NNODES))
 
-MP_SIZE=2
-PIPE_SIZE=2
+MP_SIZE=8
+PIPE_SIZE=1
 
 DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
                   --nnodes $NNODES \
@@ -33,16 +33,16 @@ python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py \
     --pretrained-checkpoint $PRETRAINED_CHECKPOINT \
     --tensor-model-parallel-size $MP_SIZE \
     --pipeline-model-parallel-size $PIPE_SIZE \
-    --num-layers 24 \
-    --hidden-size 1920 \
-    --num-attention-heads 16 \
+    --num-layers 36\
+    --hidden-size 4096 \
+    --num-attention-heads 32 \
     --seq-length 1024 \
-    --max-position-embeddings 1024 \
-    --micro-batch-size 1 \
+    --max-position-embeddings 2048 \
+    --micro-batch-size 16 \
     --checkpoint-activations \
     --log-interval 10 \
     --fp16 \
     --epochs 0 \
     --load outputs \
+    --pad-mask-loss \
     --scaled-upper-triang-masked-softmax-fusion true
-
