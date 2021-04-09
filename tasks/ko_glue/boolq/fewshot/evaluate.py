@@ -18,6 +18,7 @@
 import time
 
 import torch
+from tqdm import tqdm
 from megatron import get_args
 from megatron import print_rank_0
 from megatron import get_timers
@@ -29,7 +30,7 @@ from megatron.model.gpt_model import GPTModel, GPTModelFirstStage, GPTModelInter
 from megatron.utils import get_ltor_masks_and_position_ids
 from tasks.finetune_utils import build_data_loader
 from tasks.finetune_utils import finetune
-from tasks.ko_glue.boolq.fewshot.data import BoolQFewShotDataset
+from tasks.ko_glue.boolq.fewshot.data import BoolQFewShotDataset, get_fewshot_label_dict
 
 
 def train_valid_datasets_provider():
@@ -87,14 +88,17 @@ def process_batch(batch):
     org_label = batch['label'].long().cuda().contiguous()
 
     # Get the masks and postition ids.
-    attention_mask, loss_mask, position_ids = get_ltor_masks_and_position_ids(
+    attention_mask, loss_mask, position_ids, loss_pad_mask = get_ltor_masks_and_position_ids(
         tokens,
         tokenizer.eod,
         args.reset_position_ids,
         args.reset_attention_mask,
-        args.eod_mask_loss)
+        args.eod_mask_loss,
+        args.pad_mask_loss,
+        tokenizer.pad
+    )
 
-    return tokens, labels, org_label, loss_mask, attention_mask, position_ids
+    return tokens, labels, org_label, loss_mask, loss_pad_mask, attention_mask, position_ids
 
 
 def accuracy_func_provider(single_dataset_provider):
@@ -143,11 +147,10 @@ def calculate_correct_answers(name, model, dataloader,
         # For all the batches in the dataset.
         total = 0
         correct = 0
-        pred_dict = {}
-        for batch in dataloader:
+        loss_dict = {}
+        for batch in tqdm(dataloader, desc="batches from dataloader"):
             # Run the model forward.
-            tokens, labels_, org_label, loss_mask, attention_mask, position_ids = process_batch(batch)
-
+            tokens, labels_, org_label, loss_mask, loss_pad_mask, attention_mask, position_ids = process_batch(batch)
             # For evaluation only mode we use drop_last = False to get all the
             # samples, which means we might not have a full batch, so we
             # adjust batch_size here to actual batch size of data
@@ -183,38 +186,30 @@ def calculate_correct_answers(name, model, dataloader,
                 output_tensor = model(input_tensor, attention_mask)
 
             if mpu.is_pipeline_last_stage():
-                assert labels_.size(0) == 1
 
                 losses = output_tensor.float()
-                loss_mask = loss_mask.view(-1).float()
-                loss = torch.sum(losses.view(-1) * loss_mask) / loss_mask.sum()
+                pad_masked_losses = losses * loss_pad_mask
+                adjusted_loss = torch.sum(pad_masked_losses, 1) / torch.sum(loss_pad_mask, 1)
 
-                u_id = batch['uid'].item()
-                c_id = batch['cid'].item()
+                u_id_list = batch['uid'].numpy()
+                c_id_list = batch['cid'].numpy()
+                loss_list = adjusted_loss.cpu().numpy()
+                for u_id, c_id, _loss, _token, _label, _org_label in zip(u_id_list, c_id_list, loss_list, tokens, labels_, org_label):
 
-                if pred_dict.get(u_id) is None:
-                    pred_dict[u_id] = {}
+                    tokens_wo_pad = _token[_token != tokenizer.tokenizer.token_to_id('<pad>')].tolist()
+                    detokenized_text = tokenizer.detokenize(tokens_wo_pad)
 
-                if pred_dict[u_id].get(c_id) is None:
-                    pred_dict[u_id].update({c_id: loss.item()})
-                    if u_id == 0:
-                        print_rank_last(' > [uid-{}|predict-{}|original_label-{}]loss-{:.5f}|token-\n{}'.format(
-                            u_id, str(pred_dict[u_id]), org_label.item(), loss.item(),
-                            tokenizer.detokenize(tokens[tokens != tokenizer.tokenizer.token_to_id('<pad>')].tolist())))
-
-                if len(pred_dict[u_id]) == 2:
-                    if pred_dict[u_id][0] < pred_dict[u_id][1]:
-                        pred = 0
-                    else:
-                        pred = 1
-
-                    if org_label.item() == pred:
-                        corrects = 1.0
-                    else:
-                        corrects = 0.0
-
-                    total += labels_.size(0)
-                    correct += corrects
+                    # print the sample
+                    if u_id in range(1):
+                        print_rank_last(' > {}'.format('=' * 50))
+                        print_rank_last(' > Loss evaluation for class \'{}\''.format(c_id))
+                        print_rank_last(' > [uid-{}|predict-{}|original_label-{}]loss-{:.5f}|token-\n{}\n'.format(
+                                        u_id, c_id, _org_label, _loss, detokenized_text))
+                    try:
+                        loss_dict[u_id]['loss'].update({c_id: _loss})
+                    except KeyError:
+                        loss_dict[u_id] = {'loss': {c_id: _loss}, 'label': _org_label,
+                                           'detokenized_text': detokenized_text}
 
             else:
                 communicate(
@@ -223,17 +218,37 @@ def calculate_correct_answers(name, model, dataloader,
                     recv_forward=False,
                     recv_backward=False)
 
-    model.train()
-    args.micro_batch_size = saved_batch_size
-
-    # Reduce.
     if mpu.is_pipeline_last_stage():
+
+        # model.train()
+        args.micro_batch_size = saved_batch_size
+
+        # write loss to a file for debug
+        loss_file_path = f"{args.sample_output_file}.loss.mbz.{str(args.micro_batch_size)}.k.{str(args.fewshot_k)}"
+        with open(loss_file_path, 'w') as f:
+            for key, value in dict(sorted(loss_dict.items())).items():
+                f.write('%s:%s\n' % (key, value))
+
+        # calculate correction
+        class_num = len(get_fewshot_label_dict())
+        total = 0
+        correct = 0
+        for u_id, predict_info in loss_dict.items():
+
+            loss, label = predict_info['loss'], predict_info['label'].item()
+            assert class_num == len(loss)
+            predicted = min(loss, key=lambda k: loss[k])
+
+            if predicted == label:
+                correct += 1
+            total += 1
+
+        # All reduce for accuracy
         unreduced = torch.cuda.LongTensor([correct, total])
         torch.distributed.all_reduce(unreduced,
                                      group=mpu.get_data_parallel_group())
 
         # Print on screen.
-
         correct_ans = unreduced[0].item()
         total_count = unreduced[1].item()
         percent = float(correct_ans) * 100.0 / float(total_count)
@@ -244,6 +259,7 @@ def calculate_correct_answers(name, model, dataloader,
                             percent, elapsed_time))
 
         return correct_ans, total_count
+
     return 0, 0
 
 

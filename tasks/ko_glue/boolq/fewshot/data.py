@@ -3,13 +3,28 @@ import random
 
 from torch.utils.data import Dataset
 from typing import List, Tuple
-
+from collections import Counter
 from megatron import print_rank_0
 from megatron import get_args
 
 
+def get_fewshot_label_dict():
+    label_dict = {
+        0: "아니요.",
+        1: "예."
+    }
+    return label_dict
+
+
 def build_fewshot_samples(datapath, tokenizer, k, max_seq_length, pad_id, end_id, class_num=2):
     """build fewshot(k) samples given a single datapath"""
+
+    def check_minimum_label_rate(check_list, labels, minimum_rate=0.3):
+        count = Counter(map(lambda x: int(x.split('\t')[-1]), check_list))
+        for label in labels.keys():
+            if (count.get(label, 0) / len(check_list)) < minimum_rate:
+                return False
+        return True
 
     def build_k_samples(dataset: List, k: int, index: int, seed: int = 1234) -> List:
         """build k sample including the specific data based on the given index"""
@@ -18,17 +33,17 @@ def build_fewshot_samples(datapath, tokenizer, k, max_seq_length, pad_id, end_id
         must_have_sample = dataset[index]
         while True:
             k_candidates = random.sample(dataset, k)
-            if sum([int(sample.split('\t')[0]) == index for sample in k_candidates]) == 0:
-                return k_candidates + [must_have_sample]
+            if k < 2:
+                break
+            if sum([int(sample.split('\t')[0]) == index for sample in k_candidates]) == 0 and \
+               check_minimum_label_rate(k_candidates, get_fewshot_label_dict()):
+                break
 
-        return k_candidates
+        return k_candidates + [must_have_sample]
 
     def label_converter(lable_index: int) -> str:
         """convert label index to a string"""
-        label_dict = {
-            0: "아니요.",
-            1: "예."
-        }
+        label_dict = get_fewshot_label_dict()
         return label_dict[lable_index]
 
     def split_inputs(line: List[str]) -> Tuple[str, str, str]:
@@ -95,17 +110,19 @@ def build_fewshot_samples(datapath, tokenizer, k, max_seq_length, pad_id, end_id
         num_samples += 1
 
     # save k-samples to a file
+    label_dict = get_fewshot_label_dict()
+    max_length_label = len(max(list(label_dict.values()), key=len))
     if args.sample_output_file:
         with open(args.sample_output_file, 'w') as out:
-            samples_for_generation = samples[::2]
+            samples_for_generation = samples[::len(label_dict)]
             for sample in samples_for_generation:
-                if "아니요." in sample[-5:]:
-                    out.write(sample[:-4] + '\n\n')
-                elif "예." in sample[-5:]:
-                    out.write(sample[:-2] + '\n\n')
+                for label in label_dict.values():
+                    if label in sample[-max_length_label:]:
+                        out.write(sample[: -len(label)] + '\n\n')
+                        continue
 
     print_rank_0(f"> Fewshot({k}) Example")
-    print_rank_0(samples[0])
+    print_rank_0([samples[0][: -len(label)] for label in label_dict.values() if label in samples[0][-max_length_label:]][0])
 
     return samples_ids, samples
 
