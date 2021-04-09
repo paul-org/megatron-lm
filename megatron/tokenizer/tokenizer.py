@@ -231,6 +231,7 @@ class _KoGPTTokenizer(AbstractTokenizer):
         self.tokenizer = Tokenizer.from_file(model_file)
         self.eod_id = self.tokenizer.token_to_id('</d>')
         self.eos_id = self.tokenizer.token_to_id('</s>')
+        self.pad_id = self.tokenizer.token_to_id('<pad>')
 
 
     @property
@@ -259,4 +260,6 @@ class _KoGPTTokenizer(AbstractTokenizer):
     def eos(self):
         return self.eos_id
 
-
+    @property
+    def pad(self):
+        return self.pad_id

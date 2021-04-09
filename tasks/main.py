@@ -64,6 +64,8 @@ if __name__ == '__main__':
         from zeroshot_gpt2.evaluate import main
     elif args.task.lower() == 'nsmc':
         from nsmc.finetune import main
+    elif args.task.lower() == 'nsmc-fewshot':
+        from nsmc.fewshot.evaluate import main
     elif args.task.lower() == 'paws':
         from paws.finetune import main
     elif args.task.lower() == 'qpair':
