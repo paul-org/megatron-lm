@@ -76,6 +76,8 @@ if __name__ == '__main__':
         from korsts.finetune import main
     elif args.task.lower() == 'boolq':
         from ko_glue.boolq.finetune import main
+    elif args.task.lower() == 'boolq-zeroshot':
+        from ko_glue.boolq.zeroshot.evaluate import main
     else:
         raise NotImplementedError('Task {} is not implemented.'.format(
             args.task))
