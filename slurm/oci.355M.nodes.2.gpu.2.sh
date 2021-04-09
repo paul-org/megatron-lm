@@ -17,7 +17,7 @@ export MASTER_PORT=`comm -23 <(seq 49152 65535 | sort) <(ss -Htan | awk '{print 
 export WORLD_SIZE=$((SLURM_JOB_NUM_NODES * SLURM_GPUS_PER_NODE))
 export NCCL_DEBUG=INFO
 export NCCL_IB_GID_INDEX=3
-export NCCL_IB_HCA=mlx5_0:1,mlx5_1:1,mlx5_2:1,mlx5_3:1,mlx5_6:1,mlx5_7:1,mlx5_8:1,mlx5_9:1,mlx5_10:1,mlx5_11:1,mlx5_12:1,mlx5_13:1,mlx5_14:1,mlx5_15:1,mlx5_16:1,mlx5_17
+export NCCL_IB_HCA=mlx5_0,mlx5_2,mlx5_6,mlx5_8,mlx5_10,mlx5_12,mlx5_14,mlx5_16
 export NCCL_IB_SL=5
 #export NCCL_SOCKET_IFNAME=bond0
 
@@ -102,5 +102,5 @@ srun -l \
      --container-image="$ENROOT_IMAGE_PATH/megatron+0.2.sqsh" \
 	 --container-mounts="/t2slurm:/t2slurm" \
      --output=$LOG_PATH/%j.%x.log \
-	 ${DIR}/slurm/bind.sh --cluster=oci --ib=single sh -c "$run_cmd"
+	 ${DIR}/slurm/bind_oci_us.sh sh -c "$run_cmd"
 set +x
