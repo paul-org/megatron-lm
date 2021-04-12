@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# fix below paths 
+# fix below paths
 PRETRAINED_CHECKPOINT=checkpoints_path
 TOK_MODEL=tokenizer_path
 
@@ -8,8 +8,8 @@ GPUS_PER_NODE=8
 NNODES=1
 WORLD_SIZE=$(($GPUS_PER_NODE*$NNODES))
 
-MP_SIZE=2
-PIPE_SIZE=2
+TENSOR_MP_SIZE=2
+PIPELINE_MP_SIZE=2
 
 DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
                   --nnodes $NNODES \
@@ -40,8 +40,8 @@ python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py \
                --tokenizer-file $VOCAB_FILE \
                --epochs 10 \
                --pretrained-checkpoint $PRETRAINED_CHECKPOINT \
-               --tensor-model-parallel-size $MP_SIZE \
-               --pipeline-model-parallel-size $PIPE_SIZE \
+               --tensor-model-parallel-size $TENSOR_MP_SIZE \
+               --pipeline-model-parallel-size $PIPELINE_MP_SIZE \
                --num-layers 24 \
                --hidden-size 1920 \
                --num-attention-heads 16 \

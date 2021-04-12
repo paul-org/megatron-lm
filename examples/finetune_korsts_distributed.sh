@@ -1,7 +1,7 @@
 #! /bin/bash
 
 
-# fix below paths 
+# fix below paths
 PRETRAINED_CHECKPOINT="eval_checkpoints_80k"
 TOK_MODEL="tokenizer/kogpt2.2.2_tokenizer-51200-balanced_x10.json"
 
@@ -9,8 +9,8 @@ GPUS_PER_NODE=4
 NNODES=1
 WORLD_SIZE=$(($GPUS_PER_NODE*$NNODES))
 
-MP_SIZE=2
-PIPE_SIZE=2
+TENSOR_MP_SIZE=2
+PIPELINE_MP_SIZE=2
 
 DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
                   --nnodes $NNODES \
@@ -38,8 +38,8 @@ PYTHONPATH=. python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py 
                --tokenizer-file $TOK_MODEL \
                --epochs 5 \
                --pretrained-checkpoint $PRETRAINED_CHECKPOINT \
-               --tensor-model-parallel-size $MP_SIZE \
-               --pipeline-model-parallel-size $PIPE_SIZE \
+               --tensor-model-parallel-size $TENSOR_MP_SIZE \
+               --pipeline-model-parallel-size $PIPELINE_MP_SIZE \
                --num-layers 24 \
                --hidden-size 1920 \
                --num-attention-heads 16 \
