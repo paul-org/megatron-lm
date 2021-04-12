@@ -17,18 +17,17 @@ DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
                   --master_addr localhost \
                   --master_port 6000"
 
+# fix below paths
 TRAIN_DATA="../subtask-dataset/qpair/train.txt"
 VALID_DATA="../subtask-dataset/qpair/test.txt"
-VOCAB_FILE="../tokenizer/kogpt2.2.2_tokenizer-51200-balanced_x10.json"
+VOCAB_FILE="tokenizer/kogpt2.5.0_tokenizer-51200.json"
 PRETRAINED_CHECKPOINT=../checkpoints
-CHECKPOINT_PATH=../checkpoints/qpairs
+CHECKPOINT_PATH=checkpoints/qpairs
 
 export NCCL_SOCKET_IFNAME=eth0
 # export NCCL_TREE_THRESHOLD=0
 export NCCL_IB_DISABLE=1
 export NCCL_DEBUG=INFO
-
-CHECKPOINT_PATH=checkpoints/qpairs
 
 python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py \
                --task qpair \

@@ -1,9 +1,5 @@
 #!/bin/bash
 
-# fix below paths
-PRETRAINED_CHECKPOINT=checkpoints_path
-TOK_MODEL=tokenizer_path
-
 GPUS_PER_NODE=8
 NNODES=1
 WORLD_SIZE=$(($GPUS_PER_NODE*$NNODES))
@@ -17,9 +13,10 @@ DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
                   --master_addr localhost \
                   --master_port 6000"
 
+# fix below paths
 TRAIN_DATA="../subtask-dataset/cola/NIKL_CoLA_in_domain_train.tsv"
 VALID_DATA="../subtask-dataset/cola/NIKL_CoLA_in_domain_dev.tsv"
-VOCAB_FILE="../tokenizer/kogpt2.2.2_tokenizer-51200-balanced_x10.json"
+VOCAB_FILE="tokenizer/kogpt2.5.0_tokenizer-51200.json"
 PRETRAINED_CHECKPOINT=../checkpoints/230k
 CHECKPOINT_PATH=../checkpoints/cola
 

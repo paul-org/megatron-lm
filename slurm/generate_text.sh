@@ -13,7 +13,7 @@ CHECKPOINT_PATH=<checkpoint path>
 DIR=`pwd`
 LOG_PATH=$DIR/logs
 ENROOT_IMAGE_PATH=$DIR/enroot_image
-TOK_PATH=$DIR/tools/kogpt2.5.0_tokenizer-51200.json
+TOK_PATH=$DIR/tokenizer/kogpt2.5.0_tokenizer-51200.json
 
 DISTRIBUTED_ARGS="--nproc_per_node 8 \
                   --nnodes 1 \

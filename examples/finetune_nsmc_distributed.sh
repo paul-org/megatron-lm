@@ -13,9 +13,10 @@ DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
                   --master_addr localhost \
                   --master_port 6000"
 
+# fix below paths
 TRAIN_DATA="../data/nsmc/ratings_train.txt"
 VALID_DATA="../data/nsmc/ratings_test.txt"
-VOCAB_FILE="../data/tokenizer/kogpt2.2.2_tokenizer-51200-balanced_x10.json"
+VOCAB_FILE="tokenizer/kogpt2.5.0_tokenizer-51200.json"
 PRETRAINED_CHECKPOINT=../checkpoints
 CHECKPOINT_PATH=../checkpoints/nsmc
 

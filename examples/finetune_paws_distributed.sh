@@ -13,9 +13,10 @@ DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
                   --master_addr localhost \
                   --master_port 6000"
 
+# fix below paths
 TRAIN_DATA="../subtask-dataset/paws/translated_train.tsv"
 VALID_DATA="../subtask-dataset/paws/test_2k.tsv"
-VOCAB_FILE="../tokenizer/kogpt2.2.2_tokenizer-51200-balanced_x10.json"
+VOCAB_FILE="tokenizer/kogpt2.5.0_tokenizer-51200.json"
 PRETRAINED_CHECKPOINT=../checkpoints/230k
 CHECKPOINT_PATH=../checkpoints/paws
 

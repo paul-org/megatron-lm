@@ -1,10 +1,5 @@
 #! /bin/bash
 
-
-# fix below paths
-PRETRAINED_CHECKPOINT="eval_checkpoints_80k"
-TOK_MODEL="tokenizer/kogpt2.2.2_tokenizer-51200-balanced_x10.json"
-
 GPUS_PER_NODE=4
 NNODES=1
 WORLD_SIZE=$(($GPUS_PER_NODE*$NNODES))
@@ -18,8 +13,11 @@ DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
                   --master_addr localhost \
                   --master_port 6000"
 
+# fix below paths
 TRAIN_DATA="../subtask-dataset/korsts/sts-train.tsv"
 VALID_DATA="../subtask-dataset/korsts/sts-test.tsv"
+VOCAB_FILE="tokenizer/kogpt2.5.0_tokenizer-51200.json"
+PRETRAINED_CHECKPOINT="eval_checkpoints_80k"
 CHECKPOINT_PATH="checkpoints/korsts"
 
 export NCCL_SOCKET_IFNAME=eth0
@@ -35,7 +33,7 @@ PYTHONPATH=. python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py 
                --train-data $TRAIN_DATA \
                --valid-data $VALID_DATA \
                --tokenizer-type KoGPTTokenizer \
-               --tokenizer-file $TOK_MODEL \
+               --tokenizer-file $VOCAB_FILE \
                --epochs 5 \
                --pretrained-checkpoint $PRETRAINED_CHECKPOINT \
                --tensor-model-parallel-size $TENSOR_MP_SIZE \

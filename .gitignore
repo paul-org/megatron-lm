@@ -14,7 +14,9 @@ dist/
 /idx
 /logs
 /checkpoint
+/checkpoints
 /enroot_image
+/tensorboard
 /megatron/data/helpers.*.so
 
 .devcontainer

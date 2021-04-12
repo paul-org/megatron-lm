@@ -26,7 +26,7 @@ LOG_PATH=$DIR/logs
 ENROOT_IMAGE_PATH=$DIR/enroot_image
 CHECKPOINT_PATH=$DIR/checkpoint
 IDX_PATH=$DIR/idx
-TOK_PATH=$DIR/tools/kogpt2.2.2_tokenizer-51200-balanced_x10.json
+TOK_PATH=$DIR/tokenizer/kogpt2.5.0_tokenizer-51200.json
 
 PREFIX=$DIR/dataset
 DATASET_0="$PREFIX/daum_100.train_text_document"
