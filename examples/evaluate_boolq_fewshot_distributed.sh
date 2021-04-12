@@ -25,7 +25,7 @@ python -m pip install tokenizers
 python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py \
     --task boolq-fewshot \
     --seed 1234 \
-    --fewshot-k 10 \
+    --fewshot-k 3 \
     --sample-output-file tasks/ko_glue/boolq/fewshot/fewshot_samples.txt \
     --valid-data $VALID_DATA \
     --tokenizer-type KoGPTTokenizer \

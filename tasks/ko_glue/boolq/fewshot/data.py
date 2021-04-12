@@ -54,9 +54,7 @@ def build_fewshot_samples(datapath, tokenizer, k, max_seq_length, pad_id, end_id
     args = get_args()
 
     with open(datapath, "r", encoding="utf-8") as f:
-        lines = []
-        for line in f:
-            lines.append(line.strip())
+        lines = [line.strip() for line in f]
 
     samples = []
     samples_ids = []
