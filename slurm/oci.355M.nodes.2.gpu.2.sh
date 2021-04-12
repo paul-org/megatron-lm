@@ -102,5 +102,5 @@ srun -l \
      --container-image="$ENROOT_IMAGE_PATH/megatron+0.2.sqsh" \
 	 --container-mounts="/t2slurm:/t2slurm" \
      --output=$LOG_PATH/%j.%x.log \
-	 ${DIR}/slurm/bind_oci_us.sh sh -c "$run_cmd"
+	 ${DIR}/slurm/bind.sh sh -c "$run_cmd"
 set +x
