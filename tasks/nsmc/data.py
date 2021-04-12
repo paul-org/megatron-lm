@@ -23,9 +23,7 @@ def build_gpt_subtask_sample(ids, label, end_of_token_index, unique_id):
 def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, end_id):
 
     with open(datapath, "r", encoding="utf-8") as f:
-        lines = []
-        for line in f:
-            lines.append(line.strip())
+        lines = [line.strip() for line in f]
 
     samples = []
     num_samples = 0

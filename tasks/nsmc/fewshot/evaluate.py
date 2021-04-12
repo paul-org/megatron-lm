@@ -26,7 +26,7 @@ from megatron import mpu
 from megatron.training import communicate
 from megatron import print_rank_last, is_last_rank
 from megatron.model.gpt_model import GPTModel, GPTModelFirstStage, GPTModelIntermediateStage, GPTModelLastStage
-from megatron.utils import get_ltor_masks_and_position_ids
+from megatron.utils import get_ltor_masks_and_position_ids_and_pad_loss
 from tasks.finetune_utils import build_data_loader
 from tasks.finetune_utils import finetune
 from tasks.nsmc.fewshot.data import NSMCFewShotDataset, get_fewshot_label_dict
@@ -87,7 +87,7 @@ def process_batch(batch):
     org_label = batch['label'].long().cuda().contiguous()
 
     # Get the masks and postition ids.
-    attention_mask, loss_mask, position_ids, loss_pad_mask = get_ltor_masks_and_position_ids(
+    attention_mask, loss_mask, position_ids, loss_pad_mask = get_ltor_masks_and_position_ids_and_pad_loss(
         tokens,
         tokenizer.eod,
         args.reset_position_ids,

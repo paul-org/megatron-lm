@@ -20,8 +20,11 @@ import sys
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__),
                                              os.path.pardir)))
 
+from functools import partial
 from megatron import get_args
+from megatron.arguments import add_parsers
 from megatron.initialize import initialize_megatron
+from tools.generate_samples_gpt import add_text_generate_args
 
 
 def get_tasks_args(parser):
@@ -51,11 +54,14 @@ def get_tasks_args(parser):
     return parser
 
 
+
 if __name__ == '__main__':
 
-    initialize_megatron(extra_args_provider=get_tasks_args)
+    args_list = partial(add_parsers, argument_list=[get_tasks_args, add_text_generate_args])
+    initialize_megatron(extra_args_provider=args_list)
 
     args = get_args()
+
     if args.task.lower() == 'race':
         from race.finetune import main
     elif args.task in ['MNLI', 'QQP']:

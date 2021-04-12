@@ -95,8 +95,7 @@ def get_ltor_masks_and_position_ids(data,
                                     reset_position_ids,
                                     reset_attention_mask,
                                     eod_mask_loss,
-                                    pad_mask_loss=False,
-                                    pad_token=None):
+                                    ):
     """Build masks and position id for left to right model."""
 
     # Extract batch size and sequence length.
@@ -115,11 +114,6 @@ def get_ltor_masks_and_position_ids(data,
     loss_mask = torch.ones(data.size(), dtype=torch.float, device=data.device)
     if eod_mask_loss:
         loss_mask[data == eod_token] = 0.0
-
-    if pad_mask_loss:
-        loss_pad_mask = torch.ones(data.size(), dtype=torch.float, device=data.device)
-        assert pad_token is not None
-        loss_pad_mask[data == pad_token] = 0.0
 
     # Position ids.
     position_ids = torch.arange(seq_length, dtype=torch.long,
@@ -154,6 +148,28 @@ def get_ltor_masks_and_position_ids(data,
     # Convert attention mask to binary:
     attention_mask = (attention_mask < 0.5)
 
-    if pad_mask_loss:
-        return attention_mask, loss_mask, position_ids, loss_pad_mask
     return attention_mask, loss_mask, position_ids
+
+
+def get_ltor_masks_and_position_ids_and_pad_loss(data,
+                                                 eod_token,
+                                                 reset_position_ids,
+                                                 reset_attention_mask,
+                                                 eod_mask_loss,
+                                                 pad_mask_loss,
+                                                 pad_token):
+    """Build masks and position id for left to right model."""
+
+    attention_mask, loss_mask, position_ids = get_ltor_masks_and_position_ids(data,
+                                                                              eod_token,
+                                                                              reset_position_ids,
+                                                                              reset_attention_mask,
+                                                                              eod_mask_loss
+                                                                              )
+
+    assert pad_token is not None
+    loss_pad_mask = torch.ones(data.size(), dtype=torch.float, device=data.device)
+    if pad_mask_loss:
+        loss_pad_mask[data == pad_token] = 0.0
+
+    return attention_mask, loss_mask, position_ids, loss_pad_mask

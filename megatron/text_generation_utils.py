@@ -113,7 +113,7 @@ def generate_samples_input_from_file(model, multiline=False):
         input_count = len(all_raw_text)
         input_pos = 0
         if args.sample_output_file is None:
-            sample_output_file = args.sample_input_file
+            sample_output_file = args.sample_input_file + ".out"
             print('`sample-output-file` not specified, setting '
                   'it to {}'.format(sample_output_file))
         else:
