@@ -117,7 +117,6 @@ def build_fewshot_samples(datapath, tokenizer, k, max_seq_length, pad_id, end_id
                 for label in label_dict.values():
                     if label in sample[-max_length_label:]:
                         out.write(sample[: -len(label)] + '\n\n')
-                        continue
 
     print_rank_0(f"> Fewshot({k}) Example")
     print_rank_0([samples[0][: -len(label)] for label in label_dict.values() if label in samples[0][-max_length_label:]][0])
@@ -127,14 +126,14 @@ def build_fewshot_samples(datapath, tokenizer, k, max_seq_length, pad_id, end_id
 
 class BoolQFewShotDataset(Dataset):
 
-    def __init__(self, dataset_name, datapath, tokenizer, max_seq_length=1024, end_token='</d>', pad_token='<pad>', k=5):
+    def __init__(self, dataset_name, datapath, tokenizer, max_seq_length=1024, eod_token='</d>', pad_token='<pad>', k=5):
         self.dataset_name = dataset_name
         self.tokenizer = tokenizer
         self.max_seq_length = max_seq_length
-        end_id = self.tokenizer.tokenizer.token_to_id(end_token)
+        eod_id = self.tokenizer.tokenizer.token_to_id(eod_token)
         pad_id = self.tokenizer.tokenizer.token_to_id(pad_token)
 
-        self.samples, _ = build_fewshot_samples(datapath, tokenizer, k, max_seq_length, pad_id, end_id)
+        self.samples, _ = build_fewshot_samples(datapath, tokenizer, k, max_seq_length, pad_id, eod_id)
 
         print_rank_0('  >> total number of samples: {}'.format(
             len(self.samples)))
