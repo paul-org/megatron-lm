@@ -1,4 +1,4 @@
-#! /bin/bash
+#!/bin/bash
 
 GPUS_PER_NODE=4
 NNODES=1
@@ -16,17 +16,16 @@ DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
 # fix below paths
 TRAIN_DATA="../subtask-dataset/korsts/sts-train.tsv"
 VALID_DATA="../subtask-dataset/korsts/sts-test.tsv"
-VOCAB_FILE="tokenizer/kogpt2.5.0_tokenizer-51200.json"
-PRETRAINED_CHECKPOINT="eval_checkpoints_80k"
-CHECKPOINT_PATH="checkpoints/korsts"
+VOCAB_FILE=tokenizer/kogpt2.5.0_tokenizer-51200.json
+PRETRAINED_CHECKPOINT=<path/to/checkpoint>
+CHECKPOINT_PATH=checkpoints/korsts
 
-export NCCL_SOCKET_IFNAME=eth0
+# export NCCL_SOCKET_IFNAME=eth0
 # export NCCL_TREE_THRESHOLD=0
-export NCCL_IB_DISABLE=1
-export NCCL_DEBUG=INFO
+# export NCCL_IB_DISABLE=1
+# export NCCL_DEBUG=INFO
 
-
-PYTHONPATH=. python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py \
+python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py \
                --task korsts \
                --finetune \
                --seed 1234 \
@@ -41,13 +40,13 @@ PYTHONPATH=. python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py 
                --num-layers 24 \
                --hidden-size 1920 \
                --num-attention-heads 16 \
-               --seq-length 512 \
-               --max-position-embeddings 1024 \
                --micro-batch-size 128 \
                --checkpoint-activations \
                --lr 5.0e-5 \
                --lr-decay-style linear \
                --lr-warmup-fraction 0.065 \
+               --seq-length 512 \
+               --max-position-embeddings 1024 \
                --save-interval 100000 \
                --save $CHECKPOINT_PATH \
                --tensorboard-dir $CHECKPOINT_PATH \

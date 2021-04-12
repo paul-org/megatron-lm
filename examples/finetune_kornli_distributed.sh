@@ -1,11 +1,5 @@
 #!/bin/bash
 
-# fix below paths
-PRETRAINED_CHECKPOINT=checkpoints_path
-TOK_MODEL=tokenizer_path
-CHECKPOINT_PATH=checkpoints/kornli
-
-
 GPUS_PER_NODE=8
 NNODES=1
 WORLD_SIZE=$(($GPUS_PER_NODE*$NNODES))
@@ -19,16 +13,17 @@ DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
                   --master_addr localhost \
                   --master_port 6000"
 
+# fix below paths
 TRAIN_DATA="data/kornli/multinli.train.ko.tsv"
 VALID_DATA="data/kornli/xnli.test.ko.tsv"
+PRETRAINED_CHECKPOINT=checkpoints_path
+TOK_MODEL=tokenizer_path
+CHECKPOINT_PATH=checkpoints/kornli
 
-export NCCL_SOCKET_IFNAME=eth0
+# export NCCL_SOCKET_IFNAME=eth0
 # export NCCL_TREE_THRESHOLD=0
-export NCCL_IB_DISABLE=1
-export NCCL_DEBUG=INFO
-
-
-python -m pip install tokenizers
+# export NCCL_IB_DISABLE=1
+# export NCCL_DEBUG=INFO
 
 python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py \
                --task kornli \

@@ -14,18 +14,18 @@ DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
                   --master_port 6000"
 
 # fix below paths
-TRAIN_DATA="../data/nsmc/ratings_train.txt"
-VALID_DATA="../data/nsmc/ratings_test.txt"
-VOCAB_FILE="tokenizer/kogpt2.5.0_tokenizer-51200.json"
-PRETRAINED_CHECKPOINT=../checkpoints
-CHECKPOINT_PATH=../checkpoints/nsmc
+TRAIN_DATA="../subtask-dataset/nsmc/ratings_train.txt"
+VALID_DATA="../subtask-dataset/nsmc/ratings_test.txt"
+VOCAB_FILE=tokenizer/kogpt2.5.0_tokenizer-51200.json
+PRETRAINED_CHECKPOINT=<path/to/checkpoint>
+CHECKPOINT_PATH=checkpoints/nsmc
 
-export NCCL_SOCKET_IFNAME=eth0
+# export NCCL_SOCKET_IFNAME=eth0
 # export NCCL_TREE_THRESHOLD=0
-export NCCL_IB_DISABLE=1
-export NCCL_DEBUG=INFO
+# export NCCL_IB_DISABLE=1
+# export NCCL_DEBUG=INFO
 
-python -m torch.distributed.launch $DISTRIBUTED_ARGS ./tasks/main.py \
+python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py \
                --task nsmc \
                --finetune \
                --seed 1234 \
@@ -40,13 +40,9 @@ python -m torch.distributed.launch $DISTRIBUTED_ARGS ./tasks/main.py \
                --num-layers 24 \
                --hidden-size 1920 \
                --num-attention-heads 16 \
+               --micro-batch-size 8 \
                --seq-length 512 \
                --max-position-embeddings 1024 \
-               --micro-batch-size 8 \
-               --checkpoint-activations \
-               --lr 5.0e-5 \
-               --lr-decay-style linear \
-               --lr-warmup-fraction 0.065 \
                --save-interval 100000 \
                --save $CHECKPOINT_PATH \
                --tensorboard-dir $CHECKPOINT_PATH \
