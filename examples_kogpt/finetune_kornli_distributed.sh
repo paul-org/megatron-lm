@@ -46,7 +46,7 @@ python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py \
                --lr-decay-style linear \
                --lr-warmup-fraction 0.065 \
                --seq-length 512 \
-               --max-position-embeddings 1024 \
+               --max-position-embeddings 2048 \
                --save-interval 50000 \
                --save $CHECKPOINT_PATH \
                --tensorboard-dir $CHECKPOINT_PATH \
