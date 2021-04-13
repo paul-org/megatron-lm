@@ -104,7 +104,10 @@ def _cross_entropy_forward_step(batch, model, input_tensor):
         # Forward pass through the model.
         if mpu.is_pipeline_first_stage():
             assert input_tensor is None
-            output_tensor = model(tokens, attention_mask, cls_index=cls_index)
+            if mpu.is_pipeline_last_stage():  # PIPELINE_MP_SIZE == 1
+                output_tensor = model(tokens, attention_mask, cls_index=cls_index)
+            else:  # PIPELINE_MP_SIZE > 1
+                output_tensor = model(tokens, attention_mask)
         else:
             assert input_tensor is not None
             output_tensor = model(input_tensor, attention_mask, cls_index=cls_index)
