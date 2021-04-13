@@ -13,11 +13,12 @@ DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
                   --master_addr localhost \
                   --master_port 6000"
 
-TRAIN_DATA="../data/nsmc/ratings_train.txt"
-VALID_DATA="../data/nsmc/ratings_test.txt"
-VOCAB_FILE="../data/tokenizer/kogpt2.2.2_tokenizer-51200-balanced_x10.json"
-PRETRAINED_CHECKPOINT=../checkpoints
-CHECKPOINT_PATH=../checkpoints/nsmc
+# fix below paths
+TRAIN_DATA="../subtask-dataset/nsmc/ratings_train.txt"
+VALID_DATA="../subtask-dataset/nsmc/ratings_test.txt"
+TOK_PATH=tokenizer/kogpt2.5.0_tokenizer-51200.json
+PRETRAINED_CHECKPOINT=checkpoints/gpt3_8B_2.5
+CHECKPOINT_PATH=checkpoints/nsmc
 
 export NCCL_SOCKET_IFNAME=eth0
 # export NCCL_TREE_THRESHOLD=0
@@ -31,7 +32,7 @@ python -m torch.distributed.launch $DISTRIBUTED_ARGS ./tasks/main.py \
                --train-data $TRAIN_DATA \
                --valid-data $VALID_DATA \
                --tokenizer-type KoGPTTokenizer \
-               --tokenizer-file $VOCAB_FILE \
+               --tokenizer-file $TOK_PATH \
                --epochs 5 \
                --pretrained-checkpoint $PRETRAINED_CHECKPOINT \
                --tensor-model-parallel-size $MP_SIZE \

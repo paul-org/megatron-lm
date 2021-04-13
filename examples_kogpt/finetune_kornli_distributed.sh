@@ -19,8 +19,12 @@ DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
                   --master_addr localhost \
                   --master_port 6000"
 
-TRAIN_DATA="data/kornli/multinli.train.ko.tsv"
-VALID_DATA="data/kornli/xnli.test.ko.tsv"
+# fix below paths
+TRAIN_DATA="../subtask-dataset/kornli/multinli.train.ko.tsv"
+VALID_DATA="../subtask-dataset/kornli/xnli.test.ko.tsv"
+TOK_PATH=tokenizer/kogpt2.5.0_tokenizer-51200.json
+PRETRAINED_CHECKPOINT=checkpoints/gpt3_8B_2.5
+CHECKPOINT_PATH=checkpoints/kornli
 
 export NCCL_SOCKET_IFNAME=eth0
 # export NCCL_TREE_THRESHOLD=0
@@ -37,7 +41,7 @@ python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py \
                --train-data $TRAIN_DATA \
                --valid-data $VALID_DATA \
                --tokenizer-type KoGPTTokenizer \
-               --tokenizer-file $TOK_MODEL \
+               --tokenizer-file $TOK_PATH \
                --epochs 5 \
                --pretrained-checkpoint $PRETRAINED_CHECKPOINT \
                --tensor-model-parallel-size $MP_SIZE \

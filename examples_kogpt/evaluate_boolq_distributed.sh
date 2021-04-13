@@ -15,7 +15,7 @@ DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
 
 # fix below paths
 VALID_DATA="../subtask-dataset/glue/Test_BoolQ.tsv"
-VOCAB_FILE=tokenizer/kogpt2.5.0_tokenizer-51200.json
+TOK_PATH=tokenizer/kogpt2.5.0_tokenizer-51200.json
 PRETRAINED_CHECKPOINT=checkpoints/gpt3_8B_2.5
 
 # export NCCL_SOCKET_IFNAME=eth0
@@ -26,7 +26,7 @@ python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py \
     --seed 1234 \
     --valid-data $VALID_DATA \
     --tokenizer-type KoGPTTokenizer \
-    --tokenizer-file $VOCAB_FILE \
+    --tokenizer-file $TOK_PATH \
     --epochs 0 \
     --pretrained-checkpoint $PRETRAINED_CHECKPOINT \
     --tensor-model-parallel-size $TENSOR_MP_SIZE \

@@ -20,7 +20,9 @@ DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
 
 TRAIN_DATA="../subtask-dataset/korsts/sts-train.tsv"
 VALID_DATA="../subtask-dataset/korsts/sts-test.tsv"
-CHECKPOINT_PATH="checkpoints/korsts"
+TOK_PATH=tokenizer/kogpt2.5.0_tokenizer-51200.json
+PRETRAINED_CHECKPOINT=checkpoints/gpt3_8B_2.5
+CHECKPOINT_PATH=checkpoints/korsts
 
 export NCCL_SOCKET_IFNAME=eth0
 # export NCCL_TREE_THRESHOLD=0
@@ -35,7 +37,7 @@ PYTHONPATH=. python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py 
                --train-data $TRAIN_DATA \
                --valid-data $VALID_DATA \
                --tokenizer-type KoGPTTokenizer \
-               --tokenizer-file $TOK_MODEL \
+               --tokenizer-file $TOK_PATH \
                --epochs 5 \
                --pretrained-checkpoint $PRETRAINED_CHECKPOINT \
                --tensor-model-parallel-size $MP_SIZE \
