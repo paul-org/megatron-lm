@@ -40,7 +40,7 @@ python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py \
                --num-layers 36 \
                --hidden-size 4096 \
                --num-attention-heads 32 \
-               --micro-batch-size 128 \
+               --micro-batch-size 16 \
                --checkpoint-activations \
                --lr 5.0e-5 \
                --lr-decay-style linear \

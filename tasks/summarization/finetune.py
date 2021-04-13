@@ -151,8 +151,8 @@ def _cross_entropy_forward_step(batch, model, input_tensor):
     if mpu.is_pipeline_last_stage():
         losses = output_tensor.float()
         loss_mask = loss_mask.view(-1).float()
-        print_rank_0(loss_mask)
-        print_rank_0(loss_mask.sum())
+        # print_rank_0(loss_mask)
+        # print_rank_0(loss_mask.sum())
         loss = torch.sum(losses.view(-1) * loss_mask) / loss_mask.sum()
 
         # TODO: test
