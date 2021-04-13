@@ -16,7 +16,7 @@ DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
 # fix below paths
 VALID_DATA=$1
 echo $VALID_DATA
-VOCAB_FILE=tokenizer/kogpt2.5.0_tokenizer-51200.json
+TOK_PATH=tokenizer/kogpt2.5.0_tokenizer-51200.json
 PRETRAINED_CHECKPOINT=checkpoints/gpt3_8B_2.5
 
 python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py \
@@ -25,7 +25,7 @@ python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py \
                --seed 1234 \
                --valid-data $VALID_DATA \
                --tokenizer-type KoGPTTokenizer \
-               --tokenizer-file $VOCAB_FILE \
+               --tokenizer-file $TOK_PATH \
                --load $PRETRAINED_CHECKPOINT \
                --tensor-model-parallel-size $TENSOR_MP_SIZE \
                --pipeline-model-parallel-size $PIPELINE_MP_SIZE \

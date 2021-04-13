@@ -16,13 +16,13 @@ DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
                   --master_port 6000"
 
 # fix below paths
-VOCAB_FILE=tokenizer/kogpt2.5.0_tokenizer-51200.json
+TOK_PATH=tokenizer/kogpt2.5.0_tokenizer-51200.json
 PRETRAINED_CHECKPOINT=checkpoints/gpt3_8B_2.5
 
 python -m torch.distributed.launch $DISTRIBUTED_ARGS tools/merge_mp_partitions.py \
                                 --model-type GPT \
                                 --tokenizer-type KoGPTTokenizer \
-                                --tokenizer-file $VOCAB_FILE \
+                                --tokenizer-file $TOK_PATH \
                                 --load PRETRAINED_CHECKPOINT
                                 --tensor-model-parallel-size $TENSOR_MP_SIZE \
                                 --pipeline-model-parallel-size $PIPELINE_MP_SIZE \

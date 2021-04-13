@@ -16,7 +16,7 @@ DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
 # fix below paths
 TRAIN_DATA="../subtask-dataset/cola/NIKL_CoLA_in_domain_train.tsv"
 VALID_DATA="../subtask-dataset/cola/NIKL_CoLA_in_domain_dev.tsv"
-VOCAB_FILE=tokenizer/kogpt2.5.0_tokenizer-51200.json
+TOK_PATH=tokenizer/kogpt2.5.0_tokenizer-51200.json
 PRETRAINED_CHECKPOINT=checkpoints/gpt3_8B_2.5
 CHECKPOINT_PATH=checkpoints/cola
 
@@ -32,7 +32,7 @@ python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py \
                --train-data $TRAIN_DATA \
                --valid-data $VALID_DATA \
                --tokenizer-type KoGPTTokenizer \
-               --tokenizer-file $VOCAB_FILE \
+               --tokenizer-file $TOK_PATH \
                --epochs 10 \
                --pretrained-checkpoint $PRETRAINED_CHECKPOINT \
                --tensor-model-parallel-size $TENSOR_MP_SIZE \
