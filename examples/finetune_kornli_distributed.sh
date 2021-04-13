@@ -4,8 +4,8 @@ GPUS_PER_NODE=8
 NNODES=1
 WORLD_SIZE=$(($GPUS_PER_NODE*$NNODES))
 
-TENSOR_MP_SIZE=2
-PIPELINE_MP_SIZE=2
+TENSOR_MP_SIZE=8
+PIPELINE_MP_SIZE=1
 
 DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
                   --nnodes $NNODES \
@@ -14,10 +14,10 @@ DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
                   --master_port 6000"
 
 # fix below paths
-TRAIN_DATA="data/kornli/multinli.train.ko.tsv"
-VALID_DATA="data/kornli/xnli.test.ko.tsv"
-PRETRAINED_CHECKPOINT=checkpoints_path
-TOK_MODEL=tokenizer_path
+TRAIN_DATA="../subtask-dataset/kornli/multinli.train.ko.tsv"
+VALID_DATA="../subtask-dataset/kornli/xnli.test.ko.tsv"
+VOCAB_FILE=tokenizer/kogpt2.5.0_tokenizer-51200.json
+PRETRAINED_CHECKPOINT=checkpoints/gpt3_8B_2.5
 CHECKPOINT_PATH=checkpoints/kornli
 
 # export NCCL_SOCKET_IFNAME=eth0
@@ -32,30 +32,30 @@ python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py \
                --train-data $TRAIN_DATA \
                --valid-data $VALID_DATA \
                --tokenizer-type KoGPTTokenizer \
-               --tokenizer-file $TOK_MODEL \
+               --tokenizer-file $VOCAB_FILE \
                --epochs 5 \
                --pretrained-checkpoint $PRETRAINED_CHECKPOINT \
                --tensor-model-parallel-size $TENSOR_MP_SIZE \
                --pipeline-model-parallel-size $PIPELINE_MP_SIZE \
-               --num-layers 24 \
-               --hidden-size 1920 \
-               --num-attention-heads 16 \
-               --seq-length 512 \
-               --max-position-embeddings 1024 \
+               --num-layers 36 \
+               --hidden-size 4096 \
+               --num-attention-heads 32 \
                --micro-batch-size 8 \
                --checkpoint-activations \
                --lr 5.0e-5 \
                --lr-decay-style linear \
                --lr-warmup-fraction 0.065 \
+               --seq-length 512 \
+               --max-position-embeddings 1024 \
                --save-interval 50000 \
                --save $CHECKPOINT_PATH \
                --tensorboard-dir $CHECKPOINT_PATH \
                --log-interval 10 \
+               --eval-interval 50000 \
+               --eval-iters 50000 \
                --weight-decay 1.0e-1 \
                --clip-grad 1.0 \
                --hidden-dropout 0.1 \
                --attention-dropout 0.1 \
-               --eval-interval 50000 \
-               --eval-iters 50000 \
                --fp16 \
                --scaled-upper-triang-masked-softmax-fusion true

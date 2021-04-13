@@ -1,11 +1,11 @@
 #!/bin/bash
 
-GPUS_PER_NODE=4
+GPUS_PER_NODE=8
 NNODES=1
 WORLD_SIZE=$(($GPUS_PER_NODE*$NNODES))
 
-TENSOR_MP_SIZE=2
-PIPELINE_MP_SIZE=2
+TENSOR_MP_SIZE=8
+PIPELINE_MP_SIZE=1
 
 DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
                   --nnodes $NNODES \
@@ -16,7 +16,7 @@ DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
 # fix below paths
 VALID_DATA="../subtask-dataset/glue/Test_BoolQ.tsv"
 VOCAB_FILE=tokenizer/kogpt2.5.0_tokenizer-51200.json
-PRETRAINED_CHECKPOINT=<path/to/checkpoint>
+PRETRAINED_CHECKPOINT=checkpoints/gpt3_8B_2.5
 
 # export NCCL_SOCKET_IFNAME=eth0
 # export NCCL_IB_DISABLE=1
@@ -31,13 +31,13 @@ python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py \
     --pretrained-checkpoint $PRETRAINED_CHECKPOINT \
     --tensor-model-parallel-size $TENSOR_MP_SIZE \
     --pipeline-model-parallel-size $PIPELINE_MP_SIZE \
-    --num-layers 24 \
-    --hidden-size 1920 \
-    --num-attention-heads 16 \
+    --num-layers 36 \
+    --hidden-size 4096 \
+    --num-attention-heads 32 \
     --micro-batch-size 1 \
     --checkpoint-activations \
     --seq-length 512 \
-    --max-position-embeddings 1024 \
+    --max-position-embeddings 2048 \
     --log-interval 10 \
     --fp16 \
     --load outputs \
