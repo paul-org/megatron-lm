@@ -34,7 +34,7 @@ def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, end_id,
         assert end_of_token_index > 0
 
         if len(text_ids) < max_seq_length:
-            text_ids.extend([pad_id] *(max_seq_length - len(text_ids)))
+            text_ids.extend([pad_id] * (max_seq_length - len(text_ids)))
         else:
             text_ids = text_ids[:max_seq_length]
 

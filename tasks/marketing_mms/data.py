@@ -52,13 +52,13 @@ def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, end_id)
 
             text_ids = q1_ids + sep1 + q2_ids + sep2
 
-            #select end of token index
+            end_of_token_index = min(len(text_ids), max_seq_length) - 1
+            assert end_of_token_index > 0
+
             if len(text_ids) < max_seq_length:
                 text_ids.extend([ignore_idx] * (max_seq_length - len(text_ids)))
             else:
                 text_ids = text_ids[:max_seq_length]
-            end_of_token_index = min(len(text_ids), max_seq_length) - 1
-            assert end_of_token_index > 0
 
             #select context
             ctx_len = len(q1_ids) + len(sep1)
