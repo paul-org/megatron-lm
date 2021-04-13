@@ -1,11 +1,11 @@
 #!/bin/bash
 
-GPUS_PER_NODE=4
+GPUS_PER_NODE=8
 NNODES=1
 WORLD_SIZE=$(($GPUS_PER_NODE*$NNODES))
 
-MP_SIZE=2
-PIPE_SIZE=2
+TENSOR_MP_SIZE=8
+PIPELINE_MP_SIZE=1
 
 DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
                   --nnodes $NNODES \
@@ -13,39 +13,40 @@ DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
                   --master_addr localhost \
                   --master_port 6000"
 
+# fix below paths
 TRAIN_DATA="../subtask-dataset/summary/summary_train.json"
 VALID_DATA="../subtask-dataset/summary/summary_test.json"
-VOCAB_FILE="../tokenizer/kogpt2.2.2_tokenizer-51200-balanced_x10.json"
-PRETRAINED_CHECKPOINT=../checkpoints/500k
-CHECKPOINT_PATH=../checkpoints/summarization
+TOK_PATH=tokenizer/kogpt2.5.0_tokenizer-51200.json
+PRETRAINED_CHECKPOINT=checkpoints/gpt3_8B_2.5
+CHECKPOINT_PATH=checkpoints/summarization
 
-export NCCL_SOCKET_IFNAME=eth0
+# export NCCL_SOCKET_IFNAME=eth0
 # export NCCL_TREE_THRESHOLD=0
-export NCCL_IB_DISABLE=1
+# export NCCL_IB_DISABLE=1
 # export NCCL_DEBUG=INFO
 
-python -m torch.distributed.launch $DISTRIBUTED_ARGS ./tasks/main.py \
+python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py \
                --task summarization \
                --finetune \
                --seed 1234 \
                --train-data $TRAIN_DATA \
                --valid-data $VALID_DATA \
                --tokenizer-type KoGPTTokenizer \
-               --tokenizer-file $VOCAB_FILE \
+               --tokenizer-file $TOK_PATH \
                --epochs 5 \
                --pretrained-checkpoint $PRETRAINED_CHECKPOINT \
-               --tensor-model-parallel-size $MP_SIZE \
-               --pipeline-model-parallel-size $PIPE_SIZE \
-               --num-layers 24 \
-               --hidden-size 1920 \
-               --num-attention-heads 16 \
-               --seq-length 512 \
-               --max-position-embeddings 1024 \
+               --tensor-model-parallel-size $TENSOR_MP_SIZE \
+               --pipeline-model-parallel-size $PIPELINE_MP_SIZE \
+               --num-layers 36 \
+               --hidden-size 4096 \
+               --num-attention-heads 32 \
                --micro-batch-size 8 \
                --checkpoint-activations \
                --lr 5.0e-5 \
                --lr-decay-style linear \
                --lr-warmup-fraction 0.065 \
+               --seq-length 512 \
+               --max-position-embeddings 2048 \
                --save-interval 100000 \
                --save $CHECKPOINT_PATH \
                --tensorboard-dir $CHECKPOINT_PATH \
