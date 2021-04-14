@@ -148,7 +148,10 @@ def calculate_correct_answers(name, model, dataloader,
             # Forward model.
             if mpu.is_pipeline_first_stage():
                 assert input_tensor is None
-                output_tensor = model(tokens, attention_mask, tokentype_ids=types)
+                if is_gpt:
+                    output_tensor = model(tokens, attention_mask, tokentype_ids=types, cls_index=cls_index)
+                else:
+                    output_tensor = model(tokens, attention_mask, tokentype_ids=types)
             else:
                 assert input_tensor is not None
                 if is_gpt:
