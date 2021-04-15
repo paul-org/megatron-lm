@@ -149,7 +149,10 @@ def calculate_correct_answers(name, model, dataloader,
             if mpu.is_pipeline_first_stage():
                 assert input_tensor is None
                 if is_gpt:
-                    output_tensor = model(tokens, attention_mask, tokentype_ids=types, cls_index=cls_index)
+                    if mpu.is_pipeline_last_stage():  # PIPELINE_MP_SIZE == 1
+                        output_tensor = model(tokens, attention_mask, cls_index=cls_index)
+                    else:  # PIPELINE_MP_SIZE > 1
+                        output_tensor = model(tokens, attention_mask)
                 else:
                     output_tensor = model(tokens, attention_mask, tokentype_ids=types)
             else:
