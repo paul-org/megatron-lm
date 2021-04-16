@@ -641,6 +641,9 @@ def _add_data_args(parser):
                        help='Path to the BPE merge file.')
     group.add_argument('--tokenizer-file', type=str, default=None,
                        help='Path to the Hugging Face tokenizer file.')
+    group.add_argument('--vocab-extra-ids', type=int, default=0,
+                       help='Number of additional vocabulary tokens. '
+                            'They are used for span masking in the T5 model')
     group.add_argument('--seq-length', type=int, default=None,
                        help='Maximum sequence length to process.')
     group.add_argument('--encoder-seq-length', type=int, default=None,
