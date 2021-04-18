@@ -244,7 +244,8 @@ def _train(model, optimizer, lr_scheduler, forward_step,
 
             # Checkpointing
             if args.save and args.save_interval and \
-               iteration % args.save_interval == 0:
+               iteration % args.save_interval == 0 and \
+               not args.save_last_epoch_only:
                 save_checkpoint(iteration, model, optimizer, lr_scheduler)
 
             # Evaluation
@@ -255,9 +256,8 @@ def _train(model, optimizer, lr_scheduler, forward_step,
                                            iteration, False)
 
         # Checkpointing at the end of each epoch.
-        if args.save:
+        if not args.save_last_epoch_only or epoch + 1 == args.epochs:
             save_checkpoint(iteration, model, optimizer, lr_scheduler)
-
         # Callback at the end of each epoch.
         if end_of_epoch_callback is not None:
             end_of_epoch_callback(model, epoch)
