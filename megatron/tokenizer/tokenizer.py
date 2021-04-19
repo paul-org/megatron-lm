@@ -246,11 +246,11 @@ class _KoGPTTokenizer(AbstractTokenizer):
     def inv_vocab(self):
         return {v: k for k, v in self.vocab.items()}
 
-    def tokenize(self, text):
-        return self.tokenizer.encode(text).ids
+    def tokenize(self, text, **kwargs):
+        return self.tokenizer.encode(text, **kwargs).ids
 
-    def detokenize(self, token_ids):
-        return self.tokenizer.decode(token_ids)
+    def detokenize(self, token_ids, **kwargs):
+        return self.tokenizer.decode(token_ids, **kwargs)
 
     @property
     def eod(self):
