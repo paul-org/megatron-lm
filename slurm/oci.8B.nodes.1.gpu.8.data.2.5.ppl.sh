@@ -24,7 +24,7 @@ export NCCL_IB_SL=5
 DIR=`pwd`
 LOG_PATH=$DIR/logs
 ENROOT_IMAGE_PATH=$DIR/enroot_image
-PRETRAINED_CHECKPOINT=$DIR/checkpoint/7.5B.gbs.512.actual_train_ds2.5_ver3/
+PRETRAINED_CHECKPOINT=$DIR/checkpoint/gpt3_8B_2.5/
 TOK_PATH=$DIR/tokenizer/kogpt2.5.0_tokenizer-51200.json
 TEST_CORPUS=$1
 
