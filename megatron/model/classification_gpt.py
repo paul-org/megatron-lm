@@ -19,6 +19,7 @@ import torch
 
 from megatron import get_args, print_rank_last
 from megatron import mpu
+from megatron.model.enums import AttnMaskType
 from megatron.model.language_model import get_language_model
 from megatron.model.utils import get_linear_layer
 from megatron.model.utils import init_method_normal
@@ -38,6 +39,7 @@ class ClassificationBase(MegatronModule):
         self.language_model, self._language_model_key = get_language_model(
             num_tokentypes=num_tokentypes,
             add_pooler=False,
+            encoder_attn_mask_type=AttnMaskType.padding,
             init_method=init_method,
             scaled_init_method=scaled_init_method_normal(args.init_method_std,
                                                          args.num_layers))
@@ -49,6 +51,10 @@ class ClassificationBase(MegatronModule):
                                                         self.num_classes,
                                                         init_method)
             self._classification_head_key = 'classification_head'
+
+    def set_input_tensor(self, input_tensor):
+        """See megatron.model.transformer.set_input_tensor()"""
+        self.language_model.set_input_tensor(input_tensor)
 
     def forward(self, model_input, attention_mask, tokentype_ids=None, cls_index=None):
 

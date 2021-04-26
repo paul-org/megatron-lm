@@ -111,6 +111,7 @@ def _cross_entropy_forward_step(batch, model):
         batch_ = next(batch)
     except BaseException:
         batch_ = batch
+    args = get_args()
     if args.tokenizer_type in ['KoGPTTokenizer']:
         tokens, cls_index, labels, attention_mask, _, _ = process_batch(batch_)
         timers('batch-generator').stop()

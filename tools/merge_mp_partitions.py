@@ -189,8 +189,6 @@ def get_mp_merge_args(parser):
 
 
 def main():
-    from megatron.initialize import initialize_megatron
-    from megatron import get_args
 
     # Arguments do sanity checks on the world size, but we don't care,
     # so trick it into thinking we are plenty of processes
