@@ -38,13 +38,13 @@ def train_valid_datasets_provider():
     return train_dataset, valid_dataset
 
 
-def model_provider():
+def model_provider(pre_process=True, post_process=True):
     """Build the model."""
     print_rank_0('building multichoice model for QPair ...')
     print_rank_0("world size :{}".format(mpu.get_pipeline_model_parallel_world_size()))
     if mpu.get_pipeline_model_parallel_world_size() > 1:
         # Determine model based on position of stage in pipeline.
-       
+
         if mpu.is_pipeline_first_stage():
             model = ClassificationFirstStage(num_classes=NUM_CLASSES, num_tokentypes=0)
         elif mpu.is_pipeline_last_stage():

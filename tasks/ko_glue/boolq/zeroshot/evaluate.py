@@ -46,7 +46,7 @@ def train_valid_datasets_provider():
     return train_dataset, valid_dataset
 
 
-def model_provider():
+def model_provider(**kwargs):
     """Build the model."""
     args = get_args()
     print_rank_0('building multichoice model for MMS ...')
