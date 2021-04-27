@@ -139,9 +139,10 @@ def calculate_correct_answers(name, model, dataloader,
         loss_dict['total'] = labels.size(0)
         loss_dict['correct'] = corrects.sum().item()
         # for KorSTS
-        loss_dict['pearson'] = pearsonr(logits.squeeze().cpu().numpy(), labels.cpu().numpy())[0]
-        loss_dict['spearman'] = spearmanr(logits.squeeze().cpu().numpy(), labels.cpu().numpy())[0]
-        loss_dict['total'] = 1  # overwrite total
+        if name.lower().startswith('korsts'):
+            loss_dict['pearson'] = pearsonr(logits.squeeze().cpu().numpy(), labels.cpu().numpy())[0]
+            loss_dict['spearman'] = spearmanr(logits.squeeze().cpu().numpy(), labels.cpu().numpy())[0]
+            loss_dict['total'] = 1  # overwrite total
 
         return 0, loss_dict
 
