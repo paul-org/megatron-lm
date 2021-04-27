@@ -25,7 +25,7 @@ import torch
 import torch.nn.functional as F
 
 from megatron import get_args
-from megatron import get_timers, get_tokenizer
+from megatron import get_tokenizer
 from megatron import mpu
 from megatron.utils import get_ltor_masks_and_position_ids, unwrap_model
 from megatron.p2p_communication import recv_forward, send_forward
@@ -219,7 +219,7 @@ def generate_samples_input_from_mms(model):
                     decode_tokens, _ = decode_tokens
                     decode_tokens = decode_tokens[0].cpu().numpy().tolist()
                     trim_decode_tokens = tokenizer.detokenize(
-                    decode_tokens[context_length:])
+                        decode_tokens[context_length:])
                     # starts input_pos = 1
                     if input_pos % 2 != 0:
                         inf_dict = {}
@@ -235,6 +235,7 @@ def generate_samples_input_from_mms(model):
 
 
 def generate_samples_input_from_file(model, multiline=False):
+
     args = get_args()
     tokenizer = get_tokenizer()
 
@@ -273,7 +274,6 @@ def generate_samples_input_from_file(model, multiline=False):
 
                 if "stop" in raw_text:
                     terminate_runs = 1
-                    context_length = 0
                 else:
                     context_tokens = tokenizer.tokenize(raw_text)
                     context_length = len(context_tokens)
@@ -331,7 +331,7 @@ def generate_samples_input_from_file(model, multiline=False):
                     decode_tokens, _ = decode_tokens
                     decode_tokens = decode_tokens[0].cpu().numpy().tolist()
                     trim_decode_tokens = tokenizer.detokenize(
-                        decode_tokens[context_length:])
+                        decode_tokens)[raw_text_len:]
                     print("\nMegatron-LM:", trim_decode_tokens, flush=True)
 
                     fname_out.write("\n\nMegatron-LM:")
@@ -553,8 +553,6 @@ def forward_step(model, tokens, position_ids, attention_mask, tokentype_ids,
     # Hidden size changes when not using recompute, need to tell p2p_communicate
     # functions the correct size
     args = get_args()
-    timers = get_timers()
-
     orig_seq_length = args.seq_length
     args.seq_length = tokens.shape[1]
 

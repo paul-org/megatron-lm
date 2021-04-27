@@ -91,10 +91,6 @@ class MultipleChoice(MegatronModule):
         )
         if self.post_process:
             _, pooled_output = lm_output
-            if cls_index is not None:
-                cls_index = cls_index.unsqueeze(-1)
-                cls_index = cls_index.expand((-1,) * (cls_index.dim() - 1) + (pooled_output.size(-1),))
-                pooled_output = pooled_output.gather(-2, cls_index).squeeze(-2)
             multichoice_output = self.multichoice_dropout(pooled_output)
             multichoice_logits = self.multichoice_head(multichoice_output)
 
