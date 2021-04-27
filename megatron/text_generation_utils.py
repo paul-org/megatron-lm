@@ -25,7 +25,7 @@ import torch
 import torch.nn.functional as F
 
 from megatron import get_args
-from megatron import get_timers, get_tokenizer
+from megatron import get_tokenizer
 from megatron import mpu
 from megatron.utils import get_ltor_masks_and_position_ids, unwrap_model
 from megatron.p2p_communication import recv_forward, send_forward
@@ -238,8 +238,6 @@ def forward_step(model, tokens, position_ids, attention_mask, tokentype_ids,
     # Hidden size changes when not using recompute, need to tell p2p_communicate
     # functions the correct size
     args = get_args()
-    timers = get_timers()
-
     orig_seq_length = args.seq_length
     args.seq_length = tokens.shape[1]
     args.micro_batch_size = tokens.shape[0]
