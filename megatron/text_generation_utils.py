@@ -96,8 +96,9 @@ def compress(texts: list) -> list:
         else:
             s += text
 
-    results.append(s)
-    results.append('\n')
+    if len(s) > 0:
+        results.append(s)
+    results.append("stop")
 
     return results
 
