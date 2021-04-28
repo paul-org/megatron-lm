@@ -27,13 +27,19 @@ from megatron.model.utils import scaled_init_method_normal
 from .module import MegatronModule
 
 
-class ClassificationBase(MegatronModule):
+class Classification(MegatronModule):
 
-    def __init__(self, num_classes, num_tokentypes=0):
-        super(ClassificationBase, self).__init__(share_word_embeddings=False)
+    def __init__(self,
+                 num_classes,
+                 num_tokentypes=0,
+                 pre_process=True,
+                 post_process=True):
+        super(Classification, self).__init__(share_word_embeddings=False)
         args = get_args()
 
         self.num_classes = num_classes
+        self.pre_process = pre_process
+        self.post_process = post_process
         init_method = init_method_normal(args.init_method_std)
 
         self.language_model, self._language_model_key = get_language_model(
@@ -42,10 +48,12 @@ class ClassificationBase(MegatronModule):
             encoder_attn_mask_type=AttnMaskType.padding,
             init_method=init_method,
             scaled_init_method=scaled_init_method_normal(args.init_method_std,
-                                                         args.num_layers))
+                                                         args.num_layers),
+            pre_process=self.pre_process,
+            post_process=self.post_process)
 
         # Multi-choice head.
-        if mpu.is_pipeline_last_stage():
+        if self.post_process:
             self.classification_dropout = torch.nn.Dropout(args.hidden_dropout)
             self.classification_head = get_linear_layer(args.hidden_size,
                                                         self.num_classes,
@@ -58,25 +66,22 @@ class ClassificationBase(MegatronModule):
 
     def forward(self, model_input, attention_mask, tokentype_ids=None, cls_index=None):
 
-        kwargs = {}
-        if mpu.is_pipeline_first_stage():
-            # (input_ids, position_ids) = model_input
-            input_ids = model_input
-            # Position ids.
-            position_ids = torch.arange(input_ids.shape[-1], dtype=torch.long, device=input_ids.device)
-            position_ids = position_ids.unsqueeze(0).expand_as(input_ids)
-            args = [input_ids, position_ids, attention_mask]
-            kwargs['tokentype_ids'] = tokentype_ids
-        else:
-            args = [model_input, attention_mask]
-        lm_output = self.language_model(*args, **kwargs)
+        input_ids = model_input
+        # Position ids.
+        squeezed_position_ids = torch.arange(input_ids.shape[-1], dtype=torch.long, device=input_ids.device)
+        position_ids = squeezed_position_ids.unsqueeze(0).expand_as(input_ids)
 
-        if mpu.is_pipeline_last_stage():
+        lm_output = self.language_model(
+            input_ids,
+            position_ids,
+            attention_mask,
+            tokentype_ids=tokentype_ids
+        )
 
-            assert cls_index is not None
-
+        if self.post_process:
             # lm output : (batch_size, seq_len, hidden_dim)
             # cls_index : (batch_size, 1)
+            assert cls_index is not None
 
             # extract end token for each batch
             cls_index = cls_index.unsqueeze(-1).unsqueeze(-1)
@@ -101,7 +106,7 @@ class ClassificationBase(MegatronModule):
         state_dict_[self._language_model_key] \
             = self.language_model.state_dict_for_save_checkpoint(
                 destination, prefix, keep_vars)
-        if mpu.is_pipeline_last_stage():
+        if self.post_process:
             state_dict_[self._classification_head_key] \
                 = self.classification_head.state_dict(
                     destination, prefix, keep_vars)
@@ -112,7 +117,7 @@ class ClassificationBase(MegatronModule):
 
         self.language_model.load_state_dict(
             state_dict[self._language_model_key], strict=strict)
-        if mpu.is_pipeline_last_stage():
+        if self.post_process:
             if self._classification_head_key in state_dict:
                 self.classification_head.load_state_dict(
                     state_dict[self._classification_head_key], strict=strict)
@@ -120,57 +125,3 @@ class ClassificationBase(MegatronModule):
                 print_rank_last('***WARNING*** could not find {} in the checkpoint, '
                                 'initializing to random'.format(
                                     self._classification_head_key))
-
-
-class Classification(ClassificationBase):
-
-    def __init__(self, num_classes, num_tokentypes=0):
-        super(Classification, self).__init__(
-            num_classes, num_tokentypes=num_tokentypes)
-
-    def forward(self, input_ids, attention_mask,
-                tokentype_ids=None, cls_index=None):
-        return super(Classification, self).forward(
-            input_ids,
-            attention_mask,
-            tokentype_ids=tokentype_ids,
-            cls_index=cls_index)
-
-
-class ClassificationFirstStage(ClassificationBase):
-
-    def __init__(self, num_classes, num_tokentypes=0):
-        super(ClassificationFirstStage, self).__init__(
-            num_classes, num_tokentypes=num_tokentypes)
-
-    def forward(self, input_ids, attention_mask,
-                tokentype_ids=None):
-        return super(ClassificationFirstStage, self).forward(
-            input_ids,
-            attention_mask,
-            tokentype_ids=tokentype_ids)
-
-
-class ClassificationIntermediateStage(ClassificationBase):
-
-    def __init__(self, num_classes, num_tokentypes=0):
-        super(ClassificationIntermediateStage, self).__init__(
-            num_classes, num_tokentypes=num_tokentypes)
-
-    def forward(self, hidden_state, attention_mask):
-        return super(ClassificationIntermediateStage, self).forward(
-            hidden_state,
-            attention_mask)
-
-
-class ClassificationLastStage(ClassificationBase):
-
-    def __init__(self, num_classes, num_tokentypes=0):
-        super(ClassificationLastStage, self).__init__(
-            num_classes, num_tokentypes=num_tokentypes)
-
-    def forward(self, hidden_state, attention_mask, cls_index):
-        return super(ClassificationLastStage, self).forward(
-            hidden_state,
-            attention_mask,
-            cls_index=cls_index)

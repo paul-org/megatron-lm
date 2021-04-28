@@ -19,7 +19,7 @@ from megatron import get_args
 from megatron import print_rank_0
 from megatron import get_tokenizer
 from megatron import mpu
-from megatron.model.classification_gpt import Classification, ClassificationFirstStage, ClassificationIntermediateStage, ClassificationLastStage
+from megatron.model.classification_gpt import Classification
 from tasks.eval_utils import accuracy_func_provider
 from tasks.finetune_utils import finetune
 from tasks.paws.data import PawsDataset
@@ -40,20 +40,11 @@ def train_valid_datasets_provider():
 
 def model_provider(pre_process=True, post_process=True):
     """Build the model."""
-    args = get_args()
     print_rank_0('building multichoice model for PAWS ...')
-    print_rank_0("world size :{}".format(mpu.get_pipeline_model_parallel_world_size()))
-    if mpu.get_pipeline_model_parallel_world_size() > 1:
-        # Determine model based on position of stage in pipeline.
-
-        if mpu.is_pipeline_first_stage():
-            model = ClassificationFirstStage(num_classes=NUM_CLASSES, num_tokentypes=0)
-        elif mpu.is_pipeline_last_stage():
-            model = ClassificationLastStage(num_classes=NUM_CLASSES, num_tokentypes=0)
-        else:
-            model = ClassificationIntermediateStage(num_classes=NUM_CLASSES, num_tokentypes=0)
-    else:
-        model = Classification(num_classes=NUM_CLASSES, num_tokentypes=0)
+    model = Classification(num_classes=NUM_CLASSES,
+                           num_tokentypes=0,
+                           pre_process=pre_process,
+                           post_process=post_process)
 
     return model
 
