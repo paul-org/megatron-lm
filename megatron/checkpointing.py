@@ -123,6 +123,8 @@ def save_checkpoint(iteration, model, optimizer, lr_scheduler):
         state_dict['args'] = args
         state_dict['checkpoint_version'] = 3.0
         state_dict['iteration'] = iteration
+        if not isinstance(model, list):
+            model = [model]
         if len(model) == 1:
             state_dict['model'] = model[0].state_dict_for_save_checkpoint()
         else:
@@ -328,6 +330,8 @@ def load_checkpoint(model, optimizer, lr_scheduler, load_arg='load', strict=True
         print_rank_0('could not find arguments in the checkpoint ...')
 
     # Model.
+    if not isinstance(model, list):
+        model = [model]
     if len(model) == 1:
         model[0].load_state_dict(state_dict['model'], strict=strict)
     else:
@@ -413,6 +417,8 @@ def load_biencoder_checkpoint(model, only_query_model=False,
     if only_context_model:
         ret_state_dict.pop('query_model')
 
+    if not isinstance(model, list):
+        model = [model]
     assert len(model) == 1
     model[0].load_state_dict(ret_state_dict)
     torch.distributed.barrier()
