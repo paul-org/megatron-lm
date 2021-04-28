@@ -23,6 +23,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__),
 
 import torch
 
+from megatron import fused_kernels
 from megatron import mpu
 from megatron.checkpointing import load_checkpoint, save_checkpoint
 from megatron.checkpointing import ensure_directory_exists
@@ -226,6 +227,9 @@ def main():
         args.num_attention_heads))
     print('    maximum position embeddings ..... {}'.format(
         args.max_position_embeddings))
+
+    # load cpp modules
+    fused_kernels.load(args)
 
     # Full model.
     print('> building the full model ...')
