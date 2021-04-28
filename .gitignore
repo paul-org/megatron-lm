@@ -4,20 +4,21 @@ __pycache__
 build/
 dist/
 *.egg-info/
+/megatron/data/helpers*
 
 # pyenv, autoenv
 .python-version
 .env
 
 # train with srun, enroot, pyxis
-/dataset
-/idx
-/logs
 /checkpoint
 /checkpoints
+/dataset
 /enroot_image
+/idx
+/logs
 /tensorboard
-/megatron/data/helpers.*.so
 
+# settings
 .devcontainer
 *.vscode
