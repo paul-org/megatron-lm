@@ -4,8 +4,6 @@ export OMP_NUM_THREADS=1
 
 GPUS_PER_NODE=8
 NNODES=1
-WORLD_SIZE=$(($GPUS_PER_NODE*$NNODES))
-
 TENSOR_MP_SIZE=8
 PIPELINE_MP_SIZE=1
 
@@ -23,7 +21,8 @@ python -m torch.distributed.launch $DISTRIBUTED_ARGS tools/merge_mp_partitions.p
                                 --model-type GPT \
                                 --tokenizer-type KoGPTTokenizer \
                                 --tokenizer-file $TOK_PATH \
-                                --load PRETRAINED_CHECKPOINT
+                                --load $PRETRAINED_CHECKPOINT \
+                                --save $PRETRAINED_CHECKPOINT/merged \
                                 --tensor-model-parallel-size $TENSOR_MP_SIZE \
                                 --pipeline-model-parallel-size $PIPELINE_MP_SIZE \
                                 --num-layers 36 \
