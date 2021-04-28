@@ -52,7 +52,6 @@ options=" \
 		--eval-interval 100 \
 		--eval-iters 50 \
 		--fp16 \
-		--scaled-upper-triang-masked-softmax-fusion true \
 		--no-load-optim \
 		--no-load-rng \
 		"
