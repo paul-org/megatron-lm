@@ -20,12 +20,11 @@ import torch
 from tqdm import tqdm
 from megatron import get_args
 from megatron import print_rank_0
-from megatron import get_timers
 from megatron import get_tokenizer
 from megatron import mpu
-from megatron.training import communicate
+from megatron.p2p_communication import _communicate as communicate
 from megatron import print_rank_last, is_last_rank
-from megatron.model.gpt_model import GPTModel, GPTModelFirstStage, GPTModelIntermediateStage, GPTModelLastStage
+from megatron.model.gpt_model import GPTModel
 from megatron.utils import get_ltor_masks_and_position_ids_and_pad_loss
 from tasks.finetune_utils import build_data_loader
 from tasks.finetune_utils import finetune
@@ -44,23 +43,16 @@ def train_valid_datasets_provider():
     return train_dataset, valid_dataset
 
 
-def model_provider():
+def model_provider(pre_process=True, post_process=True):
     """Build the model."""
-    args = get_args()
-    print_rank_0('building model for fewshot evaluation ...')
-    print_rank_0("world size :{}".format(mpu.get_pipeline_model_parallel_world_size()))
-    if mpu.get_pipeline_model_parallel_world_size() > 1:
-        # Determine model based on position of stage in pipeline.
 
-        if mpu.is_pipeline_first_stage():
-            model = GPTModelFirstStage(num_tokentypes=0)
-        elif mpu.is_pipeline_last_stage():
-            model = GPTModelLastStage(num_tokentypes=0, parallel_output=True)
-        else:
-            model = GPTModelIntermediateStage(num_tokentypes=0)
-    else:
-        model = GPTModel(num_tokentypes=0, parallel_output=True)
-
+    print_rank_0('building GPT model ...')
+    model = GPTModel(
+        num_tokentypes=0,
+        parallel_output=True,
+        pre_process=pre_process,
+        post_process=post_process
+    )
     return model
 
 
@@ -137,6 +129,9 @@ def calculate_correct_answers(name, model, dataloader,
                               epoch, output_predictions):
     """Calculate correct over total answers and return prediction if the
     `output_predictions` is true."""
+    if isinstance(model, list):
+        model = model[0].module
+
     args = get_args()
     tokenizer = get_tokenizer()
     start_time = time.time()
