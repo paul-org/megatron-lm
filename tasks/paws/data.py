@@ -72,7 +72,7 @@ class PawsDataset(Dataset):
         print_rank_0('  >> total number of samples: {}'.format(
             len(self.samples)))
 
-        print_rank_0('  >> tokenizer sample :{}'.format(self.samples[0]))
+        # print_rank_0('  >> tokenizer sample :{}'.format(self.samples[0]))
 
     def __getitem__(self, idx):
         return self.samples[idx]
