@@ -40,7 +40,7 @@ def accuracy_func_provider(single_dataset_provider):
     for datapath in datapaths:
         dataset = single_dataset_provider(datapath)
         dataloader = build_data_loader(
-            dataset, args.orig_micro_batch_size, num_workers=args.num_workers,
+            dataset, args.micro_batch_size, num_workers=args.num_workers,
             drop_last=(mpu.get_data_parallel_world_size() > 1))
         dataloaders.append((dataset.dataset_name, dataloader))
 
@@ -118,8 +118,8 @@ def calculate_correct_answers(name, model, dataloader,
         sample_multiplier = ds.sample_multiplier
     else:
         sample_multiplier = 1
-    micro_batch_size_times_data_parallel = args.orig_micro_batch_size * args.data_parallel_size
-    num_micro_batches = args.orig_global_batch_size // micro_batch_size_times_data_parallel
+    micro_batch_size_times_data_parallel = args.micro_batch_size * args.data_parallel_size
+    num_micro_batches = args.global_batch_size // micro_batch_size_times_data_parallel
 
     def loss_func(output_predictions, labels, output_tensor):
         logits = output_tensor
@@ -127,7 +127,6 @@ def calculate_correct_answers(name, model, dataloader,
         loss_dict = {}
         # Add output predictions.
         if output_predictions:
-            assert False
             loss_dict['softmaxes'] = torch.nn.Softmax(dim=-1)(
                 logits.float()).data.cpu().numpy().tolist()
             loss_dict['labels'] = labels.data.cpu().numpy().tolist()
