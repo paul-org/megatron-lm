@@ -43,8 +43,7 @@ def train_valid_datasets_provider(task_type='abstractive'):
 
 def model_provider(pre_process=True, post_process=True):
     """Build the model."""
-
-    print_rank_0('building GPT model ...')
+    print_rank_0('building multichoice model for summarization ...')
     model = GPTModel(
         num_tokentypes=0,
         parallel_output=True,
