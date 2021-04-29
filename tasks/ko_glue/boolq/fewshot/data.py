@@ -1,3 +1,4 @@
+import os
 import numpy as np
 import random
 
@@ -110,8 +111,9 @@ def build_fewshot_samples(datapath, tokenizer, k, max_seq_length, pad_id, end_id
     # save k-samples to a file
     label_dict = get_fewshot_label_dict()
     max_length_label = len(max(list(label_dict.values()), key=len))
-    if args.sample_output_file:
-        with open(args.sample_output_file, 'w') as out:
+    os.makedirs(os.path.dirname(args.sample_input_file), exist_ok=True)
+    if args.sample_input_file:
+        with open(args.sample_input_file, 'w') as out:
             samples_for_generation = samples[::len(label_dict)]
             for sample in samples_for_generation:
                 for label in label_dict.values():

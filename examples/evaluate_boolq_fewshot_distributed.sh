@@ -17,16 +17,18 @@ DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
                   --master_addr localhost \
                   --master_port 6005"
 
-TRAIN_DATA="subtask-dataset/glue/Train_BoolQ.tsv"
-VALID_DATA="subtask-dataset/glue/Test_BoolQ.tsv"
-
-python -m pip install tokenizers
+# fix below paths
+DIR=`pwd`
+VALID_DATA="../subtask-dataset/glue/Test_BoolQ.tsv"
+TOK_PATH=tokenizer/kogpt2.5.0_tokenizer-51200.json
+PRETRAINED_CHECKPOINT=checkpoints/gpt3_8B_2.5
+SAMPLE_INPUT_FILE=$DIR/tasks/ko_glue/boolq/samples/fewshot_samples.in.txt
 
 python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py \
     --task boolq-fewshot \
     --seed 1234 \
     --fewshot-k 3 \
-    --sample-output-file tasks/ko_glue/boolq/fewshot/fewshot_samples.txt \
+    --sample-input-file $SAMPLE_INPUT_FILE \
     --valid-data $VALID_DATA \
     --tokenizer-type KoGPTTokenizer \
     --tokenizer-file $TOK_MODEL \
