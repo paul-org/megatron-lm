@@ -256,6 +256,7 @@ def generate_samples_input_from_file(model, multiline=False):
                   'it to {}'.format(sample_output_file))
         else:
             sample_output_file = args.sample_output_file
+        os.makedirs(os.path.dirname(args.sample_output_file), exist_ok=True)
         fname_out = open(sample_output_file, "w+")
 
     context_count = 0

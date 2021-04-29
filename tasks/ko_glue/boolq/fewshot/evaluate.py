@@ -218,7 +218,7 @@ def calculate_correct_answers(name, model, dataloader,
         args.micro_batch_size = saved_batch_size
 
         # write loss to a file for debug
-        loss_file_path = f"{args.sample_output_file}.loss.mbz.{str(args.micro_batch_size)}.k.{str(args.fewshot_k)}"
+        loss_file_path = f"{args.sample_input_file}.loss.mbz.{str(args.micro_batch_size)}.k.{str(args.fewshot_k)}"
         with open(loss_file_path, 'w') as f:
             for key, value in dict(sorted(loss_dict.items())).items():
                 f.write('%s:%s\n' % (key, value))

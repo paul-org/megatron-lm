@@ -18,7 +18,8 @@ TOK_PATH=tokenizer/kogpt2.5.0_tokenizer-51200.json
 CHECKPOINT_PATH=checkpoints/gpt3_8B_2.5
 
 DIR=`pwd`
-SAMPLE_FILE=$DIR/tasks/ko_glue/boolq/fewshot/fewshot_samples.txt
+SAMPLE_INPUT_FILE=$DIR/tasks/ko_glue/boolq/samples/fewshot_samples.in.txt
+SAMPLE_OUTPUT_FILE=$DIR/tasks/ko_glue/boolq/samples/fewshot_samples.out.txt
 
 python /opt/conda/lib/python3.8/site-packages/torch/distributed/launch.py $DISTRIBUTED_ARGS tools/generate_samples_gpt.py \
        --tokenizer-type KoGPTTokenizer \
@@ -34,7 +35,8 @@ python /opt/conda/lib/python3.8/site-packages/torch/distributed/launch.py $DISTR
        --max-position-embeddings 2048 \
        --load $CHECKPOINT_PATH \
        --temperature 1.0 \
-       --sample-input-file $SAMPLE_FILE \
+       --sample-input-file $SAMPLE_INPUT_FILE \
+       --sample-output-file $SAMPLE_OUTPUT_FILE \
        --multiline-sample \
        --top_p 0.9 \
        --fp16 \

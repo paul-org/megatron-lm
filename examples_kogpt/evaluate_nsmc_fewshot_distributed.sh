@@ -14,15 +14,17 @@ DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
                   --master_port 6000"
 
 # fix below paths
+DIR=`pwd`
 VALID_DATA="../subtask-dataset/nsmc/ratings_test_500.txt"
 TOK_PATH=tokenizer/kogpt2.5.0_tokenizer-51200.json
 PRETRAINED_CHECKPOINT=checkpoints/gpt3_8B_2.5
+SAMPLE_INPUT_FILE=$DIR/tasks/nsmc/samples/fewshot_samples.in.txt
 
 python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py \
     --task nsmc-fewshot \
     --seed 1234 \
     --fewshot-k 5 \
-    --sample-output-file tasks/nsmc/fewshot/fewshot_samples.txt \
+    --sample-input-file $SAMPLE_INPUT_FILE \
     --valid-data $VALID_DATA \
     --tokenizer-type KoGPTTokenizer \
     --tokenizer-file $TOK_PATH \
