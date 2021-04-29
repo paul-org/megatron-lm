@@ -13,7 +13,7 @@ dist/
 # train with srun, enroot, pyxis
 /checkpoint
 /checkpoints
-/dataset
+/data
 /enroot_image
 /idx
 /logs

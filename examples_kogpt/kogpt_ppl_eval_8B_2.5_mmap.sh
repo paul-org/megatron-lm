@@ -13,10 +13,11 @@ DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
                   --master_addr localhost \
                   --master_port 6000"
 
-# fix below paths
-VALID_DATA=/home/ubuntu/dataset/2.5/BIN/test/daum_100.test_text_document
+# download dataset from `s3://skt-lsl-apne2/data/` to `data/`
+VALID_DATA=data/corpus_GPT2.5/BIN/test/daum_100.test_text_document
 echo $VALID_DATA
-PRETRAINED_CHECKPOINT=checkpoint/gpt3_8B_2.5/
+# download pretrained checkpoints from `s3://skt-lsl-apne2/model/` to `checkpoints/`
+PRETRAINED_CHECKPOINT=checkpoints/gpt3_8B_2.5
 TOK_PATH=tokenizer/kogpt2.5.0_tokenizer-51200.json
 
 python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py \
@@ -33,7 +34,7 @@ python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py \
                --num-layers 36 \
                --hidden-size 4096 \
                --num-attention-heads 32 \
-               --micro-batch-size 8 \
+               --micro-batch-size 64 \
                --seq-length 2048 \
                --max-position-embeddings 2048 \
                --log-interval 10 \
