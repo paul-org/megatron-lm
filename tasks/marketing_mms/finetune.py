@@ -15,7 +15,10 @@
 
 """Marketing_MMS."""
 
+from functools import partial
+
 import torch
+
 from megatron import get_args
 from megatron import print_rank_0
 from megatron import get_timers
@@ -24,8 +27,8 @@ from megatron import mpu
 from megatron.model.gpt_model import GPTModel
 from megatron.utils import average_losses_across_data_parallel_group
 from megatron.utils import get_ltor_masks_and_position_ids
-from tasks.finetune_utils import build_data_loader
-from tasks.finetune_utils import finetune
+from pretrain_gpt import loss_func
+from tasks.finetune_utils import build_data_loader, finetune, process_batch
 from tasks.marketing_mms.data import MMSDataset
 
 
@@ -37,7 +40,6 @@ def train_valid_datasets_provider():
                                tokenizer, args.seq_length)
     valid_dataset = MMSDataset('mms_test', args.valid_data[0],
                                tokenizer, args.seq_length)
-
 
     return train_dataset, valid_dataset
 
@@ -85,28 +87,7 @@ def metrics_func_provider():
     return ppl_func_provider(single_dataset_provider)
 
 
-def process_batch(batch):
-    """Process batch and produce inputs for the model."""
-    args = get_args()
-    tokenizer = get_tokenizer()
-
-    tokens = batch['text'].long().cuda().contiguous()
-    labels = batch['label'].long().cuda().contiguous()
-    cls_index = batch['end_of_token_index'].long().cuda().contiguous()
-
-    # Get the masks and postition ids.
-    attention_mask, loss_mask, position_ids = get_ltor_masks_and_position_ids(
-        tokens,
-        tokenizer.eod,
-        args.reset_position_ids,
-        args.reset_attention_mask,
-        args.eod_mask_loss)
-
-    return tokens, labels, cls_index, loss_mask, attention_mask, position_ids
-
-
-def _cross_entropy_forward_step(batch, model, input_tensor):
-    args = get_args()
+def _cross_entropy_forward_step(batch, model):
     """Simple forward step with cross-entropy loss."""
     timers = get_timers()
 
@@ -117,36 +98,13 @@ def _cross_entropy_forward_step(batch, model, input_tensor):
     except BaseException:
         batch_ = batch
 
-    tokens, labels, cls_index, loss_mask, attention_mask, position_ids = process_batch(batch_)
+    tokens, _, labels, attention_mask, loss_mask, position_ids = process_batch(batch_)
     timers('batch-generator').stop()
 
     # Forward pass through the model.
-    if mpu.is_pipeline_first_stage():
-        assert input_tensor is None
-        if mpu.is_pipeline_last_stage():
-            output_tensor = model(tokens, position_ids, attention_mask,
-                                labels=labels)
-        else:
-            output_tensor = model(tokens, position_ids, attention_mask)
-    elif mpu.is_pipeline_last_stage():
-        assert input_tensor is not None
-        output_tensor = model(input_tensor, attention_mask, labels=labels)
-    else:
-        assert input_tensor is not None
-        output_tensor = model(input_tensor, attention_mask)
+    output_tensor = model(tokens, position_ids, attention_mask, labels=labels)
 
-    if mpu.is_pipeline_last_stage():
-        losses = output_tensor.float()
-        loss_mask = loss_mask.view(-1).float()
-        # print_rank_0(loss_mask)
-        # print_rank_0(loss_mask.sum())
-        loss = torch.sum(losses.view(-1) * loss_mask) / loss_mask.sum()
-
-        # Reduce loss for logging.
-        averaged_loss = average_losses_across_data_parallel_group([loss])
-
-        return loss, {'lm loss': averaged_loss[0]}
-    return output_tensor
+    return output_tensor, partial(loss_func, loss_mask)
 
 
 def main():

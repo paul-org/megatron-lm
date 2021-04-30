@@ -15,7 +15,10 @@
 
 """summarization."""
 
+from functools import partial
+
 import torch
+
 from megatron import get_args
 from megatron import print_rank_0
 from megatron import get_timers
@@ -24,19 +27,19 @@ from megatron import mpu
 from megatron.model.gpt_model import GPTModel
 from megatron.utils import average_losses_across_data_parallel_group
 from megatron.utils import get_ltor_masks_and_position_ids
-from tasks.finetune_utils import build_data_loader
-from tasks.finetune_utils import finetune
+from pretrain_gpt import loss_func
+from tasks.finetune_utils import build_data_loader, finetune
 from tasks.summarization.data import SummaryDataset
+
 
 def train_valid_datasets_provider(task_type='abstractive'):
     """Provide train and validation datasets."""
     args = get_args()
     tokenizer = get_tokenizer()
     train_dataset = SummaryDataset('summary_train', args.train_data[0],
-                               tokenizer, args.seq_length, task_type=task_type)
+                                   tokenizer, args.seq_length, task_type=task_type)
     valid_dataset = SummaryDataset('summary_test', args.valid_data[0],
-                               tokenizer, args.seq_length, task_type=task_type)
-
+                                   tokenizer, args.seq_length, task_type=task_type)
 
     return train_dataset, valid_dataset
 
@@ -81,7 +84,7 @@ def metrics_func_provider():
 
     def single_dataset_provider(datapath):
         return SummaryDataset('summary_metric', args.valid_data[0],
-                               tokenizer, args.seq_length, task_type=task_type)
+                              tokenizer, args.seq_length, task_type=task_type)
 
     return ppl_func_provider(single_dataset_provider)
 
@@ -92,12 +95,12 @@ def process_batch(batch):
     tokenizer = get_tokenizer()
 
     tokens = batch['text'].long()
-    labels = tokens[:,1:].long().cuda().contiguous()
+    labels = tokens[:, 1:].long().cuda().contiguous()
     tokens = tokens[:, :-1].cuda().contiguous()
 
     cls_index = batch['end_of_token_index'].long().cuda().contiguous()
-    # print("tokens:{}".format(tokens.shape))
-    # print("labels:{}".format(labels.shape))
+    # print_rank_0("tokens:{}".format(tokens.shape))
+    # print_rank_0("labels:{}".format(labels.shape))
     # Get the masks and postition ids.
     attention_mask, loss_mask, position_ids = get_ltor_masks_and_position_ids(
         tokens,
@@ -109,8 +112,7 @@ def process_batch(batch):
     return tokens, labels, cls_index, loss_mask, attention_mask, position_ids
 
 
-def _cross_entropy_forward_step(batch, model, input_tensor):
-    args = get_args()
+def _cross_entropy_forward_step(batch, model):
     """Simple forward step with cross-entropy loss."""
     timers = get_timers()
 
@@ -121,43 +123,13 @@ def _cross_entropy_forward_step(batch, model, input_tensor):
     except BaseException:
         batch_ = batch
 
-    tokens, labels, cls_index, loss_mask, attention_mask, position_ids = process_batch(batch_)
+    tokens, labels, _, loss_mask, attention_mask, position_ids = process_batch(batch_)
     timers('batch-generator').stop()
 
     # Forward pass through the model.
-    if mpu.is_pipeline_first_stage():
-        assert input_tensor is None
-        if mpu.is_pipeline_last_stage():
-            output_tensor = model(tokens, position_ids, attention_mask,
-                                labels=labels)
-        else:
-            output_tensor = model(tokens, position_ids, attention_mask)
-    elif mpu.is_pipeline_last_stage():
-        assert input_tensor is not None
-        output_tensor = model(input_tensor, attention_mask, labels=labels)
-    else:
-        assert input_tensor is not None
-        output_tensor = model(input_tensor, attention_mask)
+    output_tensor = model(tokens, position_ids, attention_mask, labels=labels)
 
-
-    if mpu.is_pipeline_last_stage():
-        losses = output_tensor.float()
-        loss_mask = loss_mask.view(-1).float()
-        # print_rank_0(loss_mask)
-        # print_rank_0(loss_mask.sum())
-        loss = torch.sum(losses.view(-1) * loss_mask) / loss_mask.sum()
-
-        # TODO: test
-        # logits = output_tensor
-        # # Cross-entropy loss.
-        # loss_func = torch.nn.CrossEntropyLoss()
-        # loss = loss_func(logits.contiguous().float(), labels)
-
-        # Reduce loss for logging.
-        averaged_loss = average_losses_across_data_parallel_group([loss])
-
-        return loss, {'lm loss': averaged_loss[0]}
-    return output_tensor
+    return output_tensor, partial(loss_func, loss_mask)
 
 
 def main():
