@@ -1,5 +1,5 @@
+import os
 import torch
-import csv
 
 
 def main(datapath: str = './subtask-dataset/glue/Test_BoolQ.tsv',
@@ -16,6 +16,7 @@ def main(datapath: str = './subtask-dataset/glue/Test_BoolQ.tsv',
 
     pred_model = torch.load(predpath)
 
+    os.makedirs(os.path.dirname(savepath), exist_ok=True)
     with open(savepath, "w") as f:
         # header
         line = lines[0].split('\t')

@@ -18,6 +18,7 @@ dist/
 /idx
 /logs
 /tensorboard
+outputs/
 samples/
 
 # settings
