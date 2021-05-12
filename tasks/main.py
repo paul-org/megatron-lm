@@ -108,8 +108,8 @@ if __name__ == '__main__':
     elif args.task in ['MNLI', 'QQP']:
         from tasks.glue.finetune import main
     elif args.task in ['LAMBADA', 'WIKITEXT103']:
-        from tasks.zeroshot_gpt.evaluate import main
-    elif args.task in ['ICT-ZEROSHOT-NQ']:
+        from zeroshot_gpt.evaluate import main
+    elif args.task in ['ICT-ZEROSHOT-NQ', 'RETRIEVER-EVAL']:
         from orqa.evaluate_orqa import main
     elif args.task in ['RET-FINETUNE-NQ']:
         from orqa.supervised.finetune import main
