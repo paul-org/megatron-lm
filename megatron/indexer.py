@@ -43,6 +43,7 @@ class IndexBuilder(object):
         """
         Load the necessary attributes: model, dataloader and empty BlockData
         """
+        args = get_args()
         only_context_model = True
         if self.biencoder_shared_query_context_model:
             only_context_model = False
