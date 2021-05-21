@@ -241,7 +241,7 @@ def _train(model, optimizer, lr_scheduler, forward_step,
                 sys.exit()
 
         # Checkpointing at the end of each epoch.
-        if not args.save_last_epoch_only or epoch + 1 == args.epochs:
+        if args.save and (not args.save_last_epoch_only or epoch + 1 == args.epochs):
             save_checkpoint(iteration, model, optimizer, lr_scheduler)
         # Callback at the end of each epoch.
         if end_of_epoch_callback is not None:
