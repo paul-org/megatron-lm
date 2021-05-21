@@ -84,6 +84,7 @@ class ParallelMLP(MegatronModule):
             init_method=output_layer_init_method,
             skip_bias_add=True)
 
+
     def forward(self, hidden_states):
 
         # [s, b, 4hp]

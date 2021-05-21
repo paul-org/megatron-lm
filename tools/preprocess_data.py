@@ -52,12 +52,12 @@ class CustomLanguageVars(nltk.tokenize.punkt.PunktLanguageVars):
         ))"""
 
 class IdentitySplitter(object):
-    def __call__(self, *text):
+    def tokenize(self, *text):
         return text
 
 
 class ParagraphSplitter(object):
-    def __call__(self, *texts):
+    def tokenize(self, *texts):
         for text in texts:
             paragraphs = text.split('\n')
             for paragraph in paragraphs[:-1]:
@@ -80,7 +80,7 @@ class Encoder(object):
             if self.args.tokenizer_type == 'KoGPTTokenizer':
                 splitter = kss.split_sentences
             else:
-                splitter = nltk.load("tokenizers/punkt/english.pickle").tokenize
+                splitter = nltk.load("tokenizers/punkt/english.pickle")
             if self.args.keep_newlines:
                 if self.args.tokenizer_type == 'KoGPTTokenizer':
                     print("kss is not available to split sentences with newlines.")
@@ -88,7 +88,7 @@ class Encoder(object):
                 # this prevents punkt from eating newlines after sentences
                 Encoder.splitter = nltk.tokenize.punkt.PunktSentenceTokenizer(
                     train_text = splitter._params,
-                    lang_vars = CustomLanguageVars()).tokenize
+                    lang_vars = CustomLanguageVars())
             else:
                 Encoder.splitter = splitter
         elif self.args.fast_tokenizing:
@@ -103,7 +103,7 @@ class Encoder(object):
             text = self.make_document_header(data) + data[key]
 
             doc_ids = []
-            for sentence in Encoder.splitter(text):
+            for sentence in Encoder.splitter.tokenize(text):
                 sentence_ids = Encoder.tokenizer.tokenize(sentence)
                 if self.args.append_eos:
                     sentence_ids.append(Encoder.tokenizer.eos)
@@ -165,7 +165,6 @@ def get_args():
                        help='Path to binary output file without suffix')
     group.add_argument('--dataset-impl', type=str, default='mmap',
                        choices=['lazy', 'cached', 'mmap'])
-
 
     group = parser.add_argument_group(title='runtime')
     group.add_argument('--workers', type=int, default=1,

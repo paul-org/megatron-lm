@@ -215,15 +215,6 @@ def main():
     args.tensor_model_parallel_size = 1
     tokenizer = rebuild_tokenizer(args)
 
-    if args.pipeline_model_parallel_size > 1:
-        print("Checkpoints with pipeline model parallelism are not currently supported.")
-        exit()
-
-    model_type = args.model_type
-    orig_tensor_model_parallel_size = args.tensor_model_parallel_size
-    args.tensor_model_parallel_size = 1
-    tokenizer = rebuild_tokenizer(args)
-
     print('\n merging model parallel partitions ...')
     print(' > number of partitions: {}'.format(orig_tensor_model_parallel_size))
     print(' > checkpoint path: {}'.format(args.load))
