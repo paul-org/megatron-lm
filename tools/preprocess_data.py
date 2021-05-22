@@ -51,6 +51,7 @@ class CustomLanguageVars(nltk.tokenize.punkt.PunktLanguageVars):
             (?P<next_tok>\S+)     #  <-- Normally you would have \s+ here
         ))"""
 
+
 class IdentitySplitter(object):
     def tokenize(self, *text):
         return text
@@ -66,6 +67,17 @@ class ParagraphSplitter(object):
                 yield paragraphs[-1]
 
 
+class WrapperSplitter(object):
+    def __init__(self, splitter):
+        self._splitter = splitter
+
+    def tokenize(self, *texts):
+        sentences = []
+        for text in texts:
+            sentences.extend(self._splitter(text))
+        return sentences
+
+
 class Encoder(object):
     def __init__(self, args):
         self.args = args
@@ -78,7 +90,7 @@ class Encoder(object):
                 print("NLTK is not available to split sentences.")
                 exit()
             if self.args.tokenizer_type == 'KoGPTTokenizer':
-                splitter = kss.split_sentences
+                splitter = WrapperSplitter(kss.split_sentences)
             else:
                 splitter = nltk.load("tokenizers/punkt/english.pickle")
             if self.args.keep_newlines:
