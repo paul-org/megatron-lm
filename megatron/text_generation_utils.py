@@ -91,7 +91,7 @@ def compress(texts: list) -> list:
     s = ""
     for text in texts:
         if text == '\n':
-            results.append(s)
+            results.append(s.strip())
             s = ""
         else:
             s += text
