@@ -256,7 +256,7 @@ def generate_samples_input_from_file(model, multiline=False):
                   'it to {}'.format(sample_output_file))
         else:
             sample_output_file = args.sample_output_file
-        os.makedirs(os.path.dirname(args.sample_output_file), exist_ok=True)
+        os.makedirs(os.path.dirname(sample_output_file), exist_ok=True)
         fname_out = open(sample_output_file, "w+")
 
     context_count = 0
@@ -344,7 +344,7 @@ def generate_samples_input_from_file(model, multiline=False):
             context_count += 1
 
 # We added this function to support the tasks evaluation such as squad
-# and drop in the https://github.com/EleutherAI/lm-evaluation-harness 
+# and drop in the https://github.com/EleutherAI/lm-evaluation-harness
 # codebase. The lm-evaluation-harness code can now call this function
 # similar to their current generate function call used for gpt style models.
 def generate_samples_eval(model, context, max_gen_length, eos_token_id):
@@ -371,7 +371,7 @@ def generate_samples_eval(model, context, max_gen_length, eos_token_id):
     decode_tokens = decode_tokens[0].cpu().numpy().tolist()
     trim_decode_tokens = tokenizer.detokenize(
         decode_tokens)[raw_text_len:]
- 
+
     return trim_decode_tokens
 
 
