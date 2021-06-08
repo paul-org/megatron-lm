@@ -45,7 +45,7 @@ class Classification(MegatronModule):
         self.language_model, self._language_model_key = get_language_model(
             num_tokentypes=num_tokentypes,
             add_pooler=False,
-            encoder_attn_mask_type=AttnMaskType.padding,
+            encoder_attn_mask_type=AttnMaskType.causal,
             init_method=init_method,
             scaled_init_method=scaled_init_method_normal(args.init_method_std,
                                                          args.num_layers),
