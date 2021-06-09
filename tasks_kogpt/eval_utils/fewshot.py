@@ -405,10 +405,20 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
                 f" | elapsed time (sec): {elapsed_time:.3f}"
             )
 
+    torch.distributed.barrier()
+
+    if mpu.is_pipeline_last_stage():
         if output_predictions:
-            return correct_ans, total_count, (losses, labels, ids)
+            return (
+                correct_ans,
+                total_count,
+                (losses, labels, ids),
+            )
         else:
-            return correct_ans, total_count
+            return (
+                correct_ans,
+                total_count,
+            )
     else:
         if output_predictions:
             return 0, 0, ()

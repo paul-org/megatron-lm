@@ -343,6 +343,9 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
                 f" | elapsed time (sec): {elapsed_time:.3f}"
             )
 
+    torch.distributed.barrier()
+
+    if mpu.is_pipeline_last_stage():
         if output_predictions:
             return (
                 pearson_corr_sum,
@@ -351,9 +354,13 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
                 (softmaxes, labels, ids),
             )
         else:
-            return pearson_corr_sum, spearman_corr_sum, total_count
+            return (
+                pearson_corr_sum,
+                spearman_corr_sum,
+                total_count,
+            )
     else:
         if output_predictions:
-            return 0, 0, ()
+            return 0, 0, 0, ()
         else:
-            return 0, 0
+            return 0, 0, 0
