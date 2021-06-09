@@ -17,6 +17,7 @@ from megatron import get_args
 from megatron import print_rank_0
 from megatron import print_rank_last
 from megatron import is_last_rank
+from megatron import is_last_rank
 from megatron import get_tokenizer
 from megatron import mpu
 from megatron.schedules import get_forward_backward_func
@@ -230,8 +231,8 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
     )
 
     def loss_func(output_predictions, labels, tokens, loss_pad_mask, output_tensor):
+        tokenizer_util = TokenizerUtil(get_tokenizer())
         if args.debug_print:
-            tokenizer_util = TokenizerUtil(get_tokenizer())
             print(tokenizer_util.detokenize_wo_pad(tokens, sep="\n\n"))
 
         # Compute the correct answers.
@@ -358,7 +359,7 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
         )
 
         # write loss of samples to a file for debug
-        if args.valid_predict_file:
+        if args.valid_predict_file and output_predictions and is_last_rank():
             os.makedirs(os.path.dirname(args.valid_predict_file), exist_ok=True)
             predict_dict = [
                 {
@@ -403,7 +404,7 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
             average="weighted",
             beta=1.0,
         )
-        if args.valid_metric_file:
+        if args.valid_metric_file and is_last_rank():
             row = OrderedDict(
                 {
                     "task": args.task,
