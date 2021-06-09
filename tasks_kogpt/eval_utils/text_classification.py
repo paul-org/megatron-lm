@@ -113,8 +113,7 @@ def accuracy_func_provider(single_dataset_provider):
 
     def metrics_func(model, epoch, output_predictions=False):
         print_rank_last("calculating metrics ...")
-        # correct = 0
-        # total = 0
+
         if output_predictions:
             assert mpu.get_data_parallel_world_size() == 1
             named_predictions = []
@@ -123,25 +122,6 @@ def accuracy_func_provider(single_dataset_provider):
             output = calculate_correct_answers(
                 name, model, dataloader, epoch, output_predictions
             )
-        #     if not output_predictions:    # FIXME: BAGE remove or not?
-        #         correct_ans, total_count = output
-        #     else:
-        #         correct_ans, total_count, predictions = output
-        #         named_predictions.append((name, predictions))
-        #         names += "_" + name
-        #     correct += correct_ans
-        #     total += total_count
-        #     if is_last_rank():
-        #         percent = float(correct) * 100.0 / float(total)
-        #         print(
-        #             " >> |epoch: {}| overall: correct / total = {:,d} / {:,d} = "
-        #             "{:.4f} %".format(epoch, correct, total, percent)
-        #         )
-        # if output_predictions and is_last_rank(): # use args.valid_predic_file instead
-        #     assert args.load is not None
-        #     filename = os.path.join(args.load, names + ".pt")
-        #     os.makedirs(os.path.dirname(filename), exist_ok=True)
-        #     torch.save(named_predictions, filename)
 
     return metrics_func
 
@@ -239,19 +219,18 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
         # For all the batches in the dataset.
         total = 0
         correct = 0
-        if output_predictions:
-            # This option is only possible when data parallel size is 1.
-            assert (
-                mpu.get_data_parallel_world_size() == 1
-                and args.valid_predict_file is not None
-            )
-            ids = []
-            labels = []
-            softmaxes = []
-            predicts = []
-            texts = []
+        # This option is only possible when data parallel size is 1.
+        assert (
+            mpu.get_data_parallel_world_size() == 1
+            and args.valid_predict_file is not None
+        )
+        ids = []
+        labels = []
+        softmaxes = []
+        predicts = []
+        texts = []
 
-        for batch in tqdm(dataloader, desc=f"{args.task} finetuning"):
+        for batch in tqdm(dataloader, desc=f"{args.task} finetuning {args.epochs}"):
             # For evaluation only mode we use drop_last = False to get all the
             # samples, which means we might not have a full batch, so we
             # adjust batch_size here to actual batch size of data
@@ -280,11 +259,10 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
                 total += loss_dict["total"]
                 correct += loss_dict["correct"]
 
-        if output_predictions:
-            corrects = (np.array(predicts) == np.array(labels)).astype(int).tolist()
+        corrects = (np.array(predicts) == np.array(labels)).astype(int).tolist()
 
         # write loss of samples to a file for debug
-        if args.valid_predict_file and output_predictions and is_last_rank():
+        if args.valid_predict_file and is_last_rank():
             os.makedirs(os.path.dirname(args.valid_predict_file), exist_ok=True)
             predict_dict = [
                 {
@@ -319,37 +297,38 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
         percent = float(correct_ans) * 100.0 / float(total_count)
         elapsed_time = time.time() - start_time
 
-        # calculate precision, recall, f1
-        precision, recall, f1, support = precision_recall_fscore_support(
-            y_true=np.array(labels),
-            y_pred=np.array(predicts),
-            average="weighted",
-            beta=1.0,
-        )
-        if args.valid_metric_file and is_last_rank():
-            row = OrderedDict(
-                {
-                    "task": args.task,
-                    "corpus": args.valid_corpus,  # for ppl evaluation
-                    "epochs": epoch + 1,  # finetune>0, else=0
-                    "fewshot-k": args.fewshot_k,  # fewshot>=0, else=None
-                    "accuracy": percent,
-                    "precision": precision * 100,
-                    "recall": recall * 100,
-                    "f1": f1 * 100,
-                }
+        if is_last_rank():
+            precision, recall, f1, support = precision_recall_fscore_support(
+                y_true=np.array(labels),
+                y_pred=np.array(predicts),
+                average="weighted",
+                beta=1.0,
+                zero_division=0,
             )
-            DataframeUtil.append_to_tsv(row, args.valid_metric_file)
+            if args.valid_metric_file and is_last_rank():
+                row = OrderedDict(
+                    {
+                        "task": args.task,
+                        "corpus": args.valid_corpus,  # for ppl evaluation
+                        "epochs": epoch + 1,  # finetune>0, else=0
+                        "fewshot-k": args.fewshot_k,  # fewshot>=0, else=None
+                        "accuracy": percent,
+                        "precision": precision * 100,
+                        "recall": recall * 100,
+                        "f1": f1 * 100,
+                    }
+                )
+                DataframeUtil.append_to_tsv(row, args.valid_metric_file)
 
-        fewshot_info = f"k={args.fewshot_k}" if args.fewshot_k else ""
-        print_rank_last(
-            f" > |epoch: {epoch}| metrics for {name} {fewshot_info}"
-            f" | accuracy = {percent:.2f} %"
-            f" | precision = {precision*100:.2f} %"
-            f" | recall = {recall*100:.2f} %"
-            f" | f1 = {f1*100:.2f} %"
-            f" | elapsed time (sec): {elapsed_time:.3f}"
-        )
+            fewshot_info = f"k={args.fewshot_k}" if args.fewshot_k else ""
+            print_rank_last(
+                f" > |epoch: {epoch}| metrics for {name} {fewshot_info}"
+                f" | accuracy = {percent:.2f} %"
+                f" | precision = {precision*100:.2f} %"
+                f" | recall = {recall*100:.2f} %"
+                f" | f1 = {f1*100:.2f} %"
+                f" | elapsed time (sec): {elapsed_time:.3f}"
+            )
 
         if output_predictions:
             return correct_ans, total_count, (softmaxes, labels, ids)

@@ -124,10 +124,7 @@ def accuracy_func_provider(single_dataset_provider):
 
     def metrics_func(model, epoch, output_predictions=False):
         print_rank_last("calculating metrics ...")
-        # correct = 0
-        # total = 0
-        # pearson_corr = 0.0
-        # spearman_corr = 0.0
+
         if output_predictions:
             assert mpu.get_data_parallel_world_size() == 1
             named_predictions = []
@@ -136,32 +133,6 @@ def accuracy_func_provider(single_dataset_provider):
             output = calculate_correct_answers(
                 name, model, dataloader, epoch, output_predictions
             )
-        #     if not output_predictions:    # FIXME: BAGE remove or not?
-        #         pearson_corr_sum, spearman_corr_sum, total_count = output
-        #     else:
-        #         (
-        #             pearson_corr_sum,
-        #             spearman_corr_sum,
-        #             total_count,
-        #             predictions,
-        #         ) = output
-        #         named_predictions.append((name, predictions))
-        #         names += "_" + name
-        #     pearson_corr += pearson_corr_sum
-        #     spearman_corr += spearman_corr_sum
-        #     total += total_count
-        #     if is_last_rank():
-        #         percent_pearson = float(pearson_corr) * 100.0 / float(total)
-        #         percent_spearman = float(spearman_corr) * 100.0 / float(total)
-        #         print(
-        #             f" >> |epoch: {epoch}| overall: pearson corr. = {percent_pearson:.4f} % "
-        #             f" spearman corr. = {percent_spearman:.4f} %"
-        #         )
-        # if output_predictions and is_last_rank(): # use args.valid_predic_file instead
-        #     assert args.load is not None
-        #     filename = os.path.join(args.load, names + ".pt")
-        #     os.makedirs(os.path.dirname(filename), exist_ok=True)
-        #     torch.save(named_predictions, filename)
 
     return metrics_func
 
@@ -268,20 +239,18 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
         correct = 0
         pearson_corr = 0.0
         spearman_corr = 0.0
+        # This option is only possible when data parallel size is 1.
+        assert (
+            mpu.get_data_parallel_world_size() == 1
+            and args.valid_predict_file is not None
+        )
+        ids = []
+        labels = []
+        softmaxes = []
+        predicts = []
+        texts = []
 
-        if output_predictions:
-            # This option is only possible when data parallel size is 1.
-            assert (
-                mpu.get_data_parallel_world_size() == 1
-                and args.valid_predict_file is not None
-            )
-            ids = []
-            labels = []
-            softmaxes = []
-            predicts = []
-            texts = []
-
-        for batch in tqdm(dataloader, desc=f"{args.task} finetuning"):
+        for batch in tqdm(dataloader, desc=f"{args.task} finetuning {args.epochs}"):
             # For evaluation only mode we use drop_last = False to get all the
             # samples, which means we might not have a full batch, so we
             # adjust batch_size here to actual batch size of data
@@ -315,18 +284,18 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
         corrects = (np.array(predicts) == np.array(labels)).astype(int).tolist()
 
         # write loss of samples to a file for debug
-        if args.valid_predict_file and output_predictions and is_last_rank():
+        if args.valid_predict_file and is_last_rank():
             os.makedirs(os.path.dirname(args.valid_predict_file), exist_ok=True)
             predict_dict = [
                 {
                     "id": _id,
-                    "label": round(label, 2),
-                    "predict": round(predict, 2),
-                    "correct": bool(correct),
-                    "softmax": softmax,
-                    "text": text,
+                    "label": round(_label, 2),
+                    "predict": round(_predict, 2),
+                    "correct": bool(_correct),
+                    "softmax": _softmax,
+                    "text": _text,
                 }
-                for _id, label, predict, correct, text, softmax in zip(
+                for _id, _label, _predict, _correct, _text, _softmax in zip(
                     ids, labels, predicts, corrects, texts, softmaxes
                 )
             ]
@@ -350,29 +319,29 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
         total_count = unreduced[2].item()
         elapsed_time = time.time() - start_time
 
-        # calculate pearson corr., spearman corr.
-        pearson_corr_avg = float(pearson_corr_sum) * 100.0 / float(total_count)
-        spearman_corr_avg = float(spearman_corr_sum) * 100.0 / float(total_count)
-        if args.valid_metric_file and is_last_rank():
-            row = OrderedDict(
-                {
-                    "task": args.task,
-                    "corpus": args.valid_corpus,  # for ppl evaluation
-                    "epochs": epoch + 1,  # finetune>0, else=0
-                    "fewshot-k": args.fewshot_k,  # fewshot>=0, else=None
-                    "pearson": pearson_corr_avg,
-                    "spearman": spearman_corr_avg,
-                }
-            )
-            DataframeUtil.append_to_tsv(row, args.valid_metric_file)
+        if is_last_rank():
+            pearson_corr_avg = float(pearson_corr_sum) * 100.0 / float(total_count)
+            spearman_corr_avg = float(spearman_corr_sum) * 100.0 / float(total_count)
+            if args.valid_metric_file and is_last_rank():
+                row = OrderedDict(
+                    {
+                        "task": args.task,
+                        "corpus": args.valid_corpus,  # for ppl evaluation
+                        "epochs": epoch + 1,  # finetune>0, else=0
+                        "fewshot-k": args.fewshot_k,  # fewshot>=0, else=None
+                        "pearson": pearson_corr_avg,
+                        "spearman": spearman_corr_avg,
+                    }
+                )
+                DataframeUtil.append_to_tsv(row, args.valid_metric_file)
 
-        fewshot_info = f"k={args.fewshot_k}" if args.fewshot_k else ""
-        print_rank_last(
-            f" > |epoch: {epoch}| metrics for {name} {fewshot_info}"
-            f" | pearson corr. = {pearson_corr_avg:.4f}"
-            f" | spearman corr. = {spearman_corr_avg:.4f}"
-            f" | elapsed time (sec): {elapsed_time:.3f}"
-        )
+            fewshot_info = f"k={args.fewshot_k}" if args.fewshot_k else ""
+            print_rank_last(
+                f" > |epoch: {epoch}| metrics for {name} {fewshot_info}"
+                f" | pearson corr. = {pearson_corr_avg:.4f}"
+                f" | spearman corr. = {spearman_corr_avg:.4f}"
+                f" | elapsed time (sec): {elapsed_time:.3f}"
+            )
 
         if output_predictions:
             return (
