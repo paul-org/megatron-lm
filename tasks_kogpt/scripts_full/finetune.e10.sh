@@ -10,6 +10,7 @@ else
     exit
 fi
 
+$PWD/tasks_kogpt/cola/scripts_full/finetune.e10.sh $MODEL_SIZE
 $PWD/tasks_kogpt/kobest_boolq/scripts_full/finetune.e10.sh $MODEL_SIZE
 $PWD/tasks_kogpt/kobest_nsmc/scripts_full/finetune.e10.sh $MODEL_SIZE
 $PWD/tasks_kogpt/kornli/scripts_full/finetune.e10.sh $MODEL_SIZE

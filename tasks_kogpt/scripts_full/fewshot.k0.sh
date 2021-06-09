@@ -10,6 +10,7 @@ else
     exit
 fi
 
+$PWD/tasks_kogpt/cola/scripts_full/fewshot.k0.sh $MODEL_SIZE
 $PWD/tasks_kogpt/kobest_boolq/scripts_full/fewshot.k0.sh $MODEL_SIZE
 $PWD/tasks_kogpt/kobest_nsmc/scripts_full/fewshot.k0.sh $MODEL_SIZE
 $PWD/tasks_kogpt/kornli/scripts_full/fewshot.k0.sh $MODEL_SIZE

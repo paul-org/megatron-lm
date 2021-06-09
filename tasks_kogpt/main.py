@@ -147,7 +147,7 @@ if __name__ == "__main__":
         args.no_load_rng = True
         args.pad_mask_loss = True
 
-    if args.task in ["nsmc", "korsts", "kobest_nsmc", "kobest_boolq"]:
+    if args.task in ["cola", "kobest_boolq", "kobest_nsmc", "kornli", "korsts", "nsmc", "qpairs"]:
         if args.finetune:
             exec(f"from tasks_kogpt.{args.task}.finetune import main")
         elif args.fewshot:
@@ -157,12 +157,6 @@ if __name__ == "__main__":
     elif args.task.lower() == "ppl":
         from tasks_kogpt.ppl.evaluate import main
     elif args.task.lower() == "paws":
-        from tasks_kogpt.paws.finetune import main
-    elif args.task.lower() == "qpairs":
-        from tasks_kogpt.qpairs.finetune import main
-    elif args.task.lower() == "kornli":
-        from tasks_kogpt.kornli.finetune import main
-    elif args.task.lower() == "cola":
         from tasks_kogpt.cola.finetune import main
     elif args.task.lower() == "dacon_sum":
         from tasks_kogpt.dacon_sum.finetune import main
