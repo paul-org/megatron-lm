@@ -136,6 +136,10 @@ if __name__ == "__main__":
         )
         exit()
 
+    if args.fewshot or args.finetune:
+        if not os.path.exists(args.pretrained_checkpoint):
+            raise Exception(f"Pretrained checkpoint file doest not exist in '{args.pretrained_checkpoint}'")
+
     if args.fewshot:
         args.finetune = False
         args.epochs = 0
