@@ -386,11 +386,14 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
                 dataset = args.valid_dataset if args.task == "ppl" else args.task
                 row = OrderedDict(
                     {
+                        "model": metric_file.model_name,
                         "task": args.task,
                         "type": MetricFile.get_type(args),
                         "dataset": dataset,  # for ppl evaluation
                         "epoch": epoch + 1,  # finetune>0, else=0
                         "fewshot-k": args.fewshot_k,  # fewshot>=0, else=None
+                        "total": total_count,
+                        "correct": correct_ans,
                         "accuracy": percent,
                         "precision": precision * 100,
                         "recall": recall * 100,

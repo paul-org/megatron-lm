@@ -6,17 +6,20 @@ import os
 
 class MetricFile(object):
     columns = [
-        "task",
-        "type",  # fewshot, finetune, evaluate
+        "model",  # model name. same as metric file name
+        "task",  # nsmc, cola, ...
+        "type",  # finetune, evaluate, zeroshot, fewshot
         "dataset",  # for ppl evaluation
         "epoch",  # finetune>0, else=0
         "fewshot-k",  # fewshot>=0, else=None
-        "accuracy",  # percent
-        "precision",  # percent
-        "recall",  # percent
-        "f1",  # percent
-        "pearson",  # corr.
-        "spearman",  # corr.
+        "total",  # the number of total samples
+        "correct",  # the number of correct answers
+        "accuracy",  # for classification tasks
+        "precision",  # for classification tasks
+        "recall",  # for classification tasks
+        "f1",  # for classification tasks
+        "pearson",  # for similarity tasks
+        "spearman",  # for similarity tasks
     ]
 
     def __init__(
@@ -27,6 +30,7 @@ class MetricFile(object):
         columns: List[str] = columns,
         na_rep="nan",
     ):
+        self.model_name = os.path.basename(tsv_filepath).replace(".tsv", "")
         self.tsv_filepath = tsv_filepath
         self.sep = sep
         self.float_format = float_format
