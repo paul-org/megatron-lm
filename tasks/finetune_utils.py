@@ -53,13 +53,9 @@ def process_batch(batch):
 
         return tokens, types, labels, attention_mask
     # For GPT
-    elif args.tokenizer_type in ['KoGPTTokenizer', 'GPT2BPETokenizer']:
-
+    elif args.tokenizer_type in ['GPT2BPETokenizer']:
         tokens = batch['text'].long().cuda().contiguous()
-        if args.task.lower() == 'korsts':
-            labels = batch['label'].float().cuda().contiguous()
-        else:
-            labels = batch['label'].long().cuda().contiguous()
+        labels = batch['label'].long().cuda().contiguous()
         cls_index = batch['end_of_token_index'].long().cuda().contiguous()
 
         # Get the masks and postition ids.
@@ -112,22 +108,13 @@ def _cross_entropy_forward_step(batch, model):
     except BaseException:
         batch_ = batch
     args = get_args()
-    if args.tokenizer_type in ['KoGPTTokenizer']:
-        tokens, cls_index, labels, attention_mask, _, _ = process_batch(batch_)
-        timers('batch-generator').stop()
+    tokens, types, labels, attention_mask = process_batch(batch_)
+    timers('batch-generator').stop()
 
-        # Forward model.
-        output_tensor = model(tokens, attention_mask, cls_index=cls_index)
-    else:
-        tokens, types, labels, attention_mask = process_batch(batch_)
-        timers('batch-generator').stop()
-
-        # Forward model.
-        output_tensor = model(tokens, attention_mask, tokentype_ids=types)
+    # Forward model.
+    output_tensor = model(tokens, attention_mask, tokentype_ids=types)
 
     loss_func = cross_entropy_loss_func
-    if args.task.lower() == 'korsts':
-        loss_func = mse_loss_func
 
     return output_tensor, partial(loss_func, labels)
 
@@ -277,8 +264,9 @@ def _train(model, optimizer, lr_scheduler, forward_step,
         if args.save and (not args.save_last_epoch_only or epoch + 1 == args.epochs):
             save_checkpoint(iteration, model, optimizer, lr_scheduler)
         # Callback at the end of each epoch.
+        output_predictions = mpu.get_data_parallel_world_size() == 1
         if end_of_epoch_callback is not None:
-            end_of_epoch_callback(model, epoch)
+            end_of_epoch_callback(model, epoch, output_predictions=output_predictions)
 
 
 def finetune(train_valid_datasets_provider, model_provider,

@@ -81,37 +81,13 @@ if __name__ == '__main__':
         exit()
 
     if args.task == 'RACE':
-        from race.finetune import main
+        from tasks.race.finetune import main
     elif args.task in ['MNLI', 'QQP']:
-        from glue.finetune import main
-    elif args.task in ['LAMBADA', 'WIKITEXT103', 'KOGPT_PPL']:
-        from zeroshot_gpt.evaluate import main
-    elif args.task.lower() == 'nsmc':
-        from nsmc.finetune import main
-    elif args.task.lower() == 'nsmc-fewshot':
-        from nsmc.fewshot.evaluate import main
-    elif args.task.lower() == 'paws':
-        from paws.finetune import main
-    elif args.task.lower() == 'qpair':
-        from qpair.finetune import main
-    elif args.task.lower() == 'kornli':
-        from kornli.finetune import main
-    elif args.task.lower() == 'cola':
-        from cola.finetune import main
-    elif args.task.lower() == 'korsts':
-        from korsts.finetune import main
-    elif args.task.lower() == 'boolq':
-        from ko_glue.boolq.finetune import main
-    elif args.task.lower() == 'boolq-zeroshot':
-        from ko_glue.boolq.zeroshot.evaluate import main
-    elif args.task.lower() == 'boolq-fewshot':
-        from ko_glue.boolq.fewshot.evaluate import main
-    elif args.task.lower() == 'summarization':
-        from summarization.finetune import main
-    elif args.task in ['mms']:
-        from marketing_mms.finetune import main
+        from tasks.glue.finetune import main
+    elif args.task in ['LAMBADA', 'WIKITEXT103']:
+        from tasks.zeroshot_gpt.evaluate import main
     elif args.task in ['ICT-ZEROSHOT-NQ']:
-        from orqa.evaluate_orqa import main
+        from tasks.orqa.evaluate_orqa import main
     else:
         raise NotImplementedError('Task {} is not implemented.'.format(
             args.task))

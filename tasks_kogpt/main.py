@@ -1,0 +1,170 @@
+# coding=utf-8
+# Copyright (c) 2020, NVIDIA CORPORATION.  All rights reserved.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""Main tasks functionality."""
+
+import os
+import sys
+
+sys.path.append(
+    os.path.abspath(os.path.join(os.path.dirname(__file__), os.path.pardir))
+)
+
+from functools import partial
+from megatron import get_args
+from megatron.arguments import add_parsers
+from megatron.initialize import initialize_megatron
+from tools.generate_samples_gpt import add_text_generate_args
+
+
+def get_tasks_args(parser):
+    """Provide extra arguments required for tasks."""
+    group = parser.add_argument_group(title="tasks")
+
+    group.add_argument("--task", type=str, required=True, help="Task name.")
+    group.add_argument(
+        "--epochs",
+        type=int,
+        default=None,
+        help="Number of finetunning epochs. Zero results in " "evaluation only.",
+    )
+    group.add_argument(
+        "--pretrained-checkpoint",
+        type=str,
+        default=None,
+        help="Pretrained checkpoint used for finetunning.",
+    )
+    group.add_argument(
+        "--keep-last",
+        action="store_true",
+        help="Keep the last batch (maybe incomplete) in" "the data loader",
+    )
+    group.add_argument(
+        "--train-data",
+        nargs="+",
+        default=None,
+        help="Whitespace separated paths or corpora names " "for training.",
+    )
+    group.add_argument(
+        "--valid-data", nargs="*", default=None, help="path(s) to the validation data."
+    )
+    group.add_argument(
+        "--debug-print",
+        action="store_true",
+        help="whether to print debug messages or not",
+    )
+    group.add_argument(
+        "--valid-predict-file",
+        help="Path to the prediction log of validation w/ --valid-data",
+    )
+    group.add_argument(
+        "--valid-metric-file",
+        help="Path to the metrics result of validation w/ --valid-data",
+    )
+    group.add_argument(
+        "--valid-corpus", default="", help="Corpus name which is used in the evaluation"
+    )
+    group.add_argument(
+        "--overlapping-eval",
+        type=int,
+        default=32,
+        help="Sliding window for overlapping evaluation.",
+    )
+    group.add_argument(
+        "--strict-lambada",
+        action="store_true",
+        help="Use more difficult formulation of lambada.",
+    )
+    # Retriever args
+    group.add_argument(
+        "--qa-data-dev", type=str, default=None, help="Path to the QA dataset dev file."
+    )
+    group.add_argument(
+        "--qa-data-test",
+        type=str,
+        default=None,
+        help="Path to the QA dataset test file.",
+    )
+
+    # Faiss arguments for retriever
+    group.add_argument(
+        "--faiss-use-gpu",
+        action="store_true",
+        help="Whether create the FaissMIPSIndex on GPU",
+    )
+    group.add_argument(
+        "--faiss-match",
+        type=str,
+        default="string",
+        choices=["regex", "string"],
+        help="Answer matching '\
+                        'logic type",
+    )
+    group.add_argument(
+        "--faiss-topk-retrievals",
+        type=int,
+        default=100,
+        help="Number of blocks to use as top-k during retrieval",
+    )
+
+    return parser
+
+
+if __name__ == "__main__":
+    args_list = partial(
+        add_parsers, argument_list=[get_tasks_args, add_text_generate_args]
+    )
+    initialize_megatron(extra_args_provider=args_list)
+
+    args = get_args()
+
+    if args.num_layers_per_virtual_pipeline_stage is not None:
+        print(
+            "Interleaved pipeline schedule is not yet supported for downstream tasks."
+        )
+        exit()
+
+    if args.fewshot:
+        args.finetune = False
+        args.epochs = 0
+        args.no_load_optim = True
+        args.no_load_rng = True
+        args.pad_mask_loss = True
+
+    if args.task in ["nsmc", "korsts", "kobest_nsmc", "kobest_boolq"]:
+        if args.finetune:
+            exec(f"from tasks_kogpt.{args.task}.finetune import main")
+        elif args.fewshot:
+            exec(f"from tasks_kogpt.{args.task}.fewshot import main")
+        else:
+            raise NotImplementedError("Task {} is not implemented.".format(args.task))
+    elif args.task.lower() == "ppl":
+        from tasks_kogpt.ppl.evaluate import main
+    elif args.task.lower() == "paws":
+        from tasks_kogpt.paws.finetune import main
+    elif args.task.lower() == "qpairs":
+        from tasks_kogpt.qpairs.finetune import main
+    elif args.task.lower() == "kornli":
+        from tasks_kogpt.kornli.finetune import main
+    elif args.task.lower() == "cola":
+        from tasks_kogpt.cola.finetune import main
+    elif args.task.lower() == "dacon_sum":
+        from tasks_kogpt.dacon_sum.finetune import main
+    elif args.task == "sk_marketing_mms":
+        from tasks_kogpt.sk_marketing_mms.finetune import main
+    else:
+        raise NotImplementedError("Task {} is not implemented.".format(args.task))
+
+    main()

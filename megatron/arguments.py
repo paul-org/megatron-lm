@@ -107,6 +107,7 @@ def parse_args(extra_args_provider=None, defaults={},
             setattr(args, key, defaults[key])
 
     # Batch size.
+    print("args.micro_batch_size:", args.micro_batch_size)
     assert args.micro_batch_size is not None
     assert args.micro_batch_size > 0
     if args.global_batch_size is None:
@@ -523,6 +524,10 @@ def _add_checkpointing_args(parser):
     group.add_argument('--finetune', action='store_true',
                        help='Load model for finetuning. Do not load optimizer '
                        'or rng state from checkpoint and set iteration to 0. '
+                       'Assumed when loading a release checkpoint.')
+    group.add_argument('--fewshot', action='store_true',
+                       help='Load model for evaluate. Do not load optimizer '
+                       'or rng state from checkpoint and set epoch and iteration to 0. '
                        'Assumed when loading a release checkpoint.')
 
     return parser

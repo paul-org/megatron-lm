@@ -20,7 +20,6 @@ import time
 from functools import partial
 
 import torch
-from scipy.stats import pearsonr, spearmanr
 
 from megatron import get_args
 from megatron import print_rank_last, is_last_rank
@@ -50,9 +49,6 @@ def accuracy_func_provider(single_dataset_provider):
         print_rank_last('calculating metrics ...')
         correct = 0
         total = 0
-        # for KorSTS
-        pearson_corr = 0.0
-        spearman_corr = 0.0
 
         if output_predictions:
             assert mpu.get_data_parallel_world_size() == 1
@@ -61,34 +57,18 @@ def accuracy_func_provider(single_dataset_provider):
         for name, dataloader in dataloaders:
             output = calculate_correct_answers(name, model, dataloader,
                                                epoch, output_predictions)
-            if args.task.lower() == 'korsts':
-                if not output_predictions:
-                    pearson_corr_sum, spearman_corr_sum, total_count = output
-                else:
-                    pearson_corr_sum, spearman_corr_sum, total_count, predictions = output
-                    named_predictions.append((name, predictions))
-                    names += '_' + name
-                pearson_corr += pearson_corr_sum
-                spearman_corr += spearman_corr_sum
-                total += total_count
-                if is_last_rank():
-                    percent_pearson = float(pearson_corr) * 100.0 / float(total)
-                    percent_spearman = float(spearman_corr) * 100.0 / float(total)
-                    print(f' >> |epoch: {epoch}| overall: pearson corr. = {percent_pearson:.4f} % '
-                          f' spearman corr. = {percent_spearman:.4f} %')
+            if not output_predictions:
+                correct_ans, total_count = output
             else:
-                if not output_predictions:
-                    correct_ans, total_count = output
-                else:
-                    correct_ans, total_count, predictions = output
-                    named_predictions.append((name, predictions))
-                    names += '_' + name
-                correct += correct_ans
-                total += total_count
-                if is_last_rank():
-                    percent = float(correct) * 100.0 / float(total)
-                    print(' >> |epoch: {}| overall: correct / total = {} / {} = '
-                          '{:.4f} %'.format(epoch, correct, total, percent))
+                correct_ans, total_count, predictions = output
+                named_predictions.append((name, predictions))
+                names += '_' + name
+            correct += correct_ans
+            total += total_count
+            if is_last_rank():
+                percent = float(correct) * 100.0 / float(total)
+                print(' >> |epoch: {}| overall: correct / total = {} / {} = '
+                        '{:.4f} %'.format(epoch, correct, total, percent))
 
         if output_predictions and is_last_rank():
             assert args.load is not None
@@ -136,18 +116,13 @@ def calculate_correct_answers(name, model, dataloader,
             loss_dict['softmaxes'] = torch.nn.Softmax(dim=-1)(
                 logits.float()).data.cpu().numpy().tolist()
             loss_dict['labels'] = labels.data.cpu().numpy().tolist()
-            loss_dict['ids'] = batch['uid'].cpu().numpy().tolist()
+            loss_dict['ids'] = batch['id'].cpu().numpy().tolist()
         # Compute the correct answers.
         predicted = torch.argmax(logits, dim=-1)
         corrects = (predicted == labels)
         # Add to the counters.
         loss_dict['total'] = labels.size(0)
         loss_dict['correct'] = corrects.sum().item()
-        # for KorSTS
-        if name.lower().startswith('korsts'):
-            loss_dict['pearson'] = pearsonr(logits.squeeze().cpu().numpy(), labels.cpu().numpy())[0]
-            loss_dict['spearman'] = spearmanr(logits.squeeze().cpu().numpy(), labels.cpu().numpy())[0]
-            loss_dict['total'] = 1  # overwrite total
 
         return 0, loss_dict
 
@@ -159,14 +134,9 @@ def calculate_correct_answers(name, model, dataloader,
             batch_ = batch
 
         args = get_args()
-        if args.tokenizer_type in ['KoGPTTokenizer', 'GPT2BPETokenizer']:
-            tokens, cls_index, labels, attention_mask, _, _ = process_batch(batch_)
-            # Forward model.
-            output_tensor = model(tokens, attention_mask, cls_index=cls_index)
-        else:
-            tokens, types, labels, attention_mask = process_batch(batch_)
-            # Forward model.
-            output_tensor = model(tokens, attention_mask, tokentype_ids=types)
+        tokens, types, labels, attention_mask = process_batch(batch_)
+        # Forward model.
+        output_tensor = model(tokens, attention_mask, tokentype_ids=types)
 
         return output_tensor, partial(loss_func, output_predictions, labels)
 
@@ -174,10 +144,6 @@ def calculate_correct_answers(name, model, dataloader,
         # For all the batches in the dataset.
         total = 0
         correct = 0
-
-        # for KorSTS
-        pearson_corr = 0.0
-        spearman_corr = 0.0
 
         if output_predictions:
             # This option is only possible when data parallel size is 1.
@@ -205,9 +171,6 @@ def calculate_correct_answers(name, model, dataloader,
                     ids.extend(loss_dict['ids'])
                 total += loss_dict['total']
                 correct += loss_dict['correct']
-                # for KorSTS
-                pearson_corr += loss_dict.get('pearson', 0)
-                spearman_corr += loss_dict.get('spearman', 0)
 
     for m in model:
         m.train()
@@ -216,42 +179,22 @@ def calculate_correct_answers(name, model, dataloader,
 
     # Reduce.
     if mpu.is_pipeline_last_stage():
-        if name.lower().startswith('korsts'):
-            unreduced = torch.cuda.FloatTensor([pearson_corr, spearman_corr, total])
-            torch.distributed.all_reduce(unreduced,
-                                         group=mpu.get_data_parallel_group())
-            # Print on screen.
-            pearson_corr_sum = unreduced[0].item()
-            spearman_corr_sum = unreduced[1].item()
-            total_count = unreduced[2].item()
-            pearson_corr_avg = float(pearson_corr_sum) * 100.0 / float(total_count)
-            spearman_corr_avg = float(spearman_corr_sum) * 100.0 / float(total_count)
+        unreduced = torch.cuda.LongTensor([correct, total])
+        torch.distributed.all_reduce(unreduced,
+                                        group=mpu.get_data_parallel_group())
+        # Print on screen.
+        correct_ans = unreduced[0].item()
+        total_count = unreduced[1].item()
+        percent = float(correct_ans) * 100.0 / float(total_count)
+        elapsed_time = time.time() - start_time
+        print_rank_last(' > |epoch: {}| metrics for {}: correct / total '
+                        '= {} / {} = {:.4f} %, elapsed time (sec): {:.3f}'.format(
+                            epoch, name, correct_ans, total_count,
+                            percent, elapsed_time))
 
-            elapsed_time = time.time() - start_time
-            print_rank_last(f' > |epoch: {epoch}| metrics for {name}: pearson corr.'
-                            f'= {pearson_corr_avg:.4f}, spearman corr. {spearman_corr_avg:.4f}, '
-                            f'elapsed time (sec): {elapsed_time:.3f}')
-
-            if output_predictions:
-                return pearson_corr_sum, spearman_corr_sum, total_count, (softmaxes, labels, ids)
-            return pearson_corr_sum, spearman_corr_sum, total_count
-        else:
-            unreduced = torch.cuda.LongTensor([correct, total])
-            torch.distributed.all_reduce(unreduced,
-                                         group=mpu.get_data_parallel_group())
-            # Print on screen.
-            correct_ans = unreduced[0].item()
-            total_count = unreduced[1].item()
-            percent = float(correct_ans) * 100.0 / float(total_count)
-            elapsed_time = time.time() - start_time
-            print_rank_last(' > |epoch: {}| metrics for {}: correct / total '
-                            '= {} / {} = {:.4f} %, elapsed time (sec): {:.3f}'.format(
-                                epoch, name, correct_ans, total_count,
-                                percent, elapsed_time))
-
-            if output_predictions:
-                return correct_ans, total_count, (softmaxes, labels, ids)
-            return correct_ans, total_count
+        if output_predictions:
+            return correct_ans, total_count, (softmaxes, labels, ids)
+        return correct_ans, total_count
     if output_predictions:
         return 0, 0, ()
     return 0, 0

@@ -32,7 +32,7 @@ TENSOR_MP_SIZE=8
 PIPELINE_MP_SIZE=1
 
 options=" \
-		--task KOGPT_PPL \
+		--task ppl \
 		--finetune \
 		--seed 1234 \
 		--valid-data $TEST_CORPUS \
@@ -57,7 +57,7 @@ options=" \
 		"
 
 
-run_cmd="python -u $DIR/tasks/main.py $@ $options"
+run_cmd="python -u $DIR/tasks_kogpt/main.py $@ $options"
 
 if [ ! -f $ENROOT_IMAGE_PATH/megatron+0.2.sqsh ]; then
 	echo "The enroot image does not exist."

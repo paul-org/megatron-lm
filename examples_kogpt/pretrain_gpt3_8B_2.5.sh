@@ -23,7 +23,7 @@ TOK_PATH=$DIR/tools/kogpt2.5.0_tokenizer-51200.json
 TENSORBOARD_PATH=$CHECKPOINT_PATH
 
 PREFIX=/t2slurm/dataset/megatron/BIN/2.5
-CORPUS=( "daum_100" "everyone_corpus_spoken" "everyone_corpus_web" "everyone_corpus_written" "ko_petitions" "kowiki" \
+CORPUS=( "daum_100" "everyone_corpus_spoken" "everyone_corpus_web" "everyone_corpus_written" "ko_petitions" "ko_wiki" \
           "namuwiki" "naver_100" "naver_news_culture" "naver_news_economy" "naver_news_politics" "naver_news_science" "naver_news_society" "naver_news_world" )
 for ((idx=0; idx<${#CORPUS[@]}; ++idx)); do
     declare TRAIN_DATASET_$idx="$PREFIX/train/${CORPUS[idx]}.train_text_document"

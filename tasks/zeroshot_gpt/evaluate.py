@@ -200,7 +200,7 @@ def main():
 
     if args.task == 'LAMBADA':
         eval_metric = 'accuracy'
-    elif args.task in ['WIKITEXT103', 'KOGPT_PPL']:
+    elif args.task == 'WIKITEXT103':
         eval_metric = 'loss'
     else:
         raise NotImplementedError('{} task is not implemented.'.format(
