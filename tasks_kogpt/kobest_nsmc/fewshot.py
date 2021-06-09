@@ -10,6 +10,7 @@ from tasks_kogpt.finetune_utils import finetune
 from tasks_kogpt.eval_utils.fewshot import accuracy_func_provider
 from megatron.model.gpt_model import GPTModel
 from tasks_kogpt.eval_utils.fewshot import FewshotDataset
+from .data import KoBestNsmcDataset
 
 
 task_name = get_args().task
@@ -39,7 +40,11 @@ def metrics_func_provider():
 
     def single_dataset_provider(datapath):
         return FewshotDataset(
-            f"{task_name}_fewshot", datapath, tokenizer, args.seq_length
+            f"{task_name}_fewshot",
+            datapath,
+            tokenizer,
+            args.seq_length,
+            num_classes=KoBestNsmcDataset.num_classes,
         )
 
     return accuracy_func_provider(single_dataset_provider)

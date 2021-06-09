@@ -39,7 +39,7 @@ def metrics_func_provider():
 
     def single_dataset_provider(datapath):
         return FewshotDataset(
-            f"{task_name}_fewshot", datapath, tokenizer, args.seq_length
+            f"{task_name}_fewshot", datapath, tokenizer, args.seq_length, num_classes=2
         )
 
     return accuracy_func_provider(single_dataset_provider)
