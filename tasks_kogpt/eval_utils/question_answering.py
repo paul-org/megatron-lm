@@ -24,6 +24,7 @@ from megatron.schedules import get_forward_backward_func
 from tasks_kogpt.finetune_utils import build_data_loader
 from tasks_kogpt.utils.tokenizer_util import TokenizerUtil
 from tasks_kogpt.utils.dataframe_util import DataframeUtil
+from tasks_kogpt.utils.metric_file import MetricFile
 from tasks_kogpt.finetune_utils import process_batch
 
 
@@ -314,11 +315,14 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
                 zero_division=0,
             )
             if args.valid_metric_file and is_last_rank():
+                metric_file = MetricFile(args.valid_metric_file)
+                dataset = args.valid_dataset if args.task == "ppl" else args.task
                 row = OrderedDict(
                     {
                         "task": args.task,
-                        "corpus": args.valid_corpus,  # for ppl evaluation
-                        "epochs": epoch + 1,  # finetune>0, else=0
+                        "type": MetricFile.get_type(args),
+                        "dataset": dataset,  # for ppl evaluation
+                        "epoch": epoch + 1,  # finetune>0, else=0
                         "fewshot-k": args.fewshot_k,  # fewshot>=0, else=None
                         "accuracy": percent,
                         "precision": precision * 100,
@@ -326,7 +330,7 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
                         "f1": f1 * 100,
                     }
                 )
-                DataframeUtil.append_to_tsv(row, args.valid_metric_file)
+                metric_file.append_to_tsv(row)
 
             fewshot_info = f"k={args.fewshot_k}" if args.fewshot_k else ""
             print_rank_last(
