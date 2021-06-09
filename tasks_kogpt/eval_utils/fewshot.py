@@ -68,16 +68,11 @@ class FewshotDataset(Dataset):
                 text_ids = text_ids[:max_seq_length]
             return text_ids
 
-        def _text_sep(text: str, sep1: str = "<unused0>"):
-            text_ids = tokenizer.tokenize(text)
-            sep_id1 = tokenizer.tokenize(sep1)
-            return text_ids + sep_id1
-
         df = DataframeUtil.load_from_jsonl_file(datapath)
 
         samples = []
         for _, row in df.iterrows():
-            text_ids = _text_sep(row["text"])
+            text_ids = self.template_func(row)
             end_of_token_index = min(len(text_ids), max_seq_length) - 1
             assert end_of_token_index > 0
 
@@ -93,6 +88,10 @@ class FewshotDataset(Dataset):
 
         return samples
 
+    def template_func(self, row: dict):
+        return self.tokenizer.tokenize(row["text"]) + self.tokenizer.tokenize(
+            "<unused0>"
+        )
 
 def process_batch(batch):
     """Process batch and produce inputs for the model."""

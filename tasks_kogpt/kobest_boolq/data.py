@@ -18,3 +18,11 @@ class KoBestBoolQDataset(QuestionAnsweringDataset):
             max_seq_length=max_seq_length,
             num_classes=KoBestBoolQDataset.num_classes,
         )
+
+    def template_func(self, row: dict):
+        return (
+            self.tokenizer.tokenize(row["text1"])
+            + self.tokenizer.tokenize("<unused0>")
+            + self.tokenizer.tokenize(row["text2"])
+            + self.tokenizer.tokenize("<unused1>")
+        )

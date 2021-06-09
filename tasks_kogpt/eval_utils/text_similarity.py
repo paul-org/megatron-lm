@@ -68,27 +68,11 @@ class TextSimilarityDataset(Dataset):
                 text_ids = text_ids[:max_seq_length]
             return text_ids
 
-        def _text_sep(
-            text1: str,
-            text2: str = "",
-            sep1: str = "<unused0>",
-            sep2: str = "<unused1>",
-        ):
-            if len(text2) == 0:  # fewshot/zeroshot
-                return tokenizer.tokenize(text1) + tokenizer.tokenize(sep1)
-            else:  # finetune/evaluate
-                return (
-                    tokenizer.tokenize(text1)
-                    + tokenizer.tokenize(sep1)
-                    + tokenizer.tokenize(text2)
-                    + tokenizer.tokenize(sep2)
-                )
-
         df = DataframeUtil.load_from_jsonl_file(datapath)
 
         samples = []
         for _, row in df.iterrows():
-            text_ids = _text_sep(row["text1"], row["text2"])
+            text_ids = self.template_func(row)
             end_of_token_index = min(len(text_ids), max_seq_length) - 1
             assert end_of_token_index > 0
 
