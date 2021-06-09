@@ -1,0 +1,20 @@
+from tasks_kogpt.eval_utils.text_classification import TextClassificationDataset
+
+
+class KoBestNsmcDataset(TextClassificationDataset):
+    num_classes = 2
+
+    def __init__(
+        self,
+        dataset_name,
+        datapath,
+        tokenizer,
+        max_seq_length,
+    ):
+        super().__init__(
+            dataset_name,
+            datapath,
+            tokenizer,
+            max_seq_length=max_seq_length,
+            num_classes=KoBestNsmcDataset.num_classes,
+        )
