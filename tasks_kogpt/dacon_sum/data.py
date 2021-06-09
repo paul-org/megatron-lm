@@ -1,5 +1,4 @@
 import json
-from tasks_kogpt.utils.dataframe_util import DataframeUtil
 import numpy as np
 
 from torch.utils.data import Dataset

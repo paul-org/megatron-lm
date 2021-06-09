@@ -153,6 +153,7 @@ def parse_args(extra_args_provider=None, defaults={},
             setattr(args, key, defaults[key])
 
     # Batch size.
+    print("args.micro_batch_size:", args.micro_batch_size)
     assert args.micro_batch_size is not None
     assert args.micro_batch_size > 0
     if args.global_batch_size is None:

@@ -20,7 +20,6 @@ import time
 from functools import partial
 
 import torch
-from scipy.stats import pearsonr, spearmanr
 
 from megatron import get_args
 from megatron import print_rank_last, is_last_rank
@@ -57,21 +56,8 @@ def accuracy_func_provider(single_dataset_provider):
         for name, dataloader in dataloaders:
             output = calculate_correct_answers(name, model, dataloader,
                                                epoch, output_predictions)
-            if args.task.lower() == 'korsts':
-                if not output_predictions:
-                    pearson_corr_sum, spearman_corr_sum, total_count = output
-                else:
-                    pearson_corr_sum, spearman_corr_sum, total_count, predictions = output
-                    named_predictions.append((name, predictions))
-                    names += '_' + name
-                pearson_corr += pearson_corr_sum
-                spearman_corr += spearman_corr_sum
-                total += total_count
-                if is_last_rank():
-                    percent_pearson = float(pearson_corr) * 100.0 / float(total)
-                    percent_spearman = float(spearman_corr) * 100.0 / float(total)
-                    print(f' >> |epoch: {epoch}| overall: pearson corr. = {percent_pearson:.4f} % '
-                          f' spearman corr. = {percent_spearman:.4f} %')
+            if not output_predictions:
+                correct_ans, total_count = output
             else:
                 correct_ans, total_count, predictions = output
                 named_predictions.append((name, predictions))
