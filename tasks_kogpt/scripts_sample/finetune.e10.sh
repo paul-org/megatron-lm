@@ -1,22 +1,59 @@
 #!/bin/bash
-PWD=`pwd`
 MODEL_SIZE=$1
+TASK=$2
+PWD=`pwd`
 
-if [ "125M" == "$MODEL_SIZE" ] || [ "1B" == "$MODEL_SIZE" ] || [ "8B" == "$MODEL_SIZE" ]
+source "$PWD/tasks_kogpt/_args_gpt3.sh"
+exit_code=$?
+if [ $exit_code -ne 0 ]
 then
-    echo "\$MODEL_SIZE: $MODEL_SIZE"
-else
-    echo "No argument of model size. e.g. '125M', '1B', '8B' "
-    exit
+    exit $exit_code
 fi
 
-$PWD/tasks_kogpt/cola/scripts_sample/finetune.e10.sh $MODEL_SIZE
-$PWD/tasks_kogpt/kobest_boolq/scripts_sample/finetune.e10.sh $MODEL_SIZE
-$PWD/tasks_kogpt/kobest_nsmc/scripts_sample/finetune.e10.sh $MODEL_SIZE
-$PWD/tasks_kogpt/kornli/scripts_sample/finetune.e10.sh $MODEL_SIZE
-$PWD/tasks_kogpt/korsts/scripts_sample/finetune.e10.sh $MODEL_SIZE
-$PWD/tasks_kogpt/nsmc/scripts_sample/finetune.e10.sh $MODEL_SIZE
-$PWD/tasks_kogpt/paws/scripts_sample/finetune.e10.sh $MODEL_SIZE
-$PWD/tasks_kogpt/ppl/scripts_sample/finetune.e10.sh $MODEL_SIZE
-$PWD/tasks_kogpt/qpairs/scripts_sample/finetune.e10.sh $MODEL_SIZE
-$PWD/tasks_kogpt/sk_marketing_mms/scripts_sample/finetune.e10.sh $MODEL_SIZE
+EPOCHS="10"
+MICRO_BATCH_SIZE="120"
+if [ "$TASK" == "" ]
+then
+    for TASK in $TASK_LIST
+    do
+        echo
+        echo "MODEL_SIZE: $MODEL_SIZE, TASK: $TASK"
+        TRAIN_DATA="$PWD/../subtask-dataset/$TASK/sample/train.jsonl"
+        VALID_DATA="$PWD/../subtask-dataset/$TASK/sample/test.jsonl"
+        VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/$TASK/sample/finetune.e$EPOCHS.predict.jsonl"
+        CHECKPOINT_PATH="$PWD/checkpoints/sample/$TASK"
+        MICRO_BATCH_SIZE="4"
+        python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks_kogpt/main.py \
+            --task $TASK \
+            --finetune \
+            --epochs $EPOCHS \
+            --train-data $TRAIN_DATA \
+            --valid-data $VALID_DATA \
+            --valid-predict-file $VALID_PREDICT_FILE \
+            --valid-metric-file $VALID_METRIC_FILE \
+            --save $CHECKPOINT_PATH \
+            --tensorboard-dir $CHECKPOINT_PATH \
+            --micro-batch-size $MICRO_BATCH_SIZE \
+            $MODEL_ARGS $LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
+    done
+else
+    echo
+    echo "MODEL_SIZE: $MODEL_SIZE, TASK: $TASK"
+    TRAIN_DATA="$PWD/../subtask-dataset/$TASK/sample/train.jsonl"
+    VALID_DATA="$PWD/../subtask-dataset/$TASK/sample/test.jsonl"
+    VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/$TASK/sample/finetune.e$EPOCHS.predict.jsonl"
+    CHECKPOINT_PATH="$PWD/checkpoints/sample/$TASK"
+    MICRO_BATCH_SIZE="4"
+    python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks_kogpt/main.py \
+            --task $TASK \
+            --finetune \
+            --epochs $EPOCHS \
+            --train-data $TRAIN_DATA \
+            --valid-data $VALID_DATA \
+            --valid-predict-file $VALID_PREDICT_FILE \
+            --valid-metric-file $VALID_METRIC_FILE \
+            --save $CHECKPOINT_PATH \
+            --tensorboard-dir $CHECKPOINT_PATH \
+            --micro-batch-size $MICRO_BATCH_SIZE \
+            $MODEL_ARGS $LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
+fi

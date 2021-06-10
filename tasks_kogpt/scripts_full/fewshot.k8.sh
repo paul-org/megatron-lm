@@ -1,22 +1,47 @@
 #!/bin/bash
-PWD=`pwd`
 MODEL_SIZE=$1
+TASK=$2
+PWD=`pwd`
 
-if [ "125M" == "$MODEL_SIZE" ] || [ "1B" == "$MODEL_SIZE" ] || [ "8B" == "$MODEL_SIZE" ]
+source "$PWD/tasks_kogpt/_args_gpt3.sh"
+exit_code=$?
+if [ $exit_code -ne 0 ]
 then
-    echo "\$MODEL_SIZE: $MODEL_SIZE"
-else
-    echo "No argument of model size. e.g. '125M', '1B', '8B' "
-    exit
+    exit $exit_code
 fi
 
-$PWD/tasks_kogpt/cola/scripts_full/fewshot.k8.sh $MODEL_SIZE
-$PWD/tasks_kogpt/kobest_boolq/scripts_full/fewshot.k8.sh $MODEL_SIZE
-$PWD/tasks_kogpt/kobest_nsmc/scripts_full/fewshot.k8.sh $MODEL_SIZE
-$PWD/tasks_kogpt/kornli/scripts_full/fewshot.k8.sh $MODEL_SIZE
-$PWD/tasks_kogpt/korsts/scripts_full/fewshot.k8.sh $MODEL_SIZE
-$PWD/tasks_kogpt/nsmc/scripts_full/fewshot.k8.sh $MODEL_SIZE
-$PWD/tasks_kogpt/paws/scripts_full/fewshot.k8.sh $MODEL_SIZE
-$PWD/tasks_kogpt/ppl/scripts_full/fewshot.k8.sh $MODEL_SIZE
-$PWD/tasks_kogpt/qpairs/scripts_full/fewshot.k8.sh $MODEL_SIZE
-$PWD/tasks_kogpt/sk_marketing_mms/scripts_full/fewshot.k8.sh $MODEL_SIZE
+FEWSHOT_K="8"
+MICRO_BATCH_SIZE="120"
+if [ "$TASK" == "" ]
+then
+    for TASK in $TASK_LIST
+    do
+        echo
+        echo "MODEL_SIZE: $MODEL_SIZE, TASK: $TASK"
+        VALID_DATA="$PWD/../subtask-dataset/$TASK/test.k$FEWSHOT_K.jsonl"
+        VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/$TASK/fewshot.k$FEWSHOT_K.predict.jsonl"
+        python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks_kogpt/main.py \
+            --task $TASK \
+            --fewshot \
+            --fewshot-k $FEWSHOT_K \
+            --valid-data $VALID_DATA \
+            --valid-predict-file $VALID_PREDICT_FILE \
+            --valid-metric-file $VALID_METRIC_FILE \
+            --micro-batch-size $MICRO_BATCH_SIZE \
+            $MODEL_ARGS $LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
+    done
+else
+    echo
+    echo "MODEL_SIZE: $MODEL_SIZE, TASK: $TASK"
+    VALID_DATA="$PWD/../subtask-dataset/$TASK/test.k$FEWSHOT_K.jsonl"
+    VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/$TASK/fewshot.k$FEWSHOT_K.predict.jsonl"
+    python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks_kogpt/main.py \
+            --task $TASK \
+            --fewshot \
+            --fewshot-k $FEWSHOT_K \
+            --valid-data $VALID_DATA \
+            --valid-predict-file $VALID_PREDICT_FILE \
+            --valid-metric-file $VALID_METRIC_FILE \
+            --micro-batch-size $MICRO_BATCH_SIZE \
+            $MODEL_ARGS $LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
+fi
