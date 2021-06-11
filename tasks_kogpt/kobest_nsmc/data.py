@@ -18,3 +18,8 @@ class KoBestNsmcDataset(TextClassificationDataset):
             max_seq_length=max_seq_length,
             num_classes=KoBestNsmcDataset.num_classes,
         )
+
+    def template_func(self, row: dict):
+        return self.tokenizer.tokenize(row["text"]) + self.tokenizer.tokenize(
+            "<unused0>"
+        )
