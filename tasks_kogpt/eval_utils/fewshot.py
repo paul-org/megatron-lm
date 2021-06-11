@@ -302,7 +302,7 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
         context_labels = []
         texts = []
 
-        for batch in tqdm(dataloader, desc=f"{args.task} fewshot {args.fewshot_k}"):
+        for batch in tqdm(dataloader, desc=f"{args.task} fewshot k{args.fewshot_k}"):
             # For evaluation only mode we use drop_last = False to get all the
             # samples, which means we might not have a full batch, so we
             # adjust batch_size here to actual batch size of data
