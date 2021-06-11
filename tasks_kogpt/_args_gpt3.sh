@@ -1,7 +1,6 @@
 MODEL_SIZE=$1
 TASK=$2
-# TASK_LIST="cola kobest_boolq kobest_nsmc kornli korsts nsmc paws qpairs sk_marketing_mms"
-TASK_LIST="cola kobest_boolq kobest_nsmc kornli korsts nsmc qpairs"
+TASK_LIST="cola kobest_boolq kobest_nsmc kornli korsts nsmc paws qpairs"
 
 if [ "125M" == "$MODEL_SIZE" ]
 then

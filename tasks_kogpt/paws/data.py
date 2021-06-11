@@ -1,79 +1,28 @@
+from tasks_kogpt.eval_utils.text_classification import TextClassificationDataset
 
-import glob
-import json
-import os
-import time
-import numpy as np
 
-from torch.utils.data import Dataset
+class PawsDataset(TextClassificationDataset):
+    num_classes = 2
 
-from megatron import print_rank_0
+    def __init__(
+        self,
+        dataset_name,
+        datapath,
+        tokenizer,
+        max_seq_length,
+    ):
+        super().__init__(
+            dataset_name,
+            datapath,
+            tokenizer,
+            max_seq_length=max_seq_length,
+            num_classes=PawsDataset.num_classes,
+        )
 
-def build_gpt_subtask_sample(ids, label, end_of_token_index, unique_id):
-    """Convert to numpy and return a sample consumed by the batch producer."""
-
-    ids_np = np.array(ids, dtype=np.int64)
-    sample = ({'text': ids_np,
-               'label': int(label),
-               'end_of_token_index': int(end_of_token_index),
-               'uid': int(unique_id)})
-
-    return sample
-
-def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, end_id):
-
-    with open(datapath, "r", encoding="utf-8") as f:
-        lines = []
-        for line in f:
-            lines.append(line.strip())
-    samples = []
-    num_samples = 0
-
-    for (i, line) in enumerate(lines[1:]):
-        line = line.split('\t')
-        text_a = line[1]
-        text_b = line[2]
-
-        if text_a == "" or text_b == "":
-            continue
-
-        q1_ids = tokenizer.tokenize(text_a)
-        q2_ids = tokenizer.tokenize(text_b)
-        sep1 = tokenizer.tokenize('<unused0>')
-        sep2 = tokenizer.tokenize('<unused1>')
-        label_ids = int(line[3])
-
-        text_ids = q1_ids + sep1 + q2_ids + sep1 + q2_ids + sep1 + q1_ids + sep2
-
-        end_of_token_index = min(len(text_ids), max_seq_length) - 1
-        assert end_of_token_index > 0
-
-        if len(text_ids) < max_seq_length:
-            text_ids.extend([pad_id] *(max_seq_length - len(text_ids)))
-        else:
-            text_ids = text_ids[:max_seq_length]
-
-        samples.append(build_gpt_subtask_sample(text_ids, label_ids, end_of_token_index, num_samples))
-        num_samples += 1
-
-    return samples
-
-class PawsDataset(Dataset):
-
-    def __init__(self, dataset_name, datapath, tokenizer, max_seq_length=1024, end_token='</d>', pad_token = '<pad>'):
-        self.dataset_name = dataset_name
-        self.tokenizer = tokenizer
-        self.max_seq_length = max_seq_length
-        end_id = self.tokenizer.tokenizer.token_to_id(end_token)
-        pad_id = self.tokenizer.tokenizer.token_to_id(pad_token)
-
-        self.samples = process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, end_id)
-
-        print_rank_0('  >> total number of samples: {}'.format(
-            len(self.samples)))
-
-    def __getitem__(self, idx):
-        return self.samples[idx]
-
-    def __len__(self):
-        return len(self.samples)
+    def template_func(self, row: dict):
+        return (
+            self.tokenizer.tokenize(row["text1"])
+            + self.tokenizer.tokenize("<unused0>")
+            + self.tokenizer.tokenize(row["text2"])
+            + self.tokenizer.tokenize("<unused1>")
+        )

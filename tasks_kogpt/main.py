@@ -138,7 +138,9 @@ if __name__ == "__main__":
 
     if args.fewshot or args.finetune:
         if not os.path.exists(args.pretrained_checkpoint):
-            raise Exception(f"Pretrained checkpoint file doest not exist in '{args.pretrained_checkpoint}'")
+            raise Exception(
+                f"Pretrained checkpoint file doest not exist in '{args.pretrained_checkpoint}'"
+            )
 
     if args.fewshot:
         args.finetune = False
@@ -147,7 +149,16 @@ if __name__ == "__main__":
         args.no_load_rng = True
         args.pad_mask_loss = True
 
-    if args.task in ["cola", "kobest_boolq", "kobest_nsmc", "kornli", "korsts", "nsmc", "qpairs"]:
+    if args.task in [
+        "cola",
+        "kobest_boolq",
+        "kobest_nsmc",
+        "kornli",
+        "korsts",
+        "nsmc",
+        "paws",
+        "qpairs",
+    ]:
         if args.finetune:
             exec(f"from tasks_kogpt.{args.task}.finetune import main")
         elif args.fewshot:
@@ -156,12 +167,8 @@ if __name__ == "__main__":
             raise NotImplementedError("Task {} is not implemented.".format(args.task))
     elif args.task.lower() == "ppl":
         from tasks_kogpt.ppl.evaluate import main
-    elif args.task.lower() == "paws":
-        from tasks_kogpt.cola.finetune import main
-    elif args.task.lower() == "dacon_sum":
-        from tasks_kogpt.dacon_sum.finetune import main
-    elif args.task == "sk_marketing_mms":
-        from tasks_kogpt.sk_marketing_mms.finetune import main
+    elif args.task.lower() in ["dacon_sum", "sk_marketing_mms"]:
+        raise NotImplementedError("Task {} is not implemented.".format(args.task))
     else:
         raise NotImplementedError("Task {} is not implemented.".format(args.task))
 
