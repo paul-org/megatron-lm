@@ -28,6 +28,7 @@ def build_dataset(task):
     """Helper function to select and build dataset."""
     return _build_kogpt_dataset()
 
+
 def _build_kogpt_dataset():
     """"""
     args = get_args()
@@ -35,23 +36,39 @@ def _build_kogpt_dataset():
 
     assert len(args.valid_data) == 1
 
-    if args.data_impl == 'mmap':
-        tokenized_docs = make_indexed_dataset(args.valid_data[0], 'mmap', skip_warmup=(not args.mmap_warmup))
+    if args.data_impl == "mmap":
+        tokenized_docs = make_indexed_dataset(
+            args.valid_data[0], "mmap", skip_warmup=(not args.mmap_warmup)
+        )
         tokenized_docs = [i.tolist() for i in tokenized_docs]
-        num_original_tokens = sum([len(tokenizer.detokenize(i).replace('\n', ' ').split(' ')) for i in tokenized_docs])
+        num_original_tokens = sum(
+            [
+                len(tokenizer.detokenize(i).replace("\n", " ").split(" "))
+                for i in tokenized_docs
+            ]
+        )
     else:
         with open(args.valid_data[0], "rb") as reader:
-            print_rank_0(f'reading : {args.valid_data[0]}')
-            entire_data = reader.read().decode('utf-8')
+            print_rank_0(f"reading : {args.valid_data[0]}")
+            entire_data = reader.read().decode("utf-8")
         num_original_tokens = len(entire_data.strip().split(" "))
         # because it is trained as a continuing sentences.
-        tokenized_docs = [tokenizer.tokenize(i + '\n\n') for i in entire_data.split("\n\n")]
+        tokenized_docs = [
+            tokenizer.tokenize(i + "\n\n") for i in entire_data.split("\n\n")
+        ]
 
     tokenized_data = list(itertools.chain.from_iterable(tokenized_docs))
     num_tokenized_tokens = len(tokenized_data)
-    val_dataset = _LMDataset(tokenized_data, args.seq_length, tokenizer.eod,
-                             num_original_tokens, num_tokenized_tokens,
-                             args.overlapping_eval)
-    print_rank_0(f' > number of original tokens: {num_original_tokens}, number of tokenized '
-                 f'tokens: {num_tokenized_tokens}')
+    val_dataset = _LMDataset(
+        tokenized_data,
+        args.seq_length,
+        tokenizer.eod,
+        num_original_tokens,
+        num_tokenized_tokens,
+        args.overlapping_eval,
+    )
+    print_rank_0(
+        f" > number of original tokens: {num_original_tokens}, number of tokenized "
+        f"tokens: {num_tokenized_tokens}"
+    )
     return val_dataset

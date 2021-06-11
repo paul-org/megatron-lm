@@ -37,6 +37,7 @@ from torch.nn.parallel.distributed import DistributedDataParallel as torchDDP
 from megatron.model import DistributedDataParallel as LocalDDP
 from megatron.model import Float16Module
 
+
 def get_model_provider(eval_metric):
     """Based on evaluation metric set the parallel-output flag and
     return the model provider."""
@@ -44,17 +45,23 @@ def get_model_provider(eval_metric):
     def model_provider(pre_process=True, post_process=True):
         """Build the model."""
 
-        if eval_metric == 'loss':
+        if eval_metric == "loss":
             parallel_output = True
-        elif eval_metric == 'accuracy':
+        elif eval_metric == "accuracy":
             parallel_output = False
         else:
-            raise NotImplementedError('output type for {} evaluation metric '
-                                      'is not supported.'.format(eval_metric))
+            raise NotImplementedError(
+                "output type for {} evaluation metric "
+                "is not supported.".format(eval_metric)
+            )
 
-        print_rank_0('building GPT model ...')
-        model = GPTModel(num_tokentypes=0, parallel_output=parallel_output,
-                         pre_process=pre_process, post_process=post_process)
+        print_rank_0("building GPT model ...")
+        model = GPTModel(
+            num_tokentypes=0,
+            parallel_output=parallel_output,
+            pre_process=pre_process,
+            post_process=post_process,
+        )
 
         return model
 
@@ -66,8 +73,8 @@ def process_batch(batch):
     args = get_args()
     tokenizer = get_tokenizer()
 
-    loss_mask = batch['pad_mask'].long().cuda().contiguous().byte()
-    tokens_ = batch['text'].long().cuda().contiguous()
+    loss_mask = batch["pad_mask"].long().cuda().contiguous().byte()
+    tokens_ = batch["text"].long().cuda().contiguous()
     labels = tokens_[:, 1:].contiguous()
     tokens = tokens_[:, :-1].contiguous()
 
@@ -77,7 +84,8 @@ def process_batch(batch):
         tokenizer.eod,
         args.reset_position_ids,
         args.reset_attention_mask,
-        args.eod_mask_loss)
+        args.eod_mask_loss,
+    )
 
     return tokens, labels, attention_mask, position_ids, loss_mask
 
@@ -86,8 +94,7 @@ def forward_step(batch, model, eval_metric):
     """Forward step."""
 
     # Get the batch.
-    tokens, labels, attention_mask, position_ids, loss_mask = process_batch(
-        batch)
+    tokens, labels, attention_mask, position_ids, loss_mask = process_batch(batch)
 
     # Tell the model what our actual batch size will be
     args = get_args()
@@ -96,8 +103,7 @@ def forward_step(batch, model, eval_metric):
     input_tensor = recv_forward()
 
     # Forward pass through the model.
-    unwrapped_model = unwrap_model(
-        model, (torchDDP, LocalDDP, Float16Module))
+    unwrapped_model = unwrap_model(model, (torchDDP, LocalDDP, Float16Module))
     unwrapped_model.set_input_tensor(input_tensor)
     output = model(tokens, position_ids, attention_mask)
 
@@ -105,23 +111,25 @@ def forward_step(batch, model, eval_metric):
 
     if mpu.is_pipeline_last_stage():
         # For loss, return the unreduced loss.
-        if eval_metric == 'loss':
+        if eval_metric == "loss":
             losses = mpu.vocab_parallel_cross_entropy(
-                output.contiguous().float(), labels.contiguous())
-            loss = torch.sum(
-                losses.view(-1) * loss_mask.contiguous().view(-1).float())
+                output.contiguous().float(), labels.contiguous()
+            )
+            loss = torch.sum(losses.view(-1) * loss_mask.contiguous().view(-1).float())
             return loss
 
         # For accuracy, return the number of correctly predicted samples.
-        if eval_metric == 'accuracy':
+        if eval_metric == "accuracy":
             outputs = torch.argmax(output, -1)
             correct = (outputs == labels).float()
             correct[(1 - loss_mask).bool()] = 1
             correct = correct.prod(-1)
             return correct.sum()
 
-        raise NotImplementedError('forward method for evaluation metric {} '
-                                  'is not implemented.'.format(eval_metric))
+        raise NotImplementedError(
+            "forward method for evaluation metric {} "
+            "is not implemented.".format(eval_metric)
+        )
     return None
 
 
@@ -138,15 +146,22 @@ def evaluate(data_loader, model, eval_metric):
         for iteration, batch in enumerate(data_loader):
             if iteration % args.log_interval == 0:
                 val_loss = total_output / (data_loader.dataset.num_tokenized_tokens - 1)
-                print_rank_0('> working on iteration: {}/{} | loss: {} | ppl: {}'.format(
-                    iteration, len(data_loader), val_loss, math.exp(min(20, val_loss))))
+                print_rank_0(
+                    "> working on iteration: {}/{} | loss: {} | ppl: {}".format(
+                        iteration,
+                        len(data_loader),
+                        val_loss,
+                        math.exp(min(20, val_loss)),
+                    )
+                )
             # Forward evaluation.
             output = forward_step(batch, model, eval_metric)
 
             # Reduce across processes.
             if mpu.is_pipeline_last_stage():
-                torch.distributed.all_reduce(output,
-                                             group=mpu.get_data_parallel_group())
+                torch.distributed.all_reduce(
+                    output, group=mpu.get_data_parallel_group()
+                )
 
                 total_output += output
 
@@ -159,35 +174,37 @@ def evaluate_and_print_results(task, data_loader, model, eval_metric):
     # Evaluate and get results.
     output = evaluate(data_loader, model, eval_metric)
 
-    string = ' validation results on {} | '.format(task)
+    string = " validation results on {} | ".format(task)
     if is_last_rank():
-        if eval_metric == 'loss':
+        if eval_metric == "loss":
             num_tokenized_tokens = data_loader.dataset.num_tokenized_tokens
             num_original_tokens = data_loader.dataset.num_original_tokens
             val_loss = output / (num_tokenized_tokens - 1)
             ppl = math.exp(min(20, val_loss))
             token_ratio = (num_tokenized_tokens - 1) / (num_original_tokens - 1)
             adjusted_ppl = math.exp(min(20, val_loss * token_ratio))
-            string += 'avg loss: {:.4E} | '.format(val_loss)
-            string += 'ppl: {:.4E} | '.format(ppl)
-            string += 'adjusted ppl: {:.4E} | '.format(adjusted_ppl)
-            string += 'token ratio: {} |'.format(token_ratio)
+            string += "avg loss: {:.4E} | ".format(val_loss)
+            string += "ppl: {:.4E} | ".format(ppl)
+            string += "adjusted ppl: {:.4E} | ".format(adjusted_ppl)
+            string += "token ratio: {} |".format(token_ratio)
 
-        elif eval_metric == 'accuracy':
+        elif eval_metric == "accuracy":
             num_examples = len(data_loader.dataset)
             acc = output / num_examples
-            string += 'number correct: {:.4E} | '.format(output)
-            string += 'total examples: {:.4E} | '.format(num_examples)
-            string += 'avg accuracy: {:.4E}'.format(acc)
+            string += "number correct: {:.4E} | ".format(output)
+            string += "total examples: {:.4E} | ".format(num_examples)
+            string += "avg accuracy: {:.4E}".format(acc)
 
         else:
-            raise NotImplementedError('evaluation method for {} metric is not '
-                                      'implemented yet.'.format(eval_metric))
+            raise NotImplementedError(
+                "evaluation method for {} metric is not "
+                "implemented yet.".format(eval_metric)
+            )
 
         length = len(string) + 1
-        print('-' * length)
+        print("-" * length)
         print(string)
-        print('-' * length)
+        print("-" * length)
 
 
 def main():
@@ -198,7 +215,7 @@ def main():
         print("Interleaved pipeline schedule is not yet supported for text generation.")
         exit()
 
-    eval_metric = 'loss'
+    eval_metric = "loss"
 
     # Set up model and load checkpoint.
     model = get_model(get_model_provider(eval_metric))
@@ -210,10 +227,11 @@ def main():
 
     # Data stuff.
     dataset = build_dataset(args.task)
-    dataloader = build_data_loader(dataset, args.micro_batch_size,
-                                   args.num_workers, drop_last=False)
+    dataloader = build_data_loader(
+        dataset, args.micro_batch_size, args.num_workers, drop_last=False
+    )
 
     # Run evaluation.
     evaluate_and_print_results(args.task, dataloader, model, eval_metric)
 
-    print_rank_0('done :-)')
+    print_rank_0("done :-)")
