@@ -12,7 +12,7 @@ DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
 
 PRETRAINED_CHECKPOINT="$PWD/checkpoints/gpt3_1B_0.1.6"
 
-VALID_METRIC_FILE="$PWD/tasks_kogpt/result/gpt3_8B_0.1.6.tsv"
+VALID_METRIC_FILE="$PWD/tasks_kogpt/result/gpt3_1B_0.1.6.tsv"
 
 MODEL_ARGS="--seed 1234 \
     --save-interval 100000 \
