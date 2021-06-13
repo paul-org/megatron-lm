@@ -44,17 +44,11 @@ class MetricFile(object):
             self.df = pd.DataFrame(columns=columns)
 
     @staticmethod
-    def get_type(args):
+    def get_task_type(args):
         if args.fewshot:
-            if args.fewshot_k == 0:
-                return "zeroshot"
-            else:
-                return "fewshot"
+            return "fewshot"
         else:
-            if args.epochs == 0:
-                return "evaluate"
-            else:
-                return "finetune"
+            return "finetune"
 
     def append_to_tsv(self, row: OrderedDict or pd.DataFrame):
 

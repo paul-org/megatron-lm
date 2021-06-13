@@ -122,6 +122,9 @@ def get_tasks_args(parser):
     return parser
 
 
+kobest_tasks = ["kobest_boolq", "kobest_nsmc"]
+koglue_tasks = ["cola", "kornli", "korsts", "nsmc", "paws", "qpairs"]
+
 if __name__ == "__main__":
     args_list = partial(
         add_parsers, argument_list=[get_tasks_args, add_text_generate_args]
@@ -149,16 +152,7 @@ if __name__ == "__main__":
         args.no_load_rng = True
         args.pad_mask_loss = True
 
-    if args.task in [
-        "cola",
-        "kobest_boolq",
-        "kobest_nsmc",
-        "kornli",
-        "korsts",
-        "nsmc",
-        "paws",
-        "qpairs",
-    ]:
+    if args.task in kobest_tasks + koglue_tasks:
         if args.finetune:
             exec(f"from tasks_kogpt.{args.task}.finetune import main")
         elif args.fewshot:
