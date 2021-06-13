@@ -308,7 +308,7 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
                     {
                         "model": metric_file.model_name,
                         "task": args.task,
-                        "type": MetricFile.get_type(args),
+                        "task_type": MetricFile.get_task_type(args),
                         "dataset": dataset,  # for ppl evaluation
                         "epoch": epoch + 1,  # finetune>0, else=0
                         "fewshot-k": args.fewshot_k,  # fewshot>=0, else=None

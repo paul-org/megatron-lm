@@ -8,7 +8,7 @@ class MetricFile(object):
     columns = [
         "model",  # model name. same as metric file name
         "task",  # nsmc, cola, ...
-        "type",  # finetune, evaluate, zeroshot, fewshot
+        "task_type",  # finetune, evaluate, zeroshot, fewshot
         "dataset",  # for ppl evaluation
         "epoch",  # finetune>0, else=0
         "fewshot-k",  # fewshot>=0, else=None
