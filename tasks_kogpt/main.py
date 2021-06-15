@@ -38,7 +38,7 @@ def get_tasks_args(parser):
         "--epochs",
         type=int,
         default=None,
-        help="Number of finetunning epochs. Zero results in " "evaluation only.",
+        help="Number of finetuning epochs. Zero results in evaluation only.",
     )
     group.add_argument(
         "--pretrained-checkpoint",
@@ -49,13 +49,13 @@ def get_tasks_args(parser):
     group.add_argument(
         "--keep-last",
         action="store_true",
-        help="Keep the last batch (maybe incomplete) in" "the data loader",
+        help="Keep the last batch (maybe incomplete) in the data loader",
     )
     group.add_argument(
         "--train-data",
         nargs="+",
         default=None,
-        help="Whitespace separated paths or corpora names " "for training.",
+        help="Whitespace separated paths or corpora names for training.",
     )
     group.add_argument(
         "--valid-data", nargs="*", default=None, help="path(s) to the validation data."
@@ -109,8 +109,7 @@ def get_tasks_args(parser):
         type=str,
         default="string",
         choices=["regex", "string"],
-        help="Answer matching '\
-                        'logic type",
+        help="Answer matching logic type",
     )
     group.add_argument(
         "--faiss-topk-retrievals",

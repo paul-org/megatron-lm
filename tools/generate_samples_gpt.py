@@ -67,7 +67,7 @@ def add_text_generate_args(parser):
     group.add_argument("--sample-output-file", type=str, default=None,
                        help='Output file got from --sample-input-file')
     group.add_argument("--fewshot-k", type=int,
-                       help='Numer of k samples for fewshot generation. '
+                       help='Number of k samples for fewshot generation. '
                        '-1 means traditional evaluation w/o in context learning.')
     group.add_argument("--num-samples", type=int, default=0,
                        help='Number of samples to generate unconditionally, '
