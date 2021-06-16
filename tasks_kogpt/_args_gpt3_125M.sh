@@ -30,8 +30,8 @@ MODEL_ARGS="--seed 1234 \
     --fp16"
 
 LEARNING_RATE_ARGS="--lr 5.0e-6 \
-    --lr-decay-style linear \
-    --lr-warmup-fraction 0.065 \
+    --lr-decay-style cosine \
+    --lr-warmup-fraction 0.0013 \
     --weight-decay 1.0e-1"
 
 REGULARIZATION_ARGS="--clip-grad 1.0 \

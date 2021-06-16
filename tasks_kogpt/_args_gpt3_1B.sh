@@ -29,15 +29,16 @@ MODEL_ARGS="--seed 1234 \
     --checkpoint-activations \
     --fp16"
 
-LEARNING_RATE_ARGS="--lr 5.0e-6 \
-    --lr-decay-style linear \
-    --lr-warmup-fraction 0.065 \
+LEARNING_RATE_ARGS="--lr 1.2e-4 \
+    --min-lr 1.0e-5 \
+    --lr-decay-style cosine \
+    --lr-warmup-fraction 0.0013 \
     --weight-decay 1.0e-1"
 
 REGULARIZATION_ARGS="--clip-grad 1.0 \
     --hidden-dropout 0.1 \
     --attention-dropout 0.1"
 
-LOGGING_ARGS="--log-interval 100 \
+LOGGING_ARGS="--log-interval 10 \
     --eval-interval 1000 \
     --eval-iters 1000"
