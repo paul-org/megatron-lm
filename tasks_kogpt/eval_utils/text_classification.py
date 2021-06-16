@@ -301,7 +301,7 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
                 beta=1.0,
                 zero_division=0,
             )
-            if args.valid_metric_file and is_last_rank():
+            if args.valid_metric_file:
                 metric_file = MetricFile(args.valid_metric_file)
                 dataset = args.valid_dataset if args.task == "ppl" else args.task
                 row = OrderedDict(

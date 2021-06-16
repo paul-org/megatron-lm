@@ -307,7 +307,7 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
         if is_last_rank():
             pearson_corr_avg = float(pearson_corr_sum) * 100.0 / float(total_count)
             spearman_corr_avg = float(spearman_corr_sum) * 100.0 / float(total_count)
-            if args.valid_metric_file and is_last_rank():
+            if args.valid_metric_file:
                 metric_file = MetricFile(args.valid_metric_file)
                 dataset = args.valid_dataset if args.task == "ppl" else args.task
                 row = OrderedDict(
