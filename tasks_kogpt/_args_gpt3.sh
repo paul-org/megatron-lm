@@ -1,23 +1,7 @@
 MODEL_SIZE=$1
 TASK=$2
 
-TASK_LIST=""
-for f in tasks_kogpt/*/
-do
-    IFS="/";set -- ${f%.*}; TASK_LIST="$TASK_LIST $2"
-done
-TASK_LIST=`echo $TASK_LIST | sed "s/__pycache__//"`
-TASK_LIST=`echo $TASK_LIST | sed "s/eval_utils//"`
-TASK_LIST=`echo $TASK_LIST | sed "s/ppl//"`
-TASK_LIST=`echo $TASK_LIST | sed "s/result//"`
-TASK_LIST=`echo $TASK_LIST | sed "s/scripts//"`
-TASK_LIST=`echo $TASK_LIST | sed "s/scripts_sample//"`
-TASK_LIST=`echo $TASK_LIST | sed "s/scripts_slurm//"`
-TASK_LIST=`echo $TASK_LIST | sed "s/scripts_slurm_all//"`
-TASK_LIST=`echo $TASK_LIST | sed "s/utils//"`
-TASK_LIST=`echo $TASK_LIST | sed "s/dacon_sum//"` # not implemented
-TASK_LIST=`echo $TASK_LIST | sed "s/sk_marketing_mms//"` # not implemented
-TASK_LIST=`echo $TASK_LIST| xargs`
+TASK_LIST="cola kobest_boolq kobest_nsmc kornli korsts nsmc paws qpairs"
 
 MODEL_SIZE_LIST=""
 for f in tasks_kogpt/_args_gpt3_*
