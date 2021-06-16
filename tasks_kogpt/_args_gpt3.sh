@@ -2,15 +2,9 @@ MODEL_SIZE=$1
 TASK=$2
 TASK_LIST="cola kobest_boolq kobest_nsmc kornli korsts nsmc paws qpairs"
 
-if [ "125M" == "$MODEL_SIZE" ]
+if [ -f tasks_kogpt/_args_gpt3_${MODEL_SIZE}.sh ]
 then
-    source tasks_kogpt/_args_gpt3_125M.sh
-elif [ "1B" == "$MODEL_SIZE" ]
-then
-    source tasks_kogpt/_args_gpt3_1B.sh
-elif [ "8B" == "$MODEL_SIZE" ]
-then
-    source tasks_kogpt/_args_gpt3_8B.sh
+    source tasks_kogpt/_args_gpt3_${MODEL_SIZE}.sh
 else
     echo "[Usage]"
     echo "$0 <model> <task>"
