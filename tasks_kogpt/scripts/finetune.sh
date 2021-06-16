@@ -17,12 +17,11 @@ then
     for TASK in $TASK_LIST
     do
         echo
-        echo "MODEL_SIZE: $MODEL_SIZE, TASK: $TASK"
-        TRAIN_DATA="$PWD/../subtask-dataset/$TASK/sample/train.jsonl"
-        VALID_DATA="$PWD/../subtask-dataset/$TASK/sample/test.jsonl"
-        VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/$TASK/sample/finetune.e$EPOCHS.predict.jsonl"
-        CHECKPOINT_PATH="$PWD/checkpoints/sample/$TASK"
-        MICRO_BATCH_SIZE="4"
+        echo "MODEL_SIZE: $MODEL_SIZE, TASK: $TASK, EPOCHS: $EPOCHS"
+        TRAIN_DATA="$PWD/../subtask-dataset/$TASK/train.jsonl"
+        VALID_DATA="$PWD/../subtask-dataset/$TASK/test.jsonl"
+        VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/$TASK/finetune.e$EPOCHS.predict.jsonl"
+        CHECKPOINT_PATH="$PWD/checkpoints/$TASK"
         python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks_kogpt/main.py \
             --task $TASK \
             --finetune \
@@ -38,12 +37,11 @@ then
     done
 else
     echo
-    echo "MODEL_SIZE: $MODEL_SIZE, TASK: $TASK"
-    TRAIN_DATA="$PWD/../subtask-dataset/$TASK/sample/train.jsonl"
-    VALID_DATA="$PWD/../subtask-dataset/$TASK/sample/test.jsonl"
-    VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/$TASK/sample/finetune.e$EPOCHS.predict.jsonl"
-    CHECKPOINT_PATH="$PWD/checkpoints/sample/$TASK"
-    MICRO_BATCH_SIZE="4"
+    echo "MODEL_SIZE: $MODEL_SIZE, TASK: $TASK, EPOCHS: $EPOCHS"
+    TRAIN_DATA="$PWD/../subtask-dataset/$TASK/train.jsonl"
+    VALID_DATA="$PWD/../subtask-dataset/$TASK/test.jsonl"
+    VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/$TASK/finetune.e$EPOCHS.predict.jsonl"
+    CHECKPOINT_PATH="$PWD/checkpoints/$TASK"
     python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks_kogpt/main.py \
             --task $TASK \
             --finetune \
