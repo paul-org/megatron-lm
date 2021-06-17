@@ -169,7 +169,7 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
 
         loss_dict = {}
         # Add output predictions.
-        if output_predictions and args.valid_predict_file:
+        if output_predictions:
             loss_dict["softmaxes"] = (  # [bs, class_num]
                 torch.nn.Softmax(dim=-1)(logits.float()).data.cpu().numpy().tolist()
             )
@@ -215,16 +215,14 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
         # For all the batches in the dataset.
         total = 0
         correct = 0
-        # This option is only possible when data parallel size is 1.
-        assert (
-            mpu.get_data_parallel_world_size() == 1
-            and args.valid_predict_file is not None
-        )
-        ids = []
-        labels = []
-        softmaxes = []
-        predicts = []
-        texts = []
+
+        if output_predictions:
+            # This option is only possible when data parallel size is 1.
+            ids = []
+            labels = []
+            softmaxes = []
+            predicts = []
+            texts = []
 
         for batch in tqdm(dataloader, desc=f"{args.task} finetuning e{args.epochs}"):
             # For evaluation only mode we use drop_last = False to get all the

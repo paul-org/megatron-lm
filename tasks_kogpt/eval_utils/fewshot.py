@@ -221,7 +221,7 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
 
         loss_dict = {}
         # Add output predictions.
-        if output_predictions and args.valid_predict_file:
+        if output_predictions:
             loss_dict["losses"] = loss_wo_pad.cpu().numpy().tolist()  # [bs]
             loss_dict["context_labels"] = (
                 batch["context_label"].numpy().tolist()
@@ -291,16 +291,14 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
         # For all the batches in the dataset.
         total = 0
         correct = 0
-        # This option is only possible when data parallel size is 1.
-        assert (
-            mpu.get_data_parallel_world_size() == 1
-            and args.valid_predict_file is not None
-        )
-        ids = []
-        labels = []
-        losses = []
-        context_labels = []
-        texts = []
+
+        if output_predictions:
+            # This option is only possible when data parallel size is 1.
+            ids = []
+            labels = []
+            losses = []
+            context_labels = []
+            texts = []
 
         for batch in tqdm(dataloader, desc=f"{args.task} fewshot k{args.fewshot_k}"):
             # For evaluation only mode we use drop_last = False to get all the
@@ -380,7 +378,7 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
                 beta=1.0,
                 zero_division=0,
             )
-            if args.valid_metric_file and is_last_rank():
+            if args.valid_metric_file:
                 metric_file = MetricFile(args.valid_metric_file)
                 dataset = args.valid_dataset if args.task == "ppl" else args.task
                 row = OrderedDict(

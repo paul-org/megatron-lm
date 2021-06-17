@@ -298,12 +298,9 @@ def _train(
         if args.save and (not args.save_last_epoch_only or epoch + 1 == args.epochs):
             save_checkpoint(iteration, model, optimizer, lr_scheduler)
         # Callback at the end of each epoch.
-        output_predictions = (
-            mpu.get_data_parallel_world_size() == 1
-            and args.valid_predict_file is not None
-        )
+        assert mpu.get_data_parallel_world_size() == 1, "'output_predictions' is only possible when data parallel size is 1."
         if end_of_epoch_callback is not None:
-            end_of_epoch_callback(model, epoch, output_predictions=output_predictions)
+            end_of_epoch_callback(model, epoch, output_predictions=True)
 
 
 def finetune(
@@ -389,11 +386,6 @@ def finetune(
     else:
         if end_of_epoch_callback is not None:
             print_rank_0("evaluation only mode, setting epoch to -1")
-            output_predictions = (
-                mpu.get_data_parallel_world_size() == 1
-                and args.valid_predict_file is not None
-            )
-            end_of_epoch_callback(
-                model, epoch=-1, output_predictions=output_predictions
-            )
+            assert mpu.get_data_parallel_world_size() == 1, "'output_predictions' is only possible when data parallel size is 1."
+            end_of_epoch_callback(model, epoch=-1, output_predictions=True)
     print_rank_0("done :-)")
