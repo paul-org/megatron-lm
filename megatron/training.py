@@ -764,12 +764,11 @@ def evaluate_and_print_results_for_ppl(prefix, forward_step_func,
     if not data_iterator_list:
         data_iterator_list = [(i.split('/')[-1], None) for i in args.ppl_data_path]
 
+    # Save consumed valid samples. This will be restored after ppl evaluation
+    original_consumed_valid_samples = args.consumed_valid_samples
+
     for ppl_ds_name, data_iterator in data_iterator_list:
         total_loss_dict = evaluate(forward_step_func, data_iterator, model, verbose)
-        #restore consumed valid samples by excuting evaluate function above.
-        args.consumed_valid_samples -= mpu.get_data_parallel_world_size() \
-                                           * args.micro_batch_size \
-                                           * get_num_microbatches()
         string = ' {} : validation loss at {} | '.format(ppl_ds_name, prefix)
         for key in total_loss_dict:
             string += '{} value: {:.6E} | '.format(key, total_loss_dict[key].item())
@@ -787,6 +786,9 @@ def evaluate_and_print_results_for_ppl(prefix, forward_step_func,
                                   args.consumed_train_samples)
         log.append(string)
         length = max(length, len(string))
+
+    # Restore consumed valid samples
+    args.consumed_valid_samples = original_consumed_valid_samples
 
     print_rank_last('-' * (length + 1))
     print_rank_last('[PPL Dataset Evaluation]'+'\n')
