@@ -24,7 +24,7 @@ from megatron import get_tokenizer
 from megatron import mpu
 from megatron.data.gpt_dataset import build_ppl_datasets
 from megatron.data.gpt_dataset import build_train_valid_test_datasets
-from megatron.model import GPTModel
+from megatron.model import GPTModel, ModelType
 from megatron.training import pretrain
 from megatron.utils import get_ltor_masks_and_position_ids
 from megatron.utils import average_losses_across_data_parallel_group
@@ -139,5 +139,6 @@ def ppl_datasets_provider(num_samples):
 
 if __name__ == "__main__":
 
-    pretrain(train_valid_test_datasets_provider, model_provider, forward_step, ppl_datasets_provider,
-             args_defaults={'tokenizer_type': 'KoGPTTokenizer'})
+    pretrain(train_valid_test_datasets_provider, model_provider,
+             ModelType.encoder_or_decoder,
+             forward_step, ppl_datasets_provider, args_defaults={'tokenizer_type': 'KoGPTTokenizer'})
