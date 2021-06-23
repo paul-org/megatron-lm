@@ -3,8 +3,8 @@
 #SBATCH --nodes=1
 #SBATCH --gpus-per-node=8
 #SBATCH --ntasks-per-node=8
-#SBATCH --output=logs/%j.%x.info.log
-#SBATCH --error=logs/%j.%x.error.log
+#SBATCH --output=tasks_kogpt/logs/%j.%x.info.log
+#SBATCH --error=tasks_kogpt/logs/%j.%x.error.log
 
 export MASTER_ADDR=`hostname -i | cut -d' ' -f1`
 export MASTER_PORT=`comm -23 <(seq 49152 65535 | sort) <(ss -Htan | awk '{print $4}' | cut -d':' -f2 | sort -u) | shuf | head -n 1`
@@ -25,7 +25,7 @@ then
     exit $exit_code
 fi
 
-LOG_PATH=$PWD/logs
+LOG_PATH=$PWD/tasks_kogpt/logs
 ENROOT_IMAGE_PATH=$PWD/enroot_image
 
 MICRO_BATCH_SIZE="120"
@@ -53,6 +53,6 @@ echo "$run_cmd"
 srun -l \
      --container-image="$ENROOT_IMAGE_PATH/megatron+21.05-py3.sqsh" \
      --container-mounts="/t2slurm:/t2slurm" \
-     --output=$LOG_PATH/%j.%x.log \
+     --output=$LOG_PATH/%j.$MODEL_SIZE.$TASK.fewshot.k$FEWSHOT_K.log \
      sh -c "$run_cmd"
 set +x
