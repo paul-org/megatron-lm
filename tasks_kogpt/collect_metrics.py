@@ -80,12 +80,14 @@ if __name__ == "__main__":
             sub_df = sub_df.drop("task_type", axis=1)
 
             model2metrics = group_by_model(sub_df)
-            model2metrics.to_csv(
-                out_filepath,
-                sep="\t",
-                float_format="%.2f",
-                index=False,
-                na_rep="",
-            )
-            print(out_filepath)
-            print(model2metrics)
+            if len(model2metrics) > 0:
+                model2metrics.to_csv(
+                    out_filepath,
+                    sep="\t",
+                    float_format="%.2f",
+                    index=False,
+                    na_rep="",
+                )
+                print()
+                print(out_filepath)
+                print(model2metrics)
