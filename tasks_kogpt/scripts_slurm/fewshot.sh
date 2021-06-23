@@ -1,0 +1,39 @@
+#!/bin/bash
+MODEL_SIZE=$1
+TASK=$2
+PWD=`pwd`
+
+source "$PWD/tasks_kogpt/_args_gpt3.sh"
+exit_code=$?
+if [ $exit_code -ne 0 ]
+then
+    exit $exit_code
+fi
+
+function fewshot_k_list () {
+    _TASK=$1
+    FEWSHOT_K_LIST=""
+    for f in ../subtask-dataset/$_TASK/test.k*.jsonl
+    do
+        IFS="/.";set -- ${f%.*}; FEWSHOT_K_LIST="$FEWSHOT_K_LIST `echo $7 | sed -e "s/k//g"`";IFS=" "
+    done
+    FEWSHOT_K_LIST=$(echo $FEWSHOT_K_LIST| xargs)
+}
+
+if [ "$TASK" == "" ]
+then
+    for TASK in $TASK_LIST
+    do
+        fewshot_k_list $TASK
+        for FEWSHOT_K in $FEWSHOT_K_LIST
+        do
+            sbatch $PWD/tasks_kogpt/scripts_slurm/_fewshot.gpus$GPUS_PER_NODE.sh $MODEL_SIZE $TASK $FEWSHOT_K
+        done
+    done
+else
+    fewshot_k_list $TASK
+    for FEWSHOT_K in $FEWSHOT_K_LIST
+    do
+        sbatch $PWD/tasks_kogpt/scripts_slurm/_fewshot.gpus$GPUS_PER_NODE.sh $MODEL_SIZE $TASK $FEWSHOT_K
+    done
+fi

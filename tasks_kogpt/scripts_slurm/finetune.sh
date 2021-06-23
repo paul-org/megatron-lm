@@ -1,0 +1,22 @@
+#!/bin/bash
+MODEL_SIZE=$1
+TASK=$2
+EPOCHS="10"
+PWD=`pwd`
+
+source "$PWD/tasks_kogpt/_args_gpt3.sh"
+exit_code=$?
+if [ $exit_code -ne 0 ]
+then
+    exit $exit_code
+fi
+
+if [ "$TASK" == "" ]
+then
+    for TASK in $TASK_LIST
+    do
+        sbatch $PWD/tasks_kogpt/scripts_slurm/_finetune.gpus$GPUS_PER_NODE.sh $MODEL_SIZE $TASK $EPOCHS
+    done
+else
+    sbatch $PWD/tasks_kogpt/scripts_slurm/_finetune.gpus$GPUS_PER_NODE.sh $MODEL_SIZE $TASK $EPOCHS
+fi
