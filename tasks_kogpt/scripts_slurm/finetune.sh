@@ -1,35 +1,31 @@
 #!/bin/bash
 MODEL_SIZE=$1
 TASK=$2
-JOB_GROUP=$3  # if $JOB_GROUP is empty, set to current date
+JOB_GROUP=$3 # if $JOB_GROUP is empty, set to current date
 EPOCHS="10"
-PWD=`pwd`
+PWD=$(pwd)
 
 source "$PWD/tasks_kogpt/_args_gpt3.sh"
 exit_code=$?
-if [ $exit_code -ne 0 ]
-then
+if [ $exit_code -ne 0 ]; then
     exit $exit_code
 fi
 
-if [ "$JOB_GROUP" == "" ]
-then
-    JOB_GROUP=`date +"%Y-%m-%d"`
+if [ "$JOB_GROUP" == "" ]; then
+    JOB_GROUP=$(date +"%Y-%m-%d")
 fi
 
-if [ "$TASK" == "" ]
-then
+if [ "$TASK" == "" ]; then
     while true; do
         read -p "Do you want to run all tasks? (y/n) " yn
         case $yn in
-            [Yy]* ) break;;
-            [Nn]* ) exit;;
-            * ) echo "Please answer yes or no.";;
+        [Yy]*) break ;;
+        [Nn]*) exit ;;
+        *) echo "Please answer yes or no." ;;
         esac
     done
 
-    for TASK in $TASK_LIST
-    do
+    for TASK in $TASK_LIST; do
         sbatch $PWD/tasks_kogpt/scripts_slurm/_finetune.gpus$GPUS_PER_NODE.sh $MODEL_SIZE $TASK $EPOCHS $JOB_GROUP
     done
 else

@@ -1,24 +1,24 @@
 PREFIX="/home/ubuntu/Megatron-LM/dataset/0.1.6/BIN"
-CORPUS=( "ai_hub_en_ko_parallel" \
-        "brunch" \
-        "daum_100" \
-        "everyone_corpus_newspaper" \
-        "everyone_corpus_spoken" \
-        "everyone_corpus_web" \
-        "everyone_corpus_written" \
-        "ko_poem" \
-        "ko_wiki" \
-        "kpfnews" \
-        "marketing_mms" \
-        "money_today" \
-        "namu_wiki"  \
-        "naver_100_v2"  \
-        "naver_blog"  \
-        "naver_news"  \
-        "nugu_emotional_chitchatdb"  \
-        "nugu_encyclopedia" )
+CORPUS=("ai_hub_en_ko_parallel"
+    "brunch"
+    "daum_100"
+    "everyone_corpus_newspaper"
+    "everyone_corpus_spoken"
+    "everyone_corpus_web"
+    "everyone_corpus_written"
+    "ko_poem"
+    "ko_wiki"
+    "kpfnews"
+    "marketing_mms"
+    "money_today"
+    "namu_wiki"
+    "naver_100_v2"
+    "naver_blog"
+    "naver_news"
+    "nugu_emotional_chitchatdb"
+    "nugu_encyclopedia")
 
-for ((idx=0; idx<${#CORPUS[@]}; ++idx)); do
+for ((idx = 0; idx < ${#CORPUS[@]}; ++idx)); do
     declare TRAIN_DATASET_$idx="$PREFIX/train/${CORPUS[idx]}_text_document"
     declare TEST_DATASET_$idx="$PREFIX/test/${CORPUS[idx]}_text_document"
 done

@@ -1,54 +1,50 @@
 #!/bin/bash
 MODEL_SIZE=$1
 TASK=$2
-JOB_GROUP=$3  # if $JOB_GROUP is empty, set to current date
-PWD=`pwd`
+JOB_GROUP=$3 # if $JOB_GROUP is empty, set to current date
+PWD=$(pwd)
 
 source "$PWD/tasks_kogpt/_args_gpt3.sh"
 exit_code=$?
-if [ $exit_code -ne 0 ]
-then
+if [ $exit_code -ne 0 ]; then
     exit $exit_code
 fi
 
-if [ "$JOB_GROUP" == "" ]
-then
-    JOB_GROUP=`date +"%Y-%m-%d"`
+if [ "$JOB_GROUP" == "" ]; then
+    JOB_GROUP=$(date +"%Y-%m-%d")
 fi
 
-function fewshot_k_list () {
+function fewshot_k_list() {
     _TASK=$1
     FEWSHOT_K_LIST=""
-    for f in ../subtask-dataset/$_TASK/test.k*.jsonl
-    do
-        IFS="/.";set -- ${f%.*}; FEWSHOT_K_LIST="$FEWSHOT_K_LIST `echo $7 | sed -e "s/k//g"`";IFS=" "
+    for f in ../subtask-dataset/$_TASK/test.k*.jsonl; do
+        IFS="/."
+        set -- ${f%.*}
+        FEWSHOT_K_LIST="$FEWSHOT_K_LIST $(echo $7 | sed -e "s/k//g")"
+        IFS=" "
     done
-    FEWSHOT_K_LIST=$(echo $FEWSHOT_K_LIST| xargs)
+    FEWSHOT_K_LIST=$(echo $FEWSHOT_K_LIST | xargs)
 }
 
-if [ "$TASK" == "" ]
-then
+if [ "$TASK" == "" ]; then
     while true; do
         read -p "Do you want to run all tasks? (y/n) " yn
         case $yn in
-            [Yy]* ) break;;
-            [Nn]* ) exit;;
-            * ) echo "Please answer yes or no.";;
+        [Yy]*) break ;;
+        [Nn]*) exit ;;
+        *) echo "Please answer yes or no." ;;
         esac
     done
 
-    for TASK in $TASK_LIST
-    do
+    for TASK in $TASK_LIST; do
         fewshot_k_list $TASK
-        for FEWSHOT_K in $FEWSHOT_K_LIST
-        do
+        for FEWSHOT_K in $FEWSHOT_K_LIST; do
             sbatch $PWD/tasks_kogpt/scripts_slurm/_fewshot.gpus$GPUS_PER_NODE.sh $MODEL_SIZE $TASK $FEWSHOT_K $JOB_GROUP
         done
     done
 else
     fewshot_k_list $TASK
-    for FEWSHOT_K in $FEWSHOT_K_LIST
-    do
+    for FEWSHOT_K in $FEWSHOT_K_LIST; do
         sbatch $PWD/tasks_kogpt/scripts_slurm/_fewshot.gpus$GPUS_PER_NODE.sh $MODEL_SIZE $TASK $FEWSHOT_K $JOB_GROUP
     done
 fi

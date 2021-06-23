@@ -1,32 +1,30 @@
 #!/bin/bash
 MODEL_SIZE=$1
 TASK=$2
-PWD=`pwd`
+PWD=$(pwd)
 
 source "$PWD/tasks_kogpt/_args_gpt3.sh"
 exit_code=$?
-if [ $exit_code -ne 0 ]
-then
+if [ $exit_code -ne 0 ]; then
     exit $exit_code
 fi
 
-function fewshot_k_list () {
+function fewshot_k_list() {
     _TASK=$1
     FEWSHOT_K_LIST=""
-    for f in ../subtask-dataset/$_TASK/test.k*.jsonl
-    do
-        IFS="/.";set -- ${f%.*}; FEWSHOT_K_LIST="$FEWSHOT_K_LIST `echo $7 | sed -e "s/k//g"`";IFS=" "
+    for f in ../subtask-dataset/$_TASK/test.k*.jsonl; do
+        IFS="/."
+        set -- ${f%.*}
+        FEWSHOT_K_LIST="$FEWSHOT_K_LIST $(echo $7 | sed -e "s/k//g")"
+        IFS=" "
     done
-    FEWSHOT_K_LIST=$(echo $FEWSHOT_K_LIST| xargs)
+    FEWSHOT_K_LIST=$(echo $FEWSHOT_K_LIST | xargs)
 }
 
-if [ "$TASK" == "" ]
-then
-    for TASK in $TASK_LIST
-    do
+if [ "$TASK" == "" ]; then
+    for TASK in $TASK_LIST; do
         fewshot_k_list $TASK
-        for FEWSHOT_K in $FEWSHOT_K_LIST
-        do
+        for FEWSHOT_K in $FEWSHOT_K_LIST; do
             echo
             echo "MODEL_SIZE: $MODEL_SIZE, TASK: $TASK, FEWSHOT_K: $FEWSHOT_K"
             VALID_DATA="$PWD/../subtask-dataset/$TASK/test.k$FEWSHOT_K.jsonl"
@@ -45,21 +43,20 @@ then
     done
 else
     fewshot_k_list $TASK
-    for FEWSHOT_K in $FEWSHOT_K_LIST
-    do
+    for FEWSHOT_K in $FEWSHOT_K_LIST; do
         echo
         echo "MODEL_SIZE: $MODEL_SIZE, TASK: $TASK, FEWSHOT_K: $FEWSHOT_K"
         VALID_DATA="$PWD/../subtask-dataset/$TASK/test.k$FEWSHOT_K.jsonl"
         VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/full/$TASK/$MODEL_SIZE.$DATA_VERSION.fewshot.k$FEWSHOT_K.predict.jsonl"
         VALID_METRIC_FILE="$PWD/tasks_kogpt/result/full/$TASK/$MODEL_SIZE.$DATA_VERSION.tsv"
         python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks_kogpt/main.py \
-                --task $TASK \
-                --fewshot \
-                --fewshot-k $FEWSHOT_K \
-                --valid-data $VALID_DATA \
-                --valid-predict-file $VALID_PREDICT_FILE \
-                --valid-metric-file $VALID_METRIC_FILE \
-                --micro-batch-size $MICRO_BATCH_SIZE \
-                $MODEL_ARGS $FINETUNE_LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
+            --task $TASK \
+            --fewshot \
+            --fewshot-k $FEWSHOT_K \
+            --valid-data $VALID_DATA \
+            --valid-predict-file $VALID_PREDICT_FILE \
+            --valid-metric-file $VALID_METRIC_FILE \
+            --micro-batch-size $MICRO_BATCH_SIZE \
+            $MODEL_ARGS $FINETUNE_LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
     done
 fi

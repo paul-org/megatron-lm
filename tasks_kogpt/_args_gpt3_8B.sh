@@ -1,8 +1,8 @@
-PWD=`pwd`
+PWD=$(pwd)
 
 GPUS_PER_NODE=8
 NNODES=1
-WORLD_SIZE=$(($GPUS_PER_NODE*$NNODES))
+WORLD_SIZE=$(($GPUS_PER_NODE * $NNODES))
 
 DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
                   --nnodes $NNODES \
