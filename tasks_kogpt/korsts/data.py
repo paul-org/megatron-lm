@@ -1,3 +1,4 @@
+from typing import List
 from tasks_kogpt.eval_utils.text_similarity import TextSimilarityDataset
 
 
@@ -19,10 +20,14 @@ class KorSTSDataset(TextSimilarityDataset):
             num_classes=KorSTSDataset.num_classes,
         )
 
-    def template_func(self, row: dict):
-        return (
+    def template_func(self, row: dict) -> List[str]:
+        return [
             self.tokenizer.tokenize(row["text1"])
             + self.tokenizer.tokenize("<unused0>")
             + self.tokenizer.tokenize(row["text2"])
-            + self.tokenizer.tokenize("<unused1>")
-        )
+            + self.tokenizer.tokenize("<unused1>"),
+            self.tokenizer.tokenize(row["text2"])
+            + self.tokenizer.tokenize("<unused0>")
+            + self.tokenizer.tokenize(row["text1"])
+            + self.tokenizer.tokenize("<unused1>"),
+        ]

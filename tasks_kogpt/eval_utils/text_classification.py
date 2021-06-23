@@ -72,18 +72,18 @@ class TextClassificationDataset(Dataset):
 
         samples = []
         for _, row in df.iterrows():
-            text_ids = self.template_func(row)
-            end_of_token_index = min(len(text_ids), max_seq_length) - 1
-            assert end_of_token_index > 0
+            for text_ids in self.template_func(row):
+                end_of_token_index = min(len(text_ids), max_seq_length) - 1
+                assert end_of_token_index > 0
 
-            text_ids = _pad_or_cut(text_ids)
-            sample = {
-                "id": int(row["id"]),
-                "label": int(row["label"]),
-                "text": np.array(text_ids, dtype=np.int64),
-                "end_of_token_index": int(end_of_token_index),
-            }
-            samples.append(sample)
+                text_ids = _pad_or_cut(text_ids)
+                sample = {
+                    "id": int(row["id"]),
+                    "label": int(row["label"]),
+                    "text": np.array(text_ids, dtype=np.int64),
+                    "end_of_token_index": int(end_of_token_index),
+                }
+                samples.append(sample)
 
         return samples
 

@@ -1,3 +1,4 @@
+from typing import List
 from tasks_kogpt.eval_utils.text_classification import TextClassificationDataset
 
 
@@ -19,10 +20,10 @@ class QPairsDataset(TextClassificationDataset):
             num_classes=QPairsDataset.num_classes,
         )
 
-    def template_func(self, row: dict):
-        return (
+    def template_func(self, row: dict) -> List[str]:
+        return [
             self.tokenizer.tokenize(row["text1"])
             + self.tokenizer.tokenize("<unused0>")
             + self.tokenizer.tokenize(row["text2"])
             + self.tokenizer.tokenize("<unused1>")
-        )
+        ]

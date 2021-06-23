@@ -1,3 +1,4 @@
+from typing import List
 from tasks_kogpt.eval_utils.text_classification import TextClassificationDataset
 
 
@@ -19,7 +20,7 @@ class NsmcDataset(TextClassificationDataset):
             num_classes=NsmcDataset.num_classes,
         )
 
-    def template_func(self, row: dict):
-        return self.tokenizer.tokenize(row["text"]) + self.tokenizer.tokenize(
-            "<unused0>"
-        )
+    def template_func(self, row: dict) -> List[str]:
+        return [
+            self.tokenizer.tokenize(row["text"]) + self.tokenizer.tokenize("<unused0>")
+        ]
