@@ -22,6 +22,15 @@ function fewshot_k_list () {
 
 if [ "$TASK" == "" ]
 then
+    while true; do
+        read -p "Do you want to run all tasks? (y/n) " yn
+        case $yn in
+            [Yy]* ) break;;
+            [Nn]* ) exit;;
+            * ) echo "Please answer yes or no.";;
+        esac
+    done
+
     for TASK in $TASK_LIST
     do
         fewshot_k_list $TASK

@@ -13,6 +13,15 @@ fi
 
 if [ "$TASK" == "" ]
 then
+    while true; do
+        read -p "Do you want to run all tasks? (y/n) " yn
+        case $yn in
+            [Yy]* ) break;;
+            [Nn]* ) exit;;
+            * ) echo "Please answer yes or no.";;
+        esac
+    done
+
     for TASK in $TASK_LIST
     do
         sbatch $PWD/tasks_kogpt/scripts_slurm/_finetune.gpus$GPUS_PER_NODE.sh $MODEL_SIZE $TASK $EPOCHS
