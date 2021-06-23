@@ -41,7 +41,7 @@ then
                 --valid-predict-file $VALID_PREDICT_FILE \
                 --valid-metric-file $VALID_METRIC_FILE \
                 --micro-batch-size $MICRO_BATCH_SIZE \
-                $MODEL_ARGS $LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
+                $MODEL_ARGS $FINETUNE_LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
         done
     done
 else
@@ -61,6 +61,6 @@ else
                 --valid-predict-file $VALID_PREDICT_FILE \
                 --valid-metric-file $VALID_METRIC_FILE \
                 --micro-batch-size $MICRO_BATCH_SIZE \
-                $MODEL_ARGS $LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
+                $MODEL_ARGS $FINETUNE_LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
     done
 fi

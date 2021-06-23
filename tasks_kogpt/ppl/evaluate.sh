@@ -12,5 +12,5 @@ do
         --valid-data $VALID_DATA \
         --data-impl mmap \
         --micro-batch-size 64 \
-        $MODEL_ARGS $LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
+        $MODEL_ARGS $FINETUNE_LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
 done
