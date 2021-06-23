@@ -54,16 +54,26 @@ def group_by_model(df: pd.DataFrame, score_col="score") -> pd.DataFrame:
 
 
 if __name__ == "__main__":
+    dir = os.path.dirname(__file__)
+
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--job_group",
-        required=True,
         help="a sub-directory name in 'result/' directory. default is the date of submitting jobs to slurm. e.g '2021-06-18' ",
     )
     args = parser.parse_args()
-    assert len(args.job_group) > 0, "'job_group' mube not be empty."
+    if not args.job_group:
+        parser.print_help()
+        job_groups = [
+            job_group
+            for job_group in os.listdir(f"{dir}/result/")
+            if os.path.isdir(os.path.join(f"{dir}/result/", job_group))
+        ]
+        print("[Examples]")
+        for job_group in job_groups:
+            print(f"python ./tasks_kogpt/collect_metrics.py --job_group {job_group}")
+        exit()
 
-    dir = os.path.dirname(__file__)
     in_filepaths = glob.glob(f"{dir}/result/{args.job_group}/*/*.tsv")
     print("in_filepaths:", [os.path.basename(path) for path in in_filepaths])
     assert len(in_filepaths) > 0, "result tsv files doen't exist."
