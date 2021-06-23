@@ -59,56 +59,61 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--job_group",
-        help="a sub-directory name in 'result/' directory. default is the date of submitting jobs to slurm. e.g '2021-06-18' ",
+        help="A sub-directory name in 'result/' directory. "
+        "Default is the date of submitting jobs to slurm. e.g. '2021-06-18'",
     )
     args = parser.parse_args()
     if not args.job_group:
-        parser.print_help()
-        job_groups = [
-            job_group
+        parent_dirs = [
+            os.path.join(f"{dir}/result/", job_group)
             for job_group in os.listdir(f"{dir}/result/")
             if os.path.isdir(os.path.join(f"{dir}/result/", job_group))
         ]
-        print("[Examples]")
-        for job_group in job_groups:
-            print(f"python ./tasks_kogpt/collect_metrics.py --job_group {job_group}")
-        exit()
+    else:
+        parent_dirs = [os.path.join(f"{dir}/result/", args.job_group)]
 
-    in_filepaths = glob.glob(f"{dir}/result/{args.job_group}/*/*.tsv")
-    print("in_filepaths:", [os.path.basename(path) for path in in_filepaths])
-    assert len(in_filepaths) > 0, "result tsv files doen't exist."
+    for parent_dir in parent_dirs:
+        job_group = os.path.basename(parent_dir)
+        in_filepaths = glob.glob(f"{parent_dir}/*/*.tsv")
+        if len(in_filepaths) == 0:
+            print(f"result tsv files doen't exist in {parent_dir}")
+            continue
+        print("*" * 50)
+        print("job_group:", job_group)
+        print("*" * 50)
+        print("input files:", [os.path.basename(path) for path in in_filepaths])
 
-    df = pd.DataFrame()
-    for in_filepath in in_filepaths:
-        df = df.append(pd.read_csv(in_filepath, sep="\t"), ignore_index=True)
+        df = pd.DataFrame()
+        for in_filepath in in_filepaths:
+            df = df.append(pd.read_csv(in_filepath, sep="\t"), ignore_index=True)
 
-    df = df[
-        ["model", "task", "task_type"]
-        + ["epoch", "fewshot-k"]
-        + ["accuracy", "pearson"]
-    ]
-    df = pick_best(df)
+        df = df[
+            ["model", "task", "task_type"]
+            + ["epoch", "fewshot-k"]
+            + ["accuracy", "pearson"]
+        ]
+        df = pick_best(df)
 
-    for task_group, tasks in [
-        ("kobest", kobest_tasks),
-        ("koglue", koglue_tasks),
-    ]:
-        for task_type in ["finetune", "fewshot"]:
-            out_filepath = os.path.join(
-                dir, "result", f"{args.job_group}.{task_group}.{task_type}.tsv"
-            )
-            sub_df = df[(df.task.isin(tasks)) & (df.task_type == task_type)]
-            sub_df = sub_df.drop("task_type", axis=1)
-
-            model2metrics = group_by_model(sub_df)
-            if len(model2metrics) > 0:
-                model2metrics.to_csv(
-                    out_filepath,
-                    sep="\t",
-                    float_format="%.2f",
-                    index=False,
-                    na_rep="",
+        for task_group, tasks in [
+            ("kobest", kobest_tasks),
+            ("koglue", koglue_tasks),
+        ]:
+            for task_type in ["finetune", "fewshot"]:
+                out_filepath = os.path.join(
+                    dir, "result", f"{job_group}.{task_group}.{task_type}.tsv"
                 )
-                print()
-                print(out_filepath)
-                print(model2metrics)
+                sub_df = df[(df.task.isin(tasks)) & (df.task_type == task_type)]
+                sub_df = sub_df.drop("task_type", axis=1)
+
+                model2metrics = group_by_model(sub_df)
+                if len(model2metrics) > 0:
+                    model2metrics.to_csv(
+                        out_filepath,
+                        sep="\t",
+                        float_format="%.2f",
+                        index=False,
+                        na_rep="",
+                    )
+                    print()
+                    print(out_filepath)
+                    print(model2metrics)
