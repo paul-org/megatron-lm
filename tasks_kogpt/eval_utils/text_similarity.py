@@ -184,6 +184,7 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
         loss_dict["total"] = labels.size(0)
         loss_dict["correct"] = corrects.sum().item()
 
+        loss_dict["batches"] = 1
         loss_dict["pearson"] = pearsonr(
             logits.squeeze().cpu().numpy(), labels.cpu().numpy()
         )[0]
@@ -225,6 +226,7 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
         total = 0
         correct = 0
 
+        batches = 0
         pearson_corr = 0.0
         spearman_corr = 0.0
         if output_predictions:
@@ -263,8 +265,9 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
                     texts.extend(loss_dict["texts"])
                 total += loss_dict["total"]
                 correct += loss_dict["correct"]
-                pearson_corr += loss_dict.get("pearson", 0)
-                spearman_corr += loss_dict.get("spearman", 0)
+                batches += loss_dict["batches"]
+                pearson_corr += loss_dict["pearson"]
+                spearman_corr += loss_dict["spearman"]
 
         corrects = (np.array(predicts) == np.array(labels)).astype(int).tolist()
 
@@ -296,17 +299,20 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
 
     # Reduce.
     if mpu.is_pipeline_last_stage():
-        unreduced = torch.cuda.FloatTensor([pearson_corr, spearman_corr, total])
+        unreduced = torch.cuda.FloatTensor(
+            [pearson_corr, spearman_corr, total, batches]
+        )
         torch.distributed.all_reduce(unreduced, group=mpu.get_data_parallel_group())
         # Print on screen.
         pearson_corr_sum = unreduced[0].item()
         spearman_corr_sum = unreduced[1].item()
         total_count = unreduced[2].item()
+        batches = unreduced[3].item()
         elapsed_time = time.time() - start_time
 
         if is_last_rank():
-            pearson_corr_avg = float(pearson_corr_sum) * 100.0 / float(total_count)
-            spearman_corr_avg = float(spearman_corr_sum) * 100.0 / float(total_count)
+            pearson_corr_avg = float(pearson_corr_sum) * 100.0 / float(batches)
+            spearman_corr_avg = float(spearman_corr_sum) * 100.0 / float(batches)
             if args.valid_metric_file:
                 metric_file = MetricFile(args.valid_metric_file)
                 dataset = args.valid_dataset if args.task == "ppl" else args.task
@@ -319,8 +325,8 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
                         "epoch": epoch + 1,  # finetune>0, else=0
                         "fewshot-k": args.fewshot_k,  # fewshot>=0, else=None
                         "total": total_count,
-                        "pearson": pearson_corr_avg * 100,
-                        "spearman": spearman_corr_avg * 100,
+                        "pearson": pearson_corr_avg,
+                        "spearman": spearman_corr_avg,
                     }
                 )
                 metric_file.append_to_tsv(row)
