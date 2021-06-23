@@ -29,34 +29,32 @@
 
 - Run a task
 
-```bash
-  # e.g. fewshot evaluation 'cola' task on GPT3 125M model
-  ./tasks_kogpt/scripts_full/fewshot.k0.sh 125M cola
-  ./tasks_kogpt/scripts_full/fewshot.k2.sh 125M cola
-  ./tasks_kogpt/scripts_full/fewshot.k8.sh 125M cola
-  ./tasks_kogpt/scripts_full/finetune.e10.sh 125M cola
+  ```bash
+  ./tasks_kogpt/scripts/finetune.sh 125M kobest_boolq
+  ./tasks_kogpt/scripts/fewshot.sh 125M kobest_boolq
   ```
 
-- Run all task
+- Run all tasks
 
-```bash
-  # e.g. all task on GPT3 125M model
-  ./tasks_kogpt/scripts_full/fewshot.k0.sh 125M
-  ./tasks_kogpt/scripts_full/fewshot.k2.sh 125M
-  ./tasks_kogpt/scripts_full/fewshot.k8.sh 125M
-  ./tasks_kogpt/scripts_full/finetune.e10.sh 125M
+  ```bash
+  ./tasks_kogpt/scripts/finetune.sh 125M
+  ./tasks_kogpt/scripts/fewshot.sh 125M
+  ```
+
+- Print the Usage
+
+  ```bash
+  ./tasks_kogpt/scripts/finetune.sh
+  ./tasks_kogpt/scripts/fewshot.sh
   ```
 
 ### Debug
 
 - Debug a task w/ sample data
 
-```bash
-  # e.g. 'cola' task on GPT3 125M model
-  ./tasks_kogpt/scripts_sample/fewshot.k0.sh 125M cola
-  ./tasks_kogpt/scripts_sample/fewshot.k2.sh 125M cola
-  ./tasks_kogpt/scripts_sample/fewshot.k8.sh 125M cola
-  ./tasks_kogpt/scripts_sample/finetune.e10.sh 125M cola
+  ```bash
+  ./tasks_kogpt/scripts_sample/finetune.sh 125M kobest_boolq
+  ./tasks_kogpt/scripts_sample/fewshot.sh 125M kobest_boolq
   ```
 
 ## Structure
@@ -70,14 +68,13 @@
   - `question_answering.py`: A common code of 'QA', 'NLI' tasks
   - `text_classification.py`: A common code of 'classification' tasks
   - `text_similarity.py`: A common code of 'regression' tasks
-- `scripts_full/`: Run a task w/ full dataset
-- `scripts_sample/`: Run a task w/ sample dataset to debug code
-- `scripts_slurm/`: Run a task on the `slurm` cluster
-- `scripts_slurm_all/`: Run all task on the `slurm` cluster
+- `scripts/`: Run tasks w/ full dataset
+- `scripts_sample/`: Run tasks w/ sample dataset to debug codes
+- `scripts_slurm/`: Run tasks on the `slurm` cluster
 - `utils/`
-  - `dataframe_util.py`: Read/Write `jsonl` files as a `pandas. Dataframe`
-  - `metric_file.py`: Save metric files into the `result/` directory during finetuning or evaluation
+  - `dataframe_util.py`: Read/Write `jsonl` files as a `pandas.Dataframe`
+  - `metric_file.py`: Save metric files into the `result/` directory during finetuning or zeroshot/fewshot evaluation
   - `tokenizer_util.py`: An utility class of the tokenzer
-- `collect_metrics.py`: Collect metrics from multiple metric files and save it as a 'leaderboard' format
+- `collect_metrics.py`: Collect metrics from multiple metric files and convert them to a 'leaderboard' format
 - `finetune_utils.py`: The substitute of `tasks/finetune_utils.py`
 - `main.py`: Define the `main()` function and arguments
