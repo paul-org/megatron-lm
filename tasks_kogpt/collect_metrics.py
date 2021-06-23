@@ -1,5 +1,6 @@
 import os
 import glob
+import argparse
 
 import pandas as pd
 
@@ -53,11 +54,19 @@ def group_by_model(df: pd.DataFrame, score_col="score") -> pd.DataFrame:
 
 
 if __name__ == "__main__":
-    job_group = ""
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--job_group",
+        required=True,
+        help="a sub-directory name in 'result/' directory. default is the date of submitting jobs to slurm. e.g '2021-06-18' ",
+    )
+    args = parser.parse_args()
+    assert len(args.job_group) > 0, "'job_group' mube not be empty."
+
     dir = os.path.dirname(__file__)
-    assert len(job_group) > 0, "'job_group' mube not be empty."
-    in_filepaths = glob.glob(f"{dir}/result/{job_group}/*/*.tsv")
+    in_filepaths = glob.glob(f"{dir}/result/{args.job_group}/*/*.tsv")
     print("in_filepaths:", [os.path.basename(path) for path in in_filepaths])
+    assert len(in_filepaths) > 0, "result tsv files doen't exist."
 
     df = pd.DataFrame()
     for in_filepath in in_filepaths:
@@ -76,7 +85,7 @@ if __name__ == "__main__":
     ]:
         for task_type in ["finetune", "fewshot"]:
             out_filepath = os.path.join(
-                dir, "result", f"metric.{task_group}.{task_type}.tsv"
+                dir, "result", f"{args.job_group}.{task_group}.{task_type}.tsv"
             )
             sub_df = df[(df.task.isin(tasks)) & (df.task_type == task_type)]
             sub_df = sub_df.drop("task_type", axis=1)
