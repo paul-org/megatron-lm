@@ -20,7 +20,6 @@ function fewshot_k_list () {
     FEWSHOT_K_LIST=$(echo $FEWSHOT_K_LIST| xargs)
 }
 
-MICRO_BATCH_SIZE="120"
 if [ "$TASK" == "" ]
 then
     for TASK in $TASK_LIST

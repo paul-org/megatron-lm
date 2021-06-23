@@ -20,7 +20,7 @@ function fewshot_k_list () {
     FEWSHOT_K_LIST=$(echo $FEWSHOT_K_LIST| xargs)
 }
 
-MICRO_BATCH_SIZE="120"
+MICRO_BATCH_SIZE="4" # overwrite this variable in _args_gpt3_xxx.sh
 if [ "$TASK" == "" ]
 then
     for TASK in $TASK_LIST

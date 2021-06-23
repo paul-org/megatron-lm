@@ -11,7 +11,7 @@ then
 fi
 
 EPOCHS="1"
-MICRO_BATCH_SIZE="4"
+MICRO_BATCH_SIZE="4" # overwrite this variable in _args_gpt3_xxx.sh
 if [ "$TASK" == "" ]
 then
     for TASK in $TASK_LIST

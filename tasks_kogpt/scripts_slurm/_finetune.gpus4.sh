@@ -28,8 +28,6 @@ fi
 LOG_PATH=$PWD/tasks_kogpt/logs
 ENROOT_IMAGE_PATH=$PWD/enroot_image
 
-MICRO_BATCH_SIZE="120"
-
 TRAIN_DATA="$PWD/../subtask-dataset/$TASK/train.jsonl"
 VALID_DATA="$PWD/../subtask-dataset/$TASK/test.jsonl"
 VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/$TASK/gpt3.$MODEL_SIZE.$DATA_VERSION.finetune.e$EPOCHS.predict.jsonl"

@@ -12,6 +12,8 @@ DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
 
 PRETRAINED_CHECKPOINT="$PWD/checkpoints/gpt3_125M_${DATA_VERSION}"
 
+MICRO_BATCH_SIZE="120"
+
 MODEL_ARGS="--seed 1234 \
     --save-interval 100000 \
     --pretrained-checkpoint $PRETRAINED_CHECKPOINT \

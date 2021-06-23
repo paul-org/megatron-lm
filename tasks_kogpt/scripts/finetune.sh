@@ -11,7 +11,6 @@ then
 fi
 
 EPOCHS="10"
-MICRO_BATCH_SIZE="120"
 if [ "$TASK" == "" ]
 then
     for TASK in $TASK_LIST
