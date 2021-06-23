@@ -1,7 +1,8 @@
 #!/bin/bash
 MODEL_SIZE=$1
 TASK=$2
-JOB_GROUP=$3 # if $JOB_GROUP is empty, set to current date
+JOB_GROUP=$3 # if $JOB_GROUP is empty, set it as current date
+SAVE_ALL_CHECKPOINT=$4  # if $SAVE_ALL_CHECKPOINT is empty, save last checkpoint only
 EPOCHS="10"
 PWD=$(pwd)
 
@@ -26,8 +27,8 @@ if [ "$TASK" == "" ]; then
     done
 
     for TASK in $TASK_LIST; do
-        sbatch $PWD/tasks_kogpt/scripts_slurm/_finetune.gpus$GPUS_PER_NODE.sh $MODEL_SIZE $TASK $EPOCHS $JOB_GROUP
+        sbatch $PWD/tasks_kogpt/scripts_slurm/_finetune.gpus$GPUS_PER_NODE.sh $MODEL_SIZE $TASK $EPOCHS $JOB_GROUP $SAVE_ALL_CHECKPOINT
     done
 else
-    sbatch $PWD/tasks_kogpt/scripts_slurm/_finetune.gpus$GPUS_PER_NODE.sh $MODEL_SIZE $TASK $EPOCHS $JOB_GROUP
+    sbatch $PWD/tasks_kogpt/scripts_slurm/_finetune.gpus$GPUS_PER_NODE.sh $MODEL_SIZE $TASK $EPOCHS $JOB_GROUP $SAVE_ALL_CHECKPOINT
 fi

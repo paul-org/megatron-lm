@@ -17,12 +17,18 @@ MODEL_SIZE=$1
 TASK=$2
 EPOCHS=$3
 JOB_GROUP=$4
+SAVE_ALL_CHECKPOINT=$5
 PWD=$(pwd)
 
 source "$PWD/tasks_kogpt/_args_gpt3.sh"
 exit_code=$?
 if [ $exit_code -ne 0 ]; then
     exit $exit_code
+fi
+
+$ADDITIONAL_ARGS=""
+if [ "$SAVE_ALL_CHECKPOINT" == "" ]; then
+    ADDITIONAL_ARGS="--save-last-epoch-only"
 fi
 
 LOG_PATH=$PWD/tasks_kogpt/logs
@@ -45,7 +51,7 @@ options=" \
     --save $CHECKPOINT_PATH \
     --tensorboard-dir $CHECKPOINT_PATH \
     --micro-batch-size $MICRO_BATCH_SIZE \
-    $MODEL_ARGS $FINETUNE_LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS"
+    $MODEL_ARGS $FINETUNE_LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS $ADDITIONAL_ARGS"
 
 run_cmd="python -u $PWD/tasks_kogpt/main.py ${@:4} $options"
 
