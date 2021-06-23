@@ -32,7 +32,8 @@ MICRO_BATCH_SIZE="120"
 
 TRAIN_DATA="$PWD/../subtask-dataset/$TASK/train.jsonl"
 VALID_DATA="$PWD/../subtask-dataset/$TASK/test.jsonl"
-VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/$TASK/finetune.e$EPOCHS.predict.jsonl"
+VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/$TASK/gpt3.$MODEL_SIZE.$DATA_VERSION.finetune.e$EPOCHS.predict.jsonl"
+VALID_METRIC_FILE="$PWD/tasks_kogpt/result/$TASK/gpt3.$MODEL_SIZE.$DATA_VERSION.tsv"
 CHECKPOINT_PATH="$PWD/checkpoints/$TASK"
 
 options=" \

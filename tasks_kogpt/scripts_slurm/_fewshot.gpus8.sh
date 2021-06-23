@@ -30,8 +30,9 @@ ENROOT_IMAGE_PATH=$PWD/enroot_image
 
 MICRO_BATCH_SIZE="120"
 
-VALID_DATA="../subtask-dataset/$TASK/test.k$FEWSHOT_K.jsonl"
-VALID_PREDICT_FILE="tasks_kogpt/result/$TASK/fewshot.k$FEWSHOT_K.predict.jsonl"
+VALID_DATA="$PWD/../subtask-dataset/$TASK/test.k$FEWSHOT_K.jsonl"
+VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/$TASK/gpt3.$MODEL_SIZE.$DATA_VERSION.fewshot.k$FEWSHOT_K.predict.jsonl"
+VALID_METRIC_FILE="$PWD/tasks_kogpt/result/$TASK/gpt3.$MODEL_SIZE.$DATA_VERSION.tsv"
 
 options=" \
     --task $TASK \

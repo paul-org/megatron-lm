@@ -1,8 +1,11 @@
 MODEL_SIZE=$1
 TASK=$2
 PWD=`pwd`
+DATA_VERSION="0.1.6"
 
 TASK_LIST="cola kobest_boolq kobest_nsmc kornli korsts nsmc paws qpairs"
+
+mkdir -p $PWD/tasks_kogpt/result
 
 if [ -f tasks_kogpt/_args_gpt3_${MODEL_SIZE}.sh ]
 then

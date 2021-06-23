@@ -54,7 +54,7 @@ def group_by_model(df: pd.DataFrame, score_col="score") -> pd.DataFrame:
 
 if __name__ == "__main__":
     dir = os.path.dirname(__file__)
-    in_filepaths = glob.glob(f"{dir}/result/*.tsv")
+    in_filepaths = glob.glob(f"{dir}/result/*/*.tsv")
     print("in_filepaths:", [os.path.basename(path) for path in in_filepaths])
 
     df = pd.DataFrame()
