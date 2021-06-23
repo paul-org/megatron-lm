@@ -17,19 +17,39 @@
   aws s3 cp s3://skt-lsl-apne2/model/gpt3_8B_0.1.6/ ~/Megatron-LM/checkpoints/gpt3_8B_0.1.6 --recursive
   ```
 
-- Download subtask datasets from `subtask-dataset` repository
+- Download subtask datasets from `subtask-dataset` repository by `git clone`
 
-  - see [README](https://github.com/SKT-LSL/subtask-dataset/blob/main/README.md)
+  - See [README](https://github.com/SKT-LSL/subtask-dataset/blob/main/README.md)
+  - Locate `Megatron-LM` and `subtask-dataset` directories in your `$HOME` directory
+
+    ```bash
+    $HOME/Megatron-LM
+    $HOME/subtask-dataset
+    ```
 
 - Run a docker container in `kogpt3-docker-containers` repository
 
-  - see [README](https://github.com/SKT-LSL/kogpt3-docker-containers/blob/main/README.md)
+  - See [README](https://github.com/SKT-LSL/kogpt3-docker-containers/blob/main/README.md)
+  - Use `megatron:xxx` or `megatron-dev:xxx` container
 
-### Run
+## Run
+
+:warning: Run all commmands on a docker container
+
+### Run scripts on a machine
+
+- Print the usage
+
+  ```bash
+  # run a script w/ no arguments
+  ./tasks_kogpt/scripts/finetune.sh
+  ./tasks_kogpt/scripts/fewshot.sh
+  ```
 
 - Run a task
 
   ```bash
+  # run a script w/ model size and task name
   ./tasks_kogpt/scripts/finetune.sh 125M kobest_boolq
   ./tasks_kogpt/scripts/fewshot.sh 125M kobest_boolq
   ```
@@ -37,27 +57,48 @@
 - Run all tasks
 
   ```bash
+  # run a script w/ model size only
   ./tasks_kogpt/scripts/finetune.sh 125M
   ./tasks_kogpt/scripts/fewshot.sh 125M
   ```
 
-- Print the Usage
+### Run scripts on the `slurm` cluster
+
+- Run all tasks
 
   ```bash
-  ./tasks_kogpt/scripts/finetune.sh
-  ./tasks_kogpt/scripts/fewshot.sh
+  # run a script w/ model size only
+  ./tasks_kogpt/scripts_slurm/finetune.sh 125M
+  ./tasks_kogpt/scripts_slurm/fewshot.sh 125M
   ```
 
-### Debug
+### Debug codes and scripts on a machine
 
-- Debug a task w/ sample data
+- Run a task w/ a sample dataset
 
   ```bash
+  # run a script w/ model size and task name
   ./tasks_kogpt/scripts_sample/finetune.sh 125M kobest_boolq
   ./tasks_kogpt/scripts_sample/fewshot.sh 125M kobest_boolq
   ```
 
-## Structure
+## Development
+
+### Add a new task
+
+1. Add a new dataset into `subtask-dataset` repository
+
+1. Append the task name to task list in `collect_metrics.py` and `_args_gpt3.sh`
+
+1. Make the task directory and code `data.py`, `fewshot.py`, `finetune.py`
+
+### Add a new model checkpoint
+
+1. Create a new `args_gpt3_${MODEL_SIZE}.sh` file and define variables
+
+1. Download the checkpoints into `/checkpoints/gpt3_${MODEL_SIZE}_${DATA_VERSION}`
+
+### Structure
 
 - `'a task'/`
   - `data.py`: A dataset class has `template_func` function for this task
@@ -76,5 +117,8 @@
   - `metric_file.py`: Save metric files into the `result/` directory during finetuning or zeroshot/fewshot evaluation
   - `tokenizer_util.py`: An utility class of the tokenzer
 - `collect_metrics.py`: Collect metrics from multiple metric files and convert them to a 'leaderboard' format
+- `_args_gpt3_${MODEL_SIZE}.sh`: specific configurations
+- `_args_gpt3.sh`: Check shell script arguments and Set common configurations like `${DATA_VERSION}`, `${TASK_LIST}`
+- `_args_pretrain_data_${DATA_VERSION}.sh`: Set pretraining and PPL datasets for `pretrain` and `ppl` evaluation
 - `finetune_utils.py`: The substitute of `tasks/finetune_utils.py`
 - `main.py`: Define the `main()` function and arguments
