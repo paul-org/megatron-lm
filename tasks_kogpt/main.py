@@ -28,6 +28,7 @@ from megatron.arguments import add_parsers
 from megatron.initialize import initialize_megatron
 from tools.generate_samples_gpt import add_text_generate_args
 from collect_metrics import kobest_tasks, koglue_tasks
+from tasks_kogpt.utils.file_util import FileUtil
 
 
 def get_tasks_args(parser):
@@ -148,6 +149,19 @@ if __name__ == "__main__":
         args.no_load_optim = True
         args.no_load_rng = True
         args.pad_mask_loss = True
+
+    try:
+        slurm_job_id = os.environ["SLURM_JOB_ID"]
+        if args.valid_predict_file:
+            args.valid_predict_file = FileUtil.set_prefix(
+                args.valid_predict_file, f"{slurm_job_id}."
+            )
+        if args.valid_metric_file:
+            args.valid_metric_file = FileUtil.set_prefix(
+                args.valid_metric_file, f"{slurm_job_id}."
+            )
+    except Exception:
+        pass
 
     if args.task in kobest_tasks + koglue_tasks:
         if args.finetune:
