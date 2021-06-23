@@ -38,11 +38,13 @@ class TextSimilarityDataset(Dataset):
         eod_token="</d>",
         pad_token="<pad>",
         num_classes=1,
+        is_train=True
     ):
         self.dataset_name = dataset_name
         self.tokenizer = tokenizer
         self.max_seq_length = max_seq_length
         self.num_classes = num_classes
+        self.is_train = is_train
 
         eod_id = self.tokenizer.tokenizer.token_to_id(eod_token)
         pad_id = self.tokenizer.tokenizer.token_to_id(pad_token)

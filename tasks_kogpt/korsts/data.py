@@ -11,6 +11,7 @@ class KorSTSDataset(TextSimilarityDataset):
         datapath,
         tokenizer,
         max_seq_length,
+        is_train
     ):
         super().__init__(
             dataset_name,
@@ -18,16 +19,26 @@ class KorSTSDataset(TextSimilarityDataset):
             tokenizer,
             max_seq_length=max_seq_length,
             num_classes=KorSTSDataset.num_classes,
+            is_train=is_train
         )
 
+
     def template_func(self, row: dict) -> List[str]:
-        return [
-            self.tokenizer.tokenize(row["text1"])
-            + self.tokenizer.tokenize("<unused0>")
-            + self.tokenizer.tokenize(row["text2"])
-            + self.tokenizer.tokenize("<unused1>"),
-            self.tokenizer.tokenize(row["text2"])
-            + self.tokenizer.tokenize("<unused0>")
-            + self.tokenizer.tokenize(row["text1"])
-            + self.tokenizer.tokenize("<unused1>"),
-        ]
+        if self.is_train:
+            return [
+                self.tokenizer.tokenize(row["text1"])
+                + self.tokenizer.tokenize("<unused0>")
+                + self.tokenizer.tokenize(row["text2"])
+                + self.tokenizer.tokenize("<unused1>"),
+                self.tokenizer.tokenize(row["text2"])
+                + self.tokenizer.tokenize("<unused0>")
+                + self.tokenizer.tokenize(row["text1"])
+                + self.tokenizer.tokenize("<unused1>"),
+            ]
+        else:
+            return [
+                self.tokenizer.tokenize(row["text1"])
+                + self.tokenizer.tokenize("<unused0>")
+                + self.tokenizer.tokenize(row["text2"])
+                + self.tokenizer.tokenize("<unused1>"),
+            ]

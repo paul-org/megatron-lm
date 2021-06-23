@@ -21,10 +21,10 @@ def train_valid_datasets_provider():
     args = get_args()
     tokenizer = get_tokenizer()
     train_dataset = KorSTSDataset(
-        f"{task_name}_train", args.train_data[0], tokenizer, args.seq_length
+        f"{task_name}_train", args.train_data[0], tokenizer, args.seq_length, is_train=True
     )
     valid_dataset = KorSTSDataset(
-        f"{task_name}_test", args.valid_data[0], tokenizer, args.seq_length
+        f"{task_name}_test", args.valid_data[0], tokenizer, args.seq_length, is_train=False
     )
 
     return train_dataset, valid_dataset
@@ -50,7 +50,7 @@ def metrics_func_provider():
 
     def single_dataset_provider(datapath):
         return KorSTSDataset(
-            f"{task_name}_finetune", datapath, tokenizer, args.seq_length
+            f"{task_name}_finetune", datapath, tokenizer, args.seq_length, is_train=False
         )
 
     return accuracy_func_provider(single_dataset_provider)
