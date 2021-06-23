@@ -177,14 +177,6 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
         # Add to the counters.
         loss_dict["total"] = labels.size(0)
 
-        loss_dict["batches"] = 1
-        loss_dict["pearson"] = pearsonr(
-            logits.squeeze().cpu().numpy(), labels.cpu().numpy()
-        )[0]
-        loss_dict["spearman"] = spearmanr(
-            logits.squeeze().cpu().numpy(), labels.cpu().numpy()
-        )[0]
-
         return 0, loss_dict
 
     # defined inside to capture output_predictions
@@ -218,9 +210,6 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
         # For all the batches in the dataset.
         total = 0
 
-        batches = 0
-        pearson_corr = 0.0
-        spearman_corr = 0.0
         if output_predictions:
             # This option is only possible when data parallel size is 1.
             ids = []
@@ -254,10 +243,6 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
                     ids.extend(loss_dict["ids"])
                     texts.extend(loss_dict["texts"])
                 total += loss_dict["total"]
-                batches += loss_dict["batches"]
-                pearson_corr += loss_dict["pearson"]
-                spearman_corr += loss_dict["spearman"]
-
 
         # write loss of samples to a file for debug
         if args.valid_predict_file and is_last_rank():
@@ -269,9 +254,7 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
                     "predict": round(_predict, 2),
                     "text": _text,
                 }
-                for _id, _label, _predict, _text in zip(
-                    ids, labels, predicts, texts
-                )
+                for _id, _label, _predict, _text in zip(ids, labels, predicts, texts)
             ]
             with open(args.valid_predict_file, "w") as f:
                 for line in sorted(predict_dict, key=lambda x: x["id"]):
@@ -285,20 +268,24 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
 
     # Reduce.
     if mpu.is_pipeline_last_stage():
+        pearson_corr = pearsonr(predicts, labels)[0]
+        spearman_corr = spearmanr(predicts, labels)[0]
+        last_stage = 1
+
         unreduced = torch.cuda.FloatTensor(
-            [pearson_corr, spearman_corr, total, batches]
+            [pearson_corr, spearman_corr, total, last_stage]
         )
         torch.distributed.all_reduce(unreduced, group=mpu.get_data_parallel_group())
         # Print on screen.
         pearson_corr_sum = unreduced[0].item()
         spearman_corr_sum = unreduced[1].item()
         total_count = unreduced[2].item()
-        batches = unreduced[3].item()
+        last_stage_sum = unreduced[3].item()
         elapsed_time = time.time() - start_time
 
         if is_last_rank():
-            pearson_corr_avg = float(pearson_corr_sum) * 100.0 / float(batches)
-            spearman_corr_avg = float(spearman_corr_sum) * 100.0 / float(batches)
+            pearson_corr_avg = float(pearson_corr_sum) * 100.0 / float(last_stage_sum)
+            spearman_corr_avg = float(spearman_corr_sum) * 100.0 / float(last_stage_sum)
             if args.valid_metric_file:
                 metric_file = MetricFile(args.valid_metric_file)
                 dataset = args.valid_dataset if args.task == "ppl" else args.task
