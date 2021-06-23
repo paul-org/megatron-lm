@@ -30,7 +30,9 @@ class MetricFile(object):
         columns: List[str] = columns,
         na_rep="nan",
     ):
-        self.model_name = os.path.basename(tsv_filepath).replace(".tsv", "")
+        self.model_name = (
+            os.path.basename(tsv_filepath).replace(".tsv", "").split(".", maxsplit=1)[1]
+        )  # remove job id
         self.tsv_filepath = tsv_filepath
         self.sep = sep
         self.float_format = float_format
@@ -64,3 +66,8 @@ class MetricFile(object):
             index=False,
             na_rep=self.na_rep,
         )
+
+
+if __name__ == "__main__":
+    tsv_filepath = "./tasks_kogpt/result/2021-06-22/korsts/965.125M.0.1.6.tsv"
+    print(MetricFile(tsv_filepath).model_name)
