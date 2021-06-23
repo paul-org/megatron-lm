@@ -6,6 +6,8 @@
 
   ```bash
   git clone git@github.com:SKT-LSL/Megatron-LM.git
+  pip install -r requirements.txt
+  pip install -r tasks_kogpt/requirements.txt
   ```
 
 - Download pretrained checkpoint files from `AWS S3`
