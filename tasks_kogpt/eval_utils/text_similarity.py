@@ -317,8 +317,8 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
                         "epoch": epoch + 1,  # finetune>0, else=0
                         "fewshot-k": args.fewshot_k,  # fewshot>=0, else=None
                         "total": total_count,
-                        "pearson": pearson_corr_avg,
-                        "spearman": spearman_corr_avg,
+                        "pearson": pearson_corr_avg * 100,
+                        "spearman": spearman_corr_avg * 100,
                     }
                 )
                 metric_file.append_to_tsv(row)
@@ -326,8 +326,8 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
             fewshot_info = f"k={args.fewshot_k}" if args.fewshot_k else ""
             print_rank_last(
                 f" > |epoch: {epoch}| metrics for {name} {fewshot_info}"
-                f" | pearson corr. = {pearson_corr_avg:.4f}"
-                f" | spearman corr. = {spearman_corr_avg:.4f}"
+                f" | pearson corr. = {pearson_corr_avg:.2f} %"
+                f" | spearman corr. = {spearman_corr_avg:.2f} %"
                 f" | elapsed time (sec): {elapsed_time:.3f}"
             )
 
