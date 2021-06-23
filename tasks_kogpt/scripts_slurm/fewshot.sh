@@ -1,6 +1,7 @@
 #!/bin/bash
 MODEL_SIZE=$1
 TASK=$2
+JOB_GROUP=$3  # if $JOB_GROUP is empty, set to current date
 PWD=`pwd`
 
 source "$PWD/tasks_kogpt/_args_gpt3.sh"
@@ -8,6 +9,11 @@ exit_code=$?
 if [ $exit_code -ne 0 ]
 then
     exit $exit_code
+fi
+
+if [ "$JOB_GROUP" == "" ]
+then
+    JOB_GROUP=`date +"%Y-%m-%d"`
 fi
 
 function fewshot_k_list () {
@@ -36,13 +42,13 @@ then
         fewshot_k_list $TASK
         for FEWSHOT_K in $FEWSHOT_K_LIST
         do
-            sbatch $PWD/tasks_kogpt/scripts_slurm/_fewshot.gpus$GPUS_PER_NODE.sh $MODEL_SIZE $TASK $FEWSHOT_K
+            sbatch $PWD/tasks_kogpt/scripts_slurm/_fewshot.gpus$GPUS_PER_NODE.sh $MODEL_SIZE $TASK $FEWSHOT_K $JOB_GROUP
         done
     done
 else
     fewshot_k_list $TASK
     for FEWSHOT_K in $FEWSHOT_K_LIST
     do
-        sbatch $PWD/tasks_kogpt/scripts_slurm/_fewshot.gpus$GPUS_PER_NODE.sh $MODEL_SIZE $TASK $FEWSHOT_K
+        sbatch $PWD/tasks_kogpt/scripts_slurm/_fewshot.gpus$GPUS_PER_NODE.sh $MODEL_SIZE $TASK $FEWSHOT_K $JOB_GROUP
     done
 fi

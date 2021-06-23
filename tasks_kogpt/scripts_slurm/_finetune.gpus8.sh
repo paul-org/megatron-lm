@@ -16,6 +16,7 @@ export NCCL_IB_SL=5
 MODEL_SIZE=$1
 TASK=$2
 EPOCHS=$3
+JOB_GROUP=$4
 PWD=`pwd`
 
 source "$PWD/tasks_kogpt/_args_gpt3.sh"
@@ -30,8 +31,8 @@ ENROOT_IMAGE_PATH=$PWD/enroot_image
 
 TRAIN_DATA="$PWD/../subtask-dataset/$TASK/train.jsonl"
 VALID_DATA="$PWD/../subtask-dataset/$TASK/test.jsonl"
-VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/$TASK/gpt3.$MODEL_SIZE.$DATA_VERSION.finetune.e$EPOCHS.predict.jsonl"
-VALID_METRIC_FILE="$PWD/tasks_kogpt/result/$TASK/gpt3.$MODEL_SIZE.$DATA_VERSION.tsv"
+VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/$JOB_GROUP/$TASK/$MODEL_SIZE.$DATA_VERSION.finetune.e$EPOCHS.predict.jsonl"
+VALID_METRIC_FILE="$PWD/tasks_kogpt/result/$JOB_GROUP/$TASK/$MODEL_SIZE.$DATA_VERSION.tsv"
 CHECKPOINT_PATH="$PWD/checkpoints/$TASK"
 
 options=" \

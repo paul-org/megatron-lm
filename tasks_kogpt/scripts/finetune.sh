@@ -19,8 +19,8 @@ then
         echo "MODEL_SIZE: $MODEL_SIZE, TASK: $TASK, EPOCHS: $EPOCHS"
         TRAIN_DATA="$PWD/../subtask-dataset/$TASK/train.jsonl"
         VALID_DATA="$PWD/../subtask-dataset/$TASK/test.jsonl"
-        VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/$TASK/gpt3.$MODEL_SIZE.$DATA_VERSION.finetune.k$FEWSHOT_K.predict.jsonl"
-        VALID_METRIC_FILE="$PWD/tasks_kogpt/result/$TASK/gpt3.$MODEL_SIZE.$DATA_VERSION.tsv"
+        VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/full/$TASK/$MODEL_SIZE.$DATA_VERSION.finetune.k$FEWSHOT_K.predict.jsonl"
+        VALID_METRIC_FILE="$PWD/tasks_kogpt/result/full/$TASK/$MODEL_SIZE.$DATA_VERSION.tsv"
         CHECKPOINT_PATH="$PWD/checkpoints/$TASK"
         python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks_kogpt/main.py \
             --task $TASK \
@@ -40,8 +40,8 @@ else
     echo "MODEL_SIZE: $MODEL_SIZE, TASK: $TASK, EPOCHS: $EPOCHS"
     TRAIN_DATA="$PWD/../subtask-dataset/$TASK/train.jsonl"
     VALID_DATA="$PWD/../subtask-dataset/$TASK/test.jsonl"
-    VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/$TASK/gpt3.$MODEL_SIZE.$DATA_VERSION.finetune.k$FEWSHOT_K.predict.jsonl"
-    VALID_METRIC_FILE="$PWD/tasks_kogpt/result/$TASK/gpt3.$MODEL_SIZE.$DATA_VERSION.tsv"
+    VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/full/$TASK/$MODEL_SIZE.$DATA_VERSION.finetune.k$FEWSHOT_K.predict.jsonl"
+    VALID_METRIC_FILE="$PWD/tasks_kogpt/result/full/$TASK/$MODEL_SIZE.$DATA_VERSION.tsv"
     CHECKPOINT_PATH="$PWD/checkpoints/$TASK"
     python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks_kogpt/main.py \
             --task $TASK \

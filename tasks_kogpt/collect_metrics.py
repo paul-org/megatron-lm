@@ -53,8 +53,10 @@ def group_by_model(df: pd.DataFrame, score_col="score") -> pd.DataFrame:
 
 
 if __name__ == "__main__":
+    job_group = ""
     dir = os.path.dirname(__file__)
-    in_filepaths = glob.glob(f"{dir}/result/*/*.tsv")
+    assert len(job_group) > 0, "'job_group' mube not be empty."
+    in_filepaths = glob.glob(f"{dir}/result/{job_group}/*/*.tsv")
     print("in_filepaths:", [os.path.basename(path) for path in in_filepaths])
 
     df = pd.DataFrame()

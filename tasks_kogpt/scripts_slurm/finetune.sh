@@ -1,6 +1,7 @@
 #!/bin/bash
 MODEL_SIZE=$1
 TASK=$2
+JOB_GROUP=$3  # if $JOB_GROUP is empty, set to current date
 EPOCHS="10"
 PWD=`pwd`
 
@@ -9,6 +10,11 @@ exit_code=$?
 if [ $exit_code -ne 0 ]
 then
     exit $exit_code
+fi
+
+if [ "$JOB_GROUP" == "" ]
+then
+    JOB_GROUP=`date +"%Y-%m-%d"`
 fi
 
 if [ "$TASK" == "" ]
@@ -24,8 +30,8 @@ then
 
     for TASK in $TASK_LIST
     do
-        sbatch $PWD/tasks_kogpt/scripts_slurm/_finetune.gpus$GPUS_PER_NODE.sh $MODEL_SIZE $TASK $EPOCHS
+        sbatch $PWD/tasks_kogpt/scripts_slurm/_finetune.gpus$GPUS_PER_NODE.sh $MODEL_SIZE $TASK $EPOCHS $JOB_GROUP
     done
 else
-    sbatch $PWD/tasks_kogpt/scripts_slurm/_finetune.gpus$GPUS_PER_NODE.sh $MODEL_SIZE $TASK $EPOCHS
+    sbatch $PWD/tasks_kogpt/scripts_slurm/_finetune.gpus$GPUS_PER_NODE.sh $MODEL_SIZE $TASK $EPOCHS $JOB_GROUP
 fi
