@@ -38,7 +38,7 @@ class TextSimilarityDataset(Dataset):
         eod_token="</d>",
         pad_token="<pad>",
         num_classes=1,
-        is_train=True
+        is_train=True,
     ):
         self.dataset_name = dataset_name
         self.tokenizer = tokenizer
@@ -165,24 +165,17 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
             print(tokenizer_util.detokenize_wo_pad(tokens, sep="\n\n"))
 
         logits = output_tensor
-        # Compute the correct answers.
-        predicted = torch.argmax(logits, dim=-1)
-        corrects = predicted == labels
 
         loss_dict = {}
         # Add output predictions.
         if output_predictions:
-            loss_dict["softmaxes"] = (  # [bs, class_num]
-                torch.nn.Softmax(dim=-1)(logits.float()).data.cpu().numpy().tolist()
-            )
             loss_dict["labels"] = labels.data.cpu().numpy().tolist()  # [bs]
             loss_dict["ids"] = batch["id"].cpu().numpy().tolist()  # [bs]
-            loss_dict["predicts"] = predicted.cpu().numpy().tolist()  # [bs]
+            loss_dict["predicts"] = logits.squeeze().cpu().numpy().tolist()  # [bs]
             loss_dict["texts"] = [tokenizer_util.detokenize_wo_pad(t) for t in tokens]
 
         # Add to the counters.
         loss_dict["total"] = labels.size(0)
-        loss_dict["correct"] = corrects.sum().item()
 
         loss_dict["batches"] = 1
         loss_dict["pearson"] = pearsonr(
@@ -224,7 +217,6 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
     with torch.no_grad():
         # For all the batches in the dataset.
         total = 0
-        correct = 0
 
         batches = 0
         pearson_corr = 0.0
@@ -233,7 +225,6 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
             # This option is only possible when data parallel size is 1.
             ids = []
             labels = []
-            softmaxes = []
             predicts = []
             texts = []
 
@@ -258,18 +249,15 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
             )
             for loss_dict in loss_dicts:
                 if output_predictions:
-                    softmaxes.extend(loss_dict["softmaxes"])
                     predicts.extend(loss_dict["predicts"])
                     labels.extend(loss_dict["labels"])
                     ids.extend(loss_dict["ids"])
                     texts.extend(loss_dict["texts"])
                 total += loss_dict["total"]
-                correct += loss_dict["correct"]
                 batches += loss_dict["batches"]
                 pearson_corr += loss_dict["pearson"]
                 spearman_corr += loss_dict["spearman"]
 
-        corrects = (np.array(predicts) == np.array(labels)).astype(int).tolist()
 
         # write loss of samples to a file for debug
         if args.valid_predict_file and is_last_rank():
@@ -279,12 +267,10 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
                     "id": _id,
                     "label": round(_label, 2),
                     "predict": round(_predict, 2),
-                    "correct": bool(_correct),
-                    "softmax": _softmax,
                     "text": _text,
                 }
-                for _id, _label, _predict, _correct, _text, _softmax in zip(
-                    ids, labels, predicts, corrects, texts, softmaxes
+                for _id, _label, _predict, _text in zip(
+                    ids, labels, predicts, texts
                 )
             ]
             with open(args.valid_predict_file, "w") as f:
@@ -347,7 +333,7 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
                 pearson_corr_sum,
                 spearman_corr_sum,
                 total_count,
-                (softmaxes, labels, ids),
+                (labels, ids),
             )
         else:
             return (
