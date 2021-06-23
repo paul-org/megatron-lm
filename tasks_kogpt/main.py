@@ -27,6 +27,7 @@ from megatron import get_args
 from megatron.arguments import add_parsers
 from megatron.initialize import initialize_megatron
 from tools.generate_samples_gpt import add_text_generate_args
+from collect_metrics import kobest_tasks, koglue_tasks
 
 
 def get_tasks_args(parser):
@@ -120,9 +121,6 @@ def get_tasks_args(parser):
 
     return parser
 
-
-kobest_tasks = ["kobest_boolq", "kobest_nsmc"]
-koglue_tasks = ["cola", "kornli", "korsts", "nsmc", "paws", "qpairs"]
 
 if __name__ == "__main__":
     args_list = partial(

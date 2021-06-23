@@ -2,7 +2,9 @@ import os
 import glob
 
 import pandas as pd
-from main import kobest_tasks, koglue_tasks
+
+kobest_tasks = ["kobest_boolq", "kobest_nsmc"]
+koglue_tasks = ["cola", "kornli", "korsts", "nsmc", "paws", "qpairs"]
 
 
 def pick_best(
