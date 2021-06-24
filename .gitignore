@@ -18,7 +18,7 @@ dist/
 /idx
 /logs
 /tasks_kogpt/logs
-/tensorboard
+tensorboard/
 outputs/
 samples/
 result/
