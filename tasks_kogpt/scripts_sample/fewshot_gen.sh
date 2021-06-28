@@ -21,7 +21,7 @@ function fewshot_k_list() {
     FEWSHOT_K_LIST=$(echo $FEWSHOT_K_LIST | xargs)
 }
 
-MICRO_BATCH_SIZE="4" # overwrite this variable in _args_gpt3_xxx.sh
+MICRO_BATCH_SIZE="1" # overwrite this variable in _args_gpt3_xxx.sh
 if [ "$TASK" == "" ]; then
     for TASK in $TASK_LIST; do
         fewshot_k_list $TASK
@@ -42,8 +42,9 @@ if [ "$TASK" == "" ]; then
                 --micro-batch-size $MICRO_BATCH_SIZE \
                 --greedy \
                 --gen-based-eval \
+                --recompute \
                 --sample-output-file $GENERATION_RESULT_FILE \
-                $MODEL_ARGS $LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
+                $MODEL_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
         done
     done
 else
@@ -65,7 +66,8 @@ else
             --micro-batch-size $MICRO_BATCH_SIZE \
             --greedy \
             --gen-based-eval \
+            --recompute \
             --sample-output-file $GENERATION_RESULT_FILE \
-           $MODEL_ARGS $FINETUNE_LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
+           $MODEL_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
     done
 fi
