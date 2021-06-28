@@ -1,8 +1,5 @@
 # -*- coding: utf-8 -*-
 
-__author__ = "Myeongjun Jang"
-__maintainer__ = "Myeongjun Jang"
-
 from typing import List
 from tasks_kogpt.eval_utils.question_answering import QuestionAnsweringDataset
 
