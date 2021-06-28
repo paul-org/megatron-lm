@@ -61,9 +61,8 @@ class FewshotDataset(Dataset):
     def process_single_datapath(
         self, datapath, tokenizer, max_seq_length, pad_id, eod_id
     ):
-        def _pad_or_cut(text_ids: List[int]):
-            if len(text_ids) < max_seq_length:
-                text_ids.extend([pad_id] * (max_seq_length - len(text_ids)))
+            last_text = text[label_start_idx:]
+            beginning_text = text[:label_start_idx].strip()
             else:
                 text_ids = text_ids[:max_seq_length]
             return text_ids
@@ -71,8 +70,7 @@ class FewshotDataset(Dataset):
         df = DataframeUtil.load_from_jsonl_file(datapath)
 
         samples = []
-        for _, row in df.iterrows():
-            text_ids = self.template_func(row)
+            context_text, label_text, cotext_tokens, label_tokens = split_text_label_tokens(row["text"], row["label_start_idx"])
             end_of_token_index = min(len(text_ids), max_seq_length) - 1
             assert end_of_token_index > 0
 
@@ -82,6 +80,8 @@ class FewshotDataset(Dataset):
                 "label": int(row["label"]),
                 "context_label": int(row["context_label"]),
                 "text": np.array(text_ids, dtype=np.int64),
+                "label_text": str(row.get("label_str", "")),
+                "context_label_token": np.array(label_tokens),
                 "end_of_token_index": int(end_of_token_index),
             }
             samples.append(sample)
