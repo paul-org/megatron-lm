@@ -207,16 +207,16 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
         args.orig_global_batch_size // micro_batch_size_times_data_parallel
     )
 
-    def loss_func(output_predictions, labels, tokens, loss_pad_mask, output_tensor):
+    def loss_func(output_predictions, labels, tokens, loss_pad_mask, target_label_mask, output_tensor):
         tokenizer_util = TokenizerUtil(get_tokenizer())
         if args.debug_print:
             print(tokenizer_util.detokenize_wo_pad(tokens, sep="\n\n"))
 
-        # Compute the correct answers.
+        # Compute the correct answers.(apply target-label mask)
         loss_tensor = (
-            output_tensor.float() * loss_pad_mask
-        )  # [bs, seq] pad=0, else=loss
-        loss_wo_pad = torch.sum(loss_tensor, 1) / torch.sum(loss_pad_mask, 1)
+            output_tensor.float() * target_label_mask.to(device='cuda')
+        )  # [bs, seq] target label = 1, else= 0
+        loss_wo_pad = torch.sum(loss_tensor, -1) / torch.sum(target_label_mask.to(device='cuda'), 1)  # normalize loss
         assert list(loss_wo_pad.shape) == [output_tensor.shape[0]]  # [bs]
 
         loss_dict = {}
@@ -245,6 +245,7 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
             tokens_y,  # [bs, seq] batch['text'][1:] next text
             attention_mask,  # [1, 1, seq, seq] lower triangular, mask=1, else=0
             loss_pad_mask,  # [bs, seq] pad=0, else=1
+            target_label_mask,  # [bs, seq] target label=1, else 0
             position_ids,  # [bs, seq]
         ) = process_batch(batch_)
 
@@ -257,6 +258,7 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
             labels,
             tokens_x,
             loss_pad_mask,
+            target_label_mask,
         )
 
     def _remove_duplicates(ids, context_labels, labels, losses, texts):
