@@ -89,6 +89,11 @@ def get_tasks_args(parser):
         action="store_true",
         help="Use more difficult formulation of lambada.",
     )
+    group.add_argument(
+        "--gen-based-eval",
+        action="store_true",
+        help="Evaluate a model based on text generation",
+    )
     # Retriever args
     group.add_argument(
         "--qa-data-dev", type=str, default=None, help="Path to the QA dataset dev file."
