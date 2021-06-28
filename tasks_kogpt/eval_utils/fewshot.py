@@ -11,7 +11,9 @@ from typing import List
 from tqdm import tqdm
 from functools import partial
 from collections import OrderedDict
-from sklearn.metrics import precision_recall_fscore_support
+from sklearn.metrics import (
+    precision_recall_fscore_support,
+    accuracy_score)
 
 from megatron import get_args
 from megatron import print_rank_0
@@ -26,9 +28,19 @@ from tasks_kogpt.utils.tokenizer_util import TokenizerUtil
 from tasks_kogpt.utils.dataframe_util import DataframeUtil
 from tasks_kogpt.utils.metric_file import MetricFile
 from megatron.utils import get_ltor_masks_and_position_ids_and_pad_loss
+from megatron.text_generation_utils import (
+    pad_batch,
+    top_k_logits,
+    switch,
+    get_token_stream,
+    sample_sequence_batch,
+    forward_step,
+    get_batch
+)
 
 
 class FewshotDataset(Dataset):
+
     def __init__(
         self,
         dataset_name,
@@ -61,37 +73,56 @@ class FewshotDataset(Dataset):
     def process_single_datapath(
         self, datapath, tokenizer, max_seq_length, pad_id, eod_id
     ):
+
+        def split_text_label_tokens(text: str, label_start_idx: int, strict=True):
+            if not strict:
+                tokens = tokenizer.tokenize(text)
+                return tokens[:-1], [tokens[-1]]
             last_text = text[label_start_idx:]
             beginning_text = text[:label_start_idx].strip()
+            beginning_tokens = tokenizer.tokenize(beginning_text)
+            last_token = tokenizer.tokenize(' ' + last_text)
+            return beginning_text, last_text, beginning_tokens, last_token
+
+        def _pad_or_cut(text_ids: List[int], pad_value=pad_id):
+            if len(text_ids) < max_seq_length + 1:
+                text_ids.extend([pad_value] * (max_seq_length + 1 - len(text_ids)))
             else:
-                text_ids = text_ids[:max_seq_length]
+                text_ids = text_ids[:max_seq_length + 1]
             return text_ids
 
         df = DataframeUtil.load_from_jsonl_file(datapath)
 
         samples = []
+        for idx, row in df.iterrows():
+
             context_text, label_text, cotext_tokens, label_tokens = split_text_label_tokens(row["text"], row["label_start_idx"])
+            target_label_mask = [0] * len(cotext_tokens)
+            target_label_mask += [1] * len(label_tokens)
+            text_ids = cotext_tokens + label_tokens
             end_of_token_index = min(len(text_ids), max_seq_length) - 1
             assert end_of_token_index > 0
 
             text_ids = _pad_or_cut(text_ids)
+            target_label_mask = _pad_or_cut(target_label_mask, pad_value=0)
             sample = {
                 "id": int(row["id"]),
                 "label": int(row["label"]),
                 "context_label": int(row["context_label"]),
                 "text": np.array(text_ids, dtype=np.int64),
+                "context": str(context_text),
                 "label_text": str(row.get("label_str", "")),
                 "context_label_token": np.array(label_tokens),
                 "end_of_token_index": int(end_of_token_index),
+                "target_label_mask": np.array(target_label_mask[1:])
             }
             samples.append(sample)
 
+            if idx == 0:
+                print_rank_0("<context>\n{}\n\n<label>\n{}".format(context_text, label_text))
+
         return samples
 
-    def template_func(self, row: dict):
-        return self.tokenizer.tokenize(row["text"]) + self.tokenizer.tokenize(
-            "<unused0>"
-        )
 
 def process_batch(batch):
     """Process batch and produce inputs for the model."""
@@ -101,9 +132,9 @@ def process_batch(batch):
     assert args.tokenizer_type == "KoGPTTokenizer"
 
     text = batch["text"].long().cuda().contiguous()  # [bs, seq]
-    text = torch.cat((text, text[:, -1:]), dim=1)  # [bs, seq]
     tokens_x = text[:, :-1].contiguous()  # [bs, seq], prev text
     tokens_y = text[:, 1:].contiguous()  # [bs, seq], next text
+    target_label_mask = batch['target_label_mask'].contiguous()
     labels = batch["label"].long().cuda().contiguous()
 
     # Get the masks and postition ids.
@@ -123,7 +154,7 @@ def process_batch(batch):
     )
     assert args.micro_batch_size >= tokens_x.shape[0]
     assert args.seq_length == tokens_x.shape[1]
-    assert tokens_x.shape == tokens_y.shape == loss_eod_mask.shape
+    assert tokens_x.shape == tokens_y.shape == loss_eod_mask.shape == target_label_mask.shape
     assert tokens_x.shape == loss_pad_mask.shape == position_ids.shape
     assert [tokens_x.shape[0]] == list(labels.shape)
     assert [1, 1, tokens_x.shape[1], tokens_x.shape[1]] == list(attention_mask.shape)
@@ -134,6 +165,7 @@ def process_batch(batch):
         tokens_y,
         attention_mask,
         loss_pad_mask,
+        target_label_mask,
         position_ids,
     )
 
@@ -165,9 +197,15 @@ def accuracy_func_provider(single_dataset_provider):
             named_predictions = []
             names = "predictions"
         for name, dataloader in dataloaders:
-            output = calculate_correct_answers(
+
+            if args.gen_based_eval:
+                output = generation_based_accuracy_calculation(
                 name, model, dataloader, epoch, output_predictions
-            )
+                )
+            else:
+                output = calculate_correct_answers(
+                    name, model, dataloader, epoch, output_predictions
+                )
 
     return metrics_func
 
@@ -430,3 +468,125 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
             return 0, 0, ()
         else:
             return 0, 0
+
+
+def generation_based_accuracy_calculation(name, model, dataloader, epoch, output_predictions):
+
+    args = get_args()
+    tokenizer = get_tokenizer()
+
+    # dataloader
+    ds = dataloader.dataset
+    max_label_token_len = max([len(_data['context_label_token']) for _data in ds])
+
+    # args setting for text generation
+    args.out_seq_length = max_label_token_len
+    args.micro_batch_size = 1  # micro batch size should be 1 for text generation
+
+    model = model[0]
+
+    if mpu.is_pipeline_first_stage() and mpu.get_tensor_model_parallel_rank() == 0:
+        input_pos = 0
+        if args.sample_output_file:
+            os.makedirs(os.path.dirname(args.sample_output_file), exist_ok=True)
+            fname_out = open(args.sample_output_file, "w+")
+
+    context_count = 0
+    prediction_list = []
+    label_list = []
+    model.eval()
+    with torch.no_grad():
+        while context_count < (len(ds) // 2):
+            terminate_runs = 0
+            raw_text_len = 0
+
+            if mpu.is_pipeline_first_stage() \
+               and mpu.get_tensor_model_parallel_rank() == 0:
+                data_idx = 2 * input_pos - 1
+                raw_text = ds[data_idx]['context']
+                input_pos += 1
+                raw_text_len = len(raw_text)
+                context_tokens = tokenizer.tokenize(raw_text)
+                context_length = len(context_tokens)
+
+                if context_length >= (args.seq_length // 2):
+                    print("\nContext length", context_length,
+                            "\nPlease give smaller context (half of the "
+                            "sequence length)!", flush=True)
+                    continue
+            else:
+                context_tokens = tokenizer.tokenize("EMPTY TEXT")
+                context_length = 0
+
+            input_info = [terminate_runs, raw_text_len, context_length]
+            input_info_tensor = torch.cuda.LongTensor(input_info)
+            torch.distributed.all_reduce(input_info_tensor,
+                                         group=mpu.get_model_parallel_group())
+            terminate_runs = input_info_tensor[0].item()
+            raw_text_len = input_info_tensor[1].item()
+            context_length = input_info_tensor[2].item()
+
+            # For pipeline parallel we send context tokens to other stages
+            # so they get the lengths correct
+            if mpu.get_tensor_model_parallel_rank() == 0 \
+               and args.pipeline_model_parallel_size > 1:
+                if mpu.is_pipeline_first_stage():
+                    src = mpu.get_pipeline_model_parallel_first_rank()
+                    group = mpu.get_pipeline_model_parallel_group()
+                    context_tokens_tensor = torch.cuda.LongTensor(context_tokens)
+                    torch.distributed.broadcast(context_tokens_tensor, src, group)
+                else:
+                    src = mpu.get_pipeline_model_parallel_first_rank()
+                    group = mpu.get_pipeline_model_parallel_group()
+                    context_tokens_tensor = torch.empty(context_length,
+                                                        dtype=torch.int64,
+                                                        device=torch.device("cuda"))
+                    torch.distributed.broadcast(context_tokens_tensor, src, group)
+                    context_tokens = context_tokens_tensor.cpu().numpy().tolist()
+
+            token_stream = get_token_stream(model, [context_tokens])
+            for _, decode_tokens in enumerate(token_stream):
+                #print_rank_0('decode_token {}'.format(decode_tokens))
+                pass
+
+            if mpu.get_tensor_model_parallel_rank() == 0:
+                if mpu.is_pipeline_first_stage():
+
+                    decode_tokens, _ = decode_tokens
+                    decode_tokens = decode_tokens[0].cpu().numpy().tolist()
+                    trim_decode_tokens = tokenizer.detokenize(
+                        decode_tokens)[raw_text_len:]
+                    prediction_list.append(trim_decode_tokens.strip())
+                    label_list.append(ds[data_idx]['label_text'])
+
+                    # generation debug and write result to a file
+                    os.system('clear')
+                    print(f"\nContext:\n{raw_text}")
+                    print(f"\nMegatron-LM: {trim_decode_tokens}")
+                    fname_out.write("\nContext:\n")
+                    fname_out.write(raw_text)
+                    fname_out.write("\n\nMegatron-LM:")
+                    fname_out.write(trim_decode_tokens + "\n")
+
+            raw_text = None
+            context_count += 1
+
+        if mpu.get_tensor_model_parallel_rank() == 0 \
+           and mpu.is_pipeline_first_stage():
+                accuracy = accuracy_score(prediction_list, label_list)
+                precision, recall, f1, support = precision_recall_fscore_support(
+                    y_true=np.array(prediction_list),
+                    y_pred=np.array(label_list),
+                    average="weighted",
+                    beta=1.0,
+                    zero_division=0,
+                )
+
+                fewshot_info = f"k={args.fewshot_k}" if args.fewshot_k else ""
+                print(
+                    f" > |epoch: {epoch}| metrics for {name} {fewshot_info}"
+                    f" | accuracy = {accuracy*100:.2f} %"
+                    f" | precision = {precision*100:.2f} %"
+                    f" | recall = {recall*100:.2f} %"
+                    f" | f1 = {f1*100:.2f} %"
+                )
