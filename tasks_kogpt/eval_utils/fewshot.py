@@ -76,8 +76,8 @@ class FewshotDataset(Dataset):
                 return tokens[:-1], [tokens[-1]]
             label_text = text[label_start_idx:]
             context_text = text[:label_start_idx].strip()
-            context_tokens = tokenizer.tokenize(beginning_text)
-            label_tokens = tokenizer.tokenize(" " + last_text)
+            context_tokens = tokenizer.tokenize(context_text)
+            label_tokens = tokenizer.tokenize(" " + label_text)
             return context_text, label_text, context_tokens, label_tokens
 
         def _pad_or_cut(text_ids: List[int], pad_value=pad_id):
