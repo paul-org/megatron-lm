@@ -11,9 +11,7 @@ from typing import List
 from tqdm import tqdm
 from functools import partial
 from collections import OrderedDict
-from sklearn.metrics import (
-    precision_recall_fscore_support,
-    accuracy_score)
+from sklearn.metrics import precision_recall_fscore_support, accuracy_score
 
 from megatron import get_args
 from megatron import print_rank_0
@@ -40,7 +38,6 @@ from megatron.text_generation_utils import (
 
 
 class FewshotDataset(Dataset):
-
     def __init__(
         self,
         dataset_name,
@@ -73,22 +70,21 @@ class FewshotDataset(Dataset):
     def process_single_datapath(
         self, datapath, tokenizer, max_seq_length, pad_id, eod_id
     ):
-
         def split_text_label_tokens(text: str, label_start_idx: int, strict=True):
             if not strict:
                 tokens = tokenizer.tokenize(text)
                 return tokens[:-1], [tokens[-1]]
-            last_text = text[label_start_idx:]
-            beginning_text = text[:label_start_idx].strip()
-            beginning_tokens = tokenizer.tokenize(beginning_text)
-            last_token = tokenizer.tokenize(' ' + last_text)
-            return beginning_text, last_text, beginning_tokens, last_token
+            label_text = text[label_start_idx:]
+            context_text = text[:label_start_idx].strip()
+            context_tokens = tokenizer.tokenize(beginning_text)
+            label_tokens = tokenizer.tokenize(" " + last_text)
+            return context_text, label_text, context_tokens, label_tokens
 
         def _pad_or_cut(text_ids: List[int], pad_value=pad_id):
             if len(text_ids) < max_seq_length + 1:
                 text_ids.extend([pad_value] * (max_seq_length + 1 - len(text_ids)))
             else:
-                text_ids = text_ids[:max_seq_length + 1]
+                text_ids = text_ids[: max_seq_length + 1]
             return text_ids
 
         df = DataframeUtil.load_from_jsonl_file(datapath)
@@ -97,8 +93,7 @@ class FewshotDataset(Dataset):
         for idx, row in df.iterrows():
 
             context_text, label_text, cotext_tokens, label_tokens = split_text_label_tokens(row["text"], row["label_start_idx"])
-            target_label_mask = [0] * len(cotext_tokens)
-            target_label_mask += [1] * len(label_tokens)
+            target_label_mask = [0] * len(cotext_tokens) + [1] * len(label_tokens)
             text_ids = cotext_tokens + label_tokens
             end_of_token_index = min(len(text_ids), max_seq_length) - 1
             assert end_of_token_index > 0
@@ -119,7 +114,9 @@ class FewshotDataset(Dataset):
             samples.append(sample)
 
             if idx == 0:
-                print_rank_0("<context>\n{}\n\n<label>\n{}".format(context_text, label_text))
+                print_rank_0(
+                    "<context>\n{}\n\n<label>\n{}".format(context_text, label_text)
+                )
 
         return samples
 
@@ -134,7 +131,7 @@ def process_batch(batch):
     text = batch["text"].long().cuda().contiguous()  # [bs, seq]
     tokens_x = text[:, :-1].contiguous()  # [bs, seq], prev text
     tokens_y = text[:, 1:].contiguous()  # [bs, seq], next text
-    target_label_mask = batch['target_label_mask'].contiguous()
+    target_label_mask = batch["target_label_mask"].contiguous()
     labels = batch["label"].long().cuda().contiguous()
 
     # Get the masks and postition ids.
@@ -477,7 +474,7 @@ def generation_based_accuracy_calculation(name, model, dataloader, epoch, output
 
     # dataloader
     ds = dataloader.dataset
-    max_label_token_len = max([len(_data['context_label_token']) for _data in ds])
+    max_label_token_len = max([len(_data["context_label_token"]) for _data in ds])
 
     # args setting for text generation
     args.out_seq_length = max_label_token_len
@@ -503,16 +500,19 @@ def generation_based_accuracy_calculation(name, model, dataloader, epoch, output
             if mpu.is_pipeline_first_stage() \
                and mpu.get_tensor_model_parallel_rank() == 0:
                 data_idx = 2 * input_pos - 1
-                raw_text = ds[data_idx]['context']
+                raw_text = ds[data_idx]["context"]
                 input_pos += 1
                 raw_text_len = len(raw_text)
                 context_tokens = tokenizer.tokenize(raw_text)
                 context_length = len(context_tokens)
 
-                if context_length >= (args.seq_length // 2):
-                    print("\nContext length", context_length,
-                            "\nPlease give smaller context (half of the "
-                            "sequence length)!", flush=True)
+                if context_length >= args.seq_length:
+                    print(
+                        "\nContext length",
+                        context_length,
+                        "\nPlease give smaller context. the context is longer than sequence length",
+                        flush=True,
+                    )
                     continue
             else:
                 context_tokens = tokenizer.tokenize("EMPTY TEXT")
@@ -546,7 +546,6 @@ def generation_based_accuracy_calculation(name, model, dataloader, epoch, output
 
             token_stream = get_token_stream(model, [context_tokens])
             for _, decode_tokens in enumerate(token_stream):
-                #print_rank_0('decode_token {}'.format(decode_tokens))
                 pass
 
             if mpu.get_tensor_model_parallel_rank() == 0:
