@@ -276,7 +276,7 @@ class _GPT2BPETokenizer(AbstractTokenizer):
                                        special_tokens=special_tokens, max_len=None)
         self.eod_id = self.tokenizer.encoder['<|endoftext|>']
 
-        if len(special_tokens) > 0:
+        if special_tokens is not None and len(special_tokens) > 0:
             if "[SEP]" in special_tokens:
                 self.sep_id = self.tokenizer.special_tokens['[SEP]']
             if "[CTRL]" in special_tokens:

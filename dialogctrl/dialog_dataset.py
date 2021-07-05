@@ -29,18 +29,22 @@ def read_data(tokenizer, data_path, train_module):
                 response = splits[-1]
                 # only take the last three turns in the dialog context
                 turns = dialog_context.split(" [SEP] ")
-                # turns = turns[-3:]
+                turns = turns[-3:]
 
                 # input_ids
                 for idx, turn in enumerate(turns):
+                    if not (turn.endswith("?") or turn.endswith(".") or turn.endswith("!")):
+                        turn = turn + " ."
                     if idx == 0:
                         input_ids = tokenizer.tokenize(turn)
                     else:
-                        input_ids.extend([tokenizer.sep_id] + tokenizer.tokenize(turn))
+                        # input_ids.extend([tokenizer.sep_id] + tokenizer.tokenize(turn))
+                        input_ids.extend(tokenizer.tokenize(turn))
                 
                 if length_split > 2:
                     # when there is control sentence, add it into the input_ids
-                    input_ids.extend([tokenizer.ctrl_id] + tokenizer.tokenize(ctrl_sent))
+                    # input_ids.extend([tokenizer.ctrl_id] + tokenizer.tokenize(ctrl_sent))
+                    input_ids.extend(tokenizer.tokenize("( " + ctrl_sent + " ) ."))
 
                 # output_ids
                 output_ids = tokenizer.tokenize(response)
@@ -55,16 +59,35 @@ def read_data(tokenizer, data_path, train_module):
                 ctrl_code = splits[1] if length_split == 4 else None
 
                 turns = dialog_context.split(" [SEP] ")
-                last_turn = turns[-1]
-                
-                # input_ids
+                # last_turn = turns[-1]
+
+                # turns = turns[-3:]
+                # for idx, turn in enumerate(turns):
+                #     if idx == 0:
+                #         input_ids = tokenizer.tokenize(turn)
+                #     else:
+                #         # input_ids.extend([tokenizer.sep_id] + tokenizer.tokenize(turn))
+                #         input_ids.extend(tokenizer.tokenize(turn))
+
+                # # input_ids
+                # if ctrl_code:
+                #     ctrl_code_list = ctrl_code.split(" [CTRL] ")
+                #     for code in ctrl_code_list:
+                #         # input_ids.extend([tokenizer.ctrl_id] + tokenizer.tokenize(code))
+                #         input_ids.extend(tokenizer.tokenize(code + " ."))
+
+                # put control code at the begginning
+                input_ids = []
                 if ctrl_code:
-                    input_ids = tokenizer.tokenize(last_turn)
                     ctrl_code_list = ctrl_code.split(" [CTRL] ")
                     for code in ctrl_code_list:
-                        input_ids.extend([tokenizer.ctrl_id] + tokenizer.tokenize(code))
-                else:
-                    input_ids = tokenizer.tokenize(last_turn)
+                        input_ids.extend(tokenizer.tokenize("( " + code + " )"))
+                
+                turns = turns[-3:]
+                for turn in turns:
+                    if not (turn.endswith("?") or turn.endswith(".") or turn.endswith("!")):
+                        turn = turn + " ."
+                    input_ids.extend(tokenizer.tokenize(turn))
 
                 # output_ids
                 outputs = ctrl_sent
@@ -105,8 +128,9 @@ class ControlDialogDataset(torch.utils.data.Dataset):
         assert len(input_ids) < self.max_seq_len, "Set a larger max-seq-len!"
 
         # length_of_loss_mask == length_of_text - 1
-        text = input_ids + [self.sep_id] + output_ids + [self.eod_id]
-        loss_mask = [0]*len(input_ids) + [1]*(len(output_ids)+1)
+        # text = input_ids + [self.sep_id] + output_ids + [self.eod_id]
+        text = input_ids + output_ids + [self.eod_id]
+        loss_mask = [0]*(len(input_ids)-1) + [1]*(len(output_ids)+1)
 
         text_len = len(text)
         if text_len > self.max_seq_len+1:
