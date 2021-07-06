@@ -31,7 +31,7 @@ if [ "$TASK" == "" ]; then
             VALID_DATA="$PWD/../subtask-dataset/$TASK/sample/test.k$FEWSHOT_K.jsonl"
             VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/sample/$TASK/$MODEL_SIZE.$DATA_VERSION.fewshot.k$FEWSHOT_K.predict.jsonl"
             VALID_METRIC_FILE="$PWD/tasks_kogpt/result/sample/$TASK/$MODEL_SIZE.$DATA_VERSION.tsv"
-            GENERATION_RESULT_FILE="$PWD/tasks_kogpt/result/sample/$TASK/fewshot.k$FEWSHOT_K.generation.result.txt"
+            GENERATION_RESULT_FILE="$PWD/tasks_kogpt/result/$TASK/sample/fewshot.k$FEWSHOT_K.generation.result.txt"
             python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks_kogpt/main.py \
                 --task $TASK \
                 --fewshot \
@@ -55,7 +55,7 @@ else
         VALID_DATA="$PWD/../subtask-dataset/$TASK/sample/test.k$FEWSHOT_K.jsonl"
         VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/sample/$TASK/$MODEL_SIZE.$DATA_VERSION.fewshot.k$FEWSHOT_K.predict.jsonl"
         VALID_METRIC_FILE="$PWD/tasks_kogpt/result/sample/$TASK/$MODEL_SIZE.$DATA_VERSION.tsv"
-        GENERATION_RESULT_FILE="$PWD/tasks_kogpt/result/sample/$TASK/fewshot.k$FEWSHOT_K.generation.result.txt"
+        GENERATION_RESULT_FILE="$PWD/tasks_kogpt/result/$TASK/sample/fewshot.k$FEWSHOT_K.generation.result.txt"
         python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks_kogpt/main.py \
             --task $TASK \
             --fewshot \

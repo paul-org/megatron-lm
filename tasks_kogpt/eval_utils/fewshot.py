@@ -572,20 +572,20 @@ def generation_based_accuracy_calculation(name, model, dataloader, epoch, output
 
         if mpu.get_tensor_model_parallel_rank() == 0 \
            and mpu.is_pipeline_first_stage():
-                accuracy = accuracy_score(prediction_list, label_list)
-                precision, recall, f1, support = precision_recall_fscore_support(
-                    y_true=np.array(prediction_list),
-                    y_pred=np.array(label_list),
-                    average="weighted",
-                    beta=1.0,
-                    zero_division=0,
-                )
+            accuracy = accuracy_score(prediction_list, label_list)
+            precision, recall, f1, support = precision_recall_fscore_support(
+                y_true=np.array(prediction_list),
+                y_pred=np.array(label_list),
+                average="weighted",
+                beta=1.0,
+                zero_division=0,
+            )
 
-                fewshot_info = f"k={args.fewshot_k}" if args.fewshot_k else ""
-                print(
-                    f" > |epoch: {epoch}| metrics for {name} {fewshot_info}"
-                    f" | accuracy = {accuracy*100:.2f} %"
-                    f" | precision = {precision*100:.2f} %"
-                    f" | recall = {recall*100:.2f} %"
-                    f" | f1 = {f1*100:.2f} %"
-                )
+            fewshot_info = f"k={args.fewshot_k}" if args.fewshot_k else ""
+            print(
+                f" > |epoch: {epoch}| metrics for {name} {fewshot_info}"
+                f" | accuracy = {accuracy*100:.2f} %"
+                f" | precision = {precision*100:.2f} %"
+                f" | recall = {recall*100:.2f} %"
+                f" | f1 = {f1*100:.2f} %"
+            )
