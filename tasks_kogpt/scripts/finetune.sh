@@ -11,7 +11,7 @@ fi
 
 EPOCHS="10"
 if [ "$TASK" == "" ]; then
-    for TASK in $TASK_LIST; do
+    for TASK in $FINETUNE_TASKS; do
         echo
         echo "MODEL_SIZE: $MODEL_SIZE, TASK: $TASK, EPOCHS: $EPOCHS"
         TRAIN_DATA="$PWD/../subtask-dataset/$TASK/train.jsonl"

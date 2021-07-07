@@ -36,7 +36,7 @@ if [ "$TASK" == "" ]; then
         esac
     done
 
-    for TASK in $TASK_LIST; do
+    for TASK in $FEWSHOT_TASKS; do
         fewshot_k_list $TASK
         for FEWSHOT_K in $FEWSHOT_K_LIST; do
             sbatch $PWD/tasks_kogpt/scripts_slurm/_fewshot.gpus$GPUS_PER_NODE.sh $MODEL_SIZE $TASK $FEWSHOT_K $JOB_GROUP

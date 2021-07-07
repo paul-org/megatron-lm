@@ -3,7 +3,8 @@ TASK=$2
 PWD=$(pwd)
 DATA_VERSION="0.1.6"
 
-TASK_LIST="cola kobest_boolq kobest_nsmc kornli korsts nsmc paws qpairs"
+FINETUNE_TASKS="cola kobest_boolq kobest_copa kobest_nsmc kobest_sau kornli korsts nsmc paws qpairs"
+FEWSHOT_TASKS="cola kobest_boolq kobest_copa kobest_hellaswag kobest_nsmc kornli korsts nsmc paws qpairs"
 
 mkdir -p $PWD/tasks_kogpt/logs
 mkdir -p $PWD/tasks_kogpt/result
@@ -22,7 +23,8 @@ else
     echo "[Usage]"
     echo "$0 <model> <task>"
     echo " <model>: one of '$MODEL_SIZE_LIST'"
-    echo " <task> : one of '$TASK_LIST'"
+    echo " <task> : if you want to finetune, one of '$FINETUNE_TASKS'"
+    echo "          if you want to fewshot, one of '$FEWSHOT_TASKS'"
     echo "          run all tasks if <task> is empty"
     echo
     echo "[Examples]"

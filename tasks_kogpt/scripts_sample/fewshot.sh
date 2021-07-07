@@ -23,7 +23,7 @@ function fewshot_k_list() {
 
 MICRO_BATCH_SIZE="64" # overwrite this variable in _args_gpt3_xxx.sh
 if [ "$TASK" == "" ]; then
-    for TASK in $TASK_LIST; do
+    for TASK in $FEWSHOT_TASKS; do
         fewshot_k_list $TASK
         for FEWSHOT_K in $FEWSHOT_K_LIST; do
             echo

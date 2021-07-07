@@ -12,7 +12,7 @@ fi
 EPOCHS="1"
 MICRO_BATCH_SIZE="4" # overwrite this variable in _args_gpt3_xxx.sh
 if [ "$TASK" == "" ]; then
-    for TASK in $TASK_LIST; do
+    for TASK in $FINETUNE_TASKS; do
         echo
         echo "MODEL_SIZE: $MODEL_SIZE, TASK: $TASK, EPOCHS: $EPOCHS"
         TRAIN_DATA="$PWD/../subtask-dataset/$TASK/sample/train.jsonl"
