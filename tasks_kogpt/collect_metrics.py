@@ -4,8 +4,21 @@ import argparse
 
 import pandas as pd
 
-kobest_tasks = ["kobest_boolq", "kobest_nsmc", "kobest_copa", "kobest_hellaswag", "kobest_sau"]
-koglue_tasks = ["cola", "kornli", "korsts", "nsmc", "paws", "qpairs"]
+kobest_tasks = [
+    "kobest_boolq",
+    "kobest_nsmc",
+    "kobest_copa",
+    "kobest_hellaswag",
+    "kobest_sau",
+]
+koglue_tasks = [
+    "cola",
+    "kornli",
+    "korsts",
+    "nsmc",
+    "paws",
+    "qpairs",
+]
 
 
 def pick_best(

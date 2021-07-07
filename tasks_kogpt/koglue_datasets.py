@@ -56,7 +56,7 @@ class KoGlueConfig(datasets.BuilderConfig):
           **kwargs: keyword arguments forwarded to super.
         """
         super(KoGlueConfig, self).__init__(
-            version=datasets.Version("21.06.32", ""), **kwargs
+            version=datasets.Version("21.07.08", ""), **kwargs
         )
         self.text_features = text_features
         self.label_column = label_column
@@ -88,9 +88,9 @@ class KoGlueDatasets(datasets.GeneratorBasedBuilder):
             text_features={"text": "text"},
             label_classes=[0, 1],
             label_column="label",
-            data_dir=os.path.join(SUBTASK_DATASET_DIR, "cola"),
+            data_dir=os.path.join(SUBTASK_DATASET_DIR, "cola", "finetune"),
             citation=textwrap.dedent(""""""),
-            url="https://github.com/SKT-LSL/subtask-dataset/tree/main/cola",
+            url="https://github.com/SKT-LSL/subtask-dataset/tree/main/cola/finetune",
         ),
         KoGlueConfig(
             name="kornli",
@@ -105,9 +105,9 @@ class KoGlueDatasets(datasets.GeneratorBasedBuilder):
             text_features={"text1": "text1", "text2": "text2"},
             label_classes=[0, 1, 2],
             label_column="label",
-            data_dir=os.path.join(SUBTASK_DATASET_DIR, "kornli"),
+            data_dir=os.path.join(SUBTASK_DATASET_DIR, "kornli", "finetune"),
             citation=textwrap.dedent(""""""),
-            url="https://github.com/SKT-LSL/subtask-dataset/tree/main/kornli",
+            url="https://github.com/SKT-LSL/subtask-dataset/tree/main/kornli/finetune",
         ),
         KoGlueConfig(
             name="korsts",
@@ -121,9 +121,9 @@ class KoGlueDatasets(datasets.GeneratorBasedBuilder):
             ),
             text_features={"text1": "text1", "text2": "text2"},
             label_column="label",
-            data_dir=os.path.join(SUBTASK_DATASET_DIR, "korsts"),
+            data_dir=os.path.join(SUBTASK_DATASET_DIR, "korsts", "finetune"),
             citation=textwrap.dedent(""""""),
-            url="https://github.com/SKT-LSL/subtask-dataset/tree/main/korsts",
+            url="https://github.com/SKT-LSL/subtask-dataset/tree/main/korsts/finetune",
         ),
         KoGlueConfig(
             name="nsmc",
@@ -138,9 +138,9 @@ class KoGlueDatasets(datasets.GeneratorBasedBuilder):
             text_features={"text": "text"},
             label_classes=[0, 1],
             label_column="label",
-            data_dir=os.path.join(SUBTASK_DATASET_DIR, "nsmc"),
+            data_dir=os.path.join(SUBTASK_DATASET_DIR, "nsmc", "finetune"),
             citation=textwrap.dedent(""""""),
-            url="https://github.com/SKT-LSL/subtask-dataset/tree/main/nsmc",
+            url="https://github.com/SKT-LSL/subtask-dataset/tree/main/nsmc/finetune",
         ),
         KoGlueConfig(
             name="paws",
@@ -155,9 +155,9 @@ class KoGlueDatasets(datasets.GeneratorBasedBuilder):
             text_features={"text1": "text1", "text2": "text2"},
             label_classes=[0, 1],
             label_column="label",
-            data_dir=os.path.join(SUBTASK_DATASET_DIR, "paws"),
+            data_dir=os.path.join(SUBTASK_DATASET_DIR, "paws", "finetune"),
             citation=textwrap.dedent(""""""),
-            url="https://github.com/SKT-LSL/subtask-dataset/tree/main/paws",
+            url="https://github.com/SKT-LSL/subtask-dataset/tree/main/paws/finetune",
         ),
         KoGlueConfig(
             name="qpairs",
@@ -172,9 +172,9 @@ class KoGlueDatasets(datasets.GeneratorBasedBuilder):
             text_features={"text1": "text1", "text2": "text2"},
             label_classes=[0, 1],
             label_column="label",
-            data_dir=os.path.join(SUBTASK_DATASET_DIR, "qpairs"),
+            data_dir=os.path.join(SUBTASK_DATASET_DIR, "qpairs", "finetune"),
             citation=textwrap.dedent(""""""),
-            url="https://github.com/SKT-LSL/subtask-dataset/tree/main/qpairs",
+            url="https://github.com/SKT-LSL/subtask-dataset/tree/main/qpairs/finetune",
         ),
     ]
 
@@ -233,8 +233,7 @@ class KoGlueDatasets(datasets.GeneratorBasedBuilder):
     def _generate_examples(self, data_file, split):
         df: pd.DataFrame = self.load_from_jsonl_file(data_file)
         for _, row in df.iterrows():
-            row = row.to_dict()
-            yield row["id"], row
+            yield row["id"], row.to_dict()
 
 
 if __name__ == "__main__":

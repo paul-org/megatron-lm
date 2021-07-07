@@ -56,7 +56,7 @@ class KoBestConfig(datasets.BuilderConfig):
           **kwargs: keyword arguments forwarded to super.
         """
         super(KoBestConfig, self).__init__(
-            version=datasets.Version("21.6.31", ""), **kwargs
+            version=datasets.Version("21.07.08", ""), **kwargs
         )
         self.text_features = text_features
         self.label_column = label_column
@@ -79,43 +79,74 @@ class KoBestDatasets(datasets.GeneratorBasedBuilder):
             name="kobest_boolq",
             description=textwrap.dedent(
                 """\
+                BoolQ(Boolean Questions)
                 예시문을 주고 이와 관련된 yes/no 질문을 던져 정답을 맞추는지 보는 테스트
+                - 0: 예시문에 대한 질문이 거짓임 (false)
+                - 1: 예시문에 대한 질문이 참임 (true)
                 """
             ),
             text_features={"text1": "text1", "text2": "text2"},
             label_classes=[0, 1],
             label_column="label",
-            data_dir=os.path.join(SUBTASK_DATASET_DIR, "kobest_boolq"),
+            data_dir=os.path.join(SUBTASK_DATASET_DIR, "kobest_boolq", "finetune"),
             citation=textwrap.dedent(""""""),
-            url="https://github.com/SKT-LSL/subtask-dataset/tree/main/kobest_boolq",
+            url="https://github.com/SKT-LSL/subtask-dataset/tree/main/kobest_boolq/finetune",
         ),
         KoBestConfig(
             name="kobest_copa",
             description=textwrap.dedent(
                 """\
+                COPA(Choice of Plausible Alternatives)
                 예시문과 선택 문장 2개를 제시하고, 예시문의 원인/결과가 어느 것인지 고르는 테스트
+                - 0: False. text1의 결과가 text2이다. (=text2의 원인이 text1이다.)
+                - 1: True. text1의 결과가 text2가 아니다. (=text2의 원인이 text1이 아니다.)
                 """
             ),
             text_features={"text1": "text1", "text2": "text2"},
             label_classes=[0, 1],
             label_column="label",
-            data_dir=os.path.join(SUBTASK_DATASET_DIR, "kobest_copa"),
+            data_dir=os.path.join(SUBTASK_DATASET_DIR, "kobest_copa", "finetune"),
             citation=textwrap.dedent(""""""),
-            url="https://github.com/SKT-LSL/subtask-dataset/tree/main/kobest_copa",
+            url="https://github.com/SKT-LSL/subtask-dataset/tree/main/kobest_copa/finetune",
         ),
         KoBestConfig(
             name="kobest_nsmc",
             description=textwrap.dedent(
                 """\
+                NSMC (Naver sentiment movie corpus v1.0)
                 주어진 문장의 감정을 Good/Bad로 추론
+                - 0: 부정 (negative)
+                - 1: 긍정 (positive)
                 """
             ),
             text_features={"text": "text"},
             label_classes=[0, 1],
             label_column="label",
-            data_dir=os.path.join(SUBTASK_DATASET_DIR, "kobest_nsmc"),
+            data_dir=os.path.join(SUBTASK_DATASET_DIR, "kobest_nsmc", "finetune"),
             citation=textwrap.dedent(""""""),
-            url="https://github.com/SKT-LSL/subtask-dataset/tree/main/kobest_nsmc",
+            url="https://github.com/SKT-LSL/subtask-dataset/tree/main/kobest_nsmc/finetune",
+        ),
+        KoBestConfig(
+            name="kobest_sau",
+            description=textwrap.dedent(
+                """\
+                SAU(SpeechAct Understanding)
+                주어진 문장의 speech act를 예측하는 task
+                - 0: FR-조각구
+                - 1: S-서술
+                - 2: Q-질문
+                - 3: C-요구
+                - 4: RQ-수사의문문
+                - 5: RC-수사명령
+                - 6: IU-억양
+                """
+            ),
+            text_features={"text": "text"},
+            label_classes=[0, 1, 2, 3, 4, 5, 6],
+            label_column="label",
+            data_dir=os.path.join(SUBTASK_DATASET_DIR, "kobest_nsmc", "finetune"),
+            citation=textwrap.dedent(""""""),
+            url="https://github.com/SKT-LSL/subtask-dataset/tree/main/kobest_sau/finetune",
         ),
     ]
 
@@ -171,7 +202,7 @@ class KoBestDatasets(datasets.GeneratorBasedBuilder):
                 rows.append(json.loads(line))
         return pd.DataFrame(rows)
 
-    def _generate_examples(self, data_file, split, example_dir="sample"):
+    def _generate_examples(self, data_file, split):
         df: pd.DataFrame = self.load_from_jsonl_file(data_file)
         for _, row in df.iterrows():
             yield row["id"], row.to_dict()
