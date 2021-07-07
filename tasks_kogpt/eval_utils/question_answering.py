@@ -4,6 +4,7 @@
 
 import os
 import time
+import datasets
 import torch
 from torch.utils.data import Dataset
 import numpy as np
@@ -23,7 +24,6 @@ from megatron.schedules import get_forward_backward_func
 
 from tasks_kogpt.finetune_utils import build_data_loader
 from tasks_kogpt.utils.tokenizer_util import TokenizerUtil
-from tasks_kogpt.utils.dataframe_util import DataframeUtil
 from tasks_kogpt.utils.metric_file import MetricFile
 from tasks_kogpt.finetune_utils import process_batch
 
@@ -68,10 +68,22 @@ class QuestionAnsweringDataset(Dataset):
                 text_ids = text_ids[:max_seq_length]
             return text_ids
 
-        df = DataframeUtil.load_from_jsonl_file(datapath)
+        args = get_args()
+        train_or_test = os.path.basename(datapath).replace(".jsonl", "")
+        if "sample/" in datapath:
+            split = f"{train_or_test}[:10]+{train_or_test}[-10:]"
+        else:
+            split = train_or_test
+
+        dataset_group = (
+            "kobest_datasets" if args.task.startswith("kobest") else "koglue_datasets"
+        )
+        dataset = datasets.load_dataset(
+            f"tasks_kogpt/{dataset_group}.py", args.task, split=split
+        )
 
         samples = []
-        for _, row in df.iterrows():
+        for row in dataset:
             for text_ids in self.template_func(row):
                 end_of_token_index = min(len(text_ids), max_seq_length) - 1
                 assert end_of_token_index > 0
