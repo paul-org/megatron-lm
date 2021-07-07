@@ -4,6 +4,7 @@
 
 import os
 import time
+import datasets
 import torch
 from torch.utils.data import Dataset
 import numpy as np
@@ -23,18 +24,9 @@ from megatron.schedules import get_forward_backward_func
 
 from tasks_kogpt.finetune_utils import build_data_loader
 from tasks_kogpt.utils.tokenizer_util import TokenizerUtil
-from tasks_kogpt.utils.dataframe_util import DataframeUtil
 from tasks_kogpt.utils.metric_file import MetricFile
 from megatron.utils import get_ltor_masks_and_position_ids_and_pad_loss
-from megatron.text_generation_utils import (
-    pad_batch,
-    top_k_logits,
-    switch,
-    get_token_stream,
-    sample_sequence_batch,
-    forward_step,
-    get_batch
-)
+from megatron.text_generation_utils import get_token_stream
 
 
 class FewshotDataset(Dataset):
@@ -87,12 +79,29 @@ class FewshotDataset(Dataset):
                 text_ids = text_ids[: max_seq_length + 1]
             return text_ids
 
-        df = DataframeUtil.load_from_jsonl_file(datapath)
+        args = get_args()
+        train_or_test = os.path.basename(datapath).replace(".jsonl", "").replace("test.", "")
+        if args.examples_data:
+            split = f"{train_or_test}[:10]+{train_or_test}[-10:]"
+        else:
+            split = train_or_test
+
+        dataset_group = (
+            "kobest_fewshot_datasets" if args.task.startswith("kobest") else "koglue_fewshot_datasets"
+        )
+        dataset = datasets.load_dataset(
+            f"tasks_kogpt/{dataset_group}.py", args.task, split=split
+        )
 
         samples = []
-        for idx, row in df.iterrows():
+        for idx, row in enumerate(dataset):
 
-            context_text, label_text, cotext_tokens, label_tokens = split_text_label_tokens(row["text"], row["label_start_idx"])
+            (
+                context_text,
+                label_text,
+                cotext_tokens,
+                label_tokens,
+            ) = split_text_label_tokens(row["text"], row["label_start_idx"])
             target_label_mask = [0] * len(cotext_tokens) + [1] * len(label_tokens)
             text_ids = cotext_tokens + label_tokens
             end_of_token_index = min(len(text_ids), max_seq_length) - 1
@@ -101,7 +110,7 @@ class FewshotDataset(Dataset):
             text_ids = _pad_or_cut(text_ids)
             target_label_mask = _pad_or_cut(target_label_mask, pad_value=0)
             sample = {
-                "id": int(row["id"]),
+                "id": int(row["org_id"]),
                 "label": int(row["label"]),
                 "context_label": int(row["context_label"]),
                 "text": np.array(text_ids, dtype=np.int64),
@@ -109,7 +118,7 @@ class FewshotDataset(Dataset):
                 "label_text": str(row.get("label_str", "")),
                 "context_label_token": np.array(label_tokens),
                 "end_of_token_index": int(end_of_token_index),
-                "target_label_mask": np.array(target_label_mask[1:])
+                "target_label_mask": np.array(target_label_mask[1:]),
             }
             samples.append(sample)
 
@@ -151,7 +160,12 @@ def process_batch(batch):
     )
     assert args.micro_batch_size >= tokens_x.shape[0]
     assert args.seq_length == tokens_x.shape[1]
-    assert tokens_x.shape == tokens_y.shape == loss_eod_mask.shape == target_label_mask.shape
+    assert (
+        tokens_x.shape
+        == tokens_y.shape
+        == loss_eod_mask.shape
+        == target_label_mask.shape
+    )
     assert tokens_x.shape == loss_pad_mask.shape == position_ids.shape
     assert [tokens_x.shape[0]] == list(labels.shape)
     assert [1, 1, tokens_x.shape[1], tokens_x.shape[1]] == list(attention_mask.shape)
@@ -197,7 +211,7 @@ def accuracy_func_provider(single_dataset_provider):
 
             if args.gen_based_eval:
                 output = generation_based_accuracy_calculation(
-                name, model, dataloader, epoch, output_predictions
+                    name, model, dataloader, epoch, output_predictions
                 )
             else:
                 output = calculate_correct_answers(
@@ -242,16 +256,25 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
         args.orig_global_batch_size // micro_batch_size_times_data_parallel
     )
 
-    def loss_func(output_predictions, labels, tokens, loss_pad_mask, target_label_mask, output_tensor):
+    def loss_func(
+        output_predictions,
+        labels,
+        tokens,
+        loss_pad_mask,
+        target_label_mask,
+        output_tensor,
+    ):
         tokenizer_util = TokenizerUtil(get_tokenizer())
         if args.debug_print:
             print(tokenizer_util.detokenize_wo_pad(tokens, sep="\n\n"))
 
         # Compute the correct answers.(apply target-label mask)
-        loss_tensor = (
-            output_tensor.float() * target_label_mask.to(device='cuda')
+        loss_tensor = output_tensor.float() * target_label_mask.to(
+            device="cuda"
         )  # [bs, seq] target label = 1, else= 0
-        loss_wo_pad = torch.sum(loss_tensor, -1) / torch.sum(target_label_mask.to(device='cuda'), 1)  # normalize loss
+        loss_wo_pad = torch.sum(loss_tensor, -1) / torch.sum(
+            target_label_mask.to(device="cuda"), 1
+        )  # normalize loss
         assert list(loss_wo_pad.shape) == [output_tensor.shape[0]]  # [bs]
 
         loss_dict = {}
@@ -307,7 +330,9 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
 
         id2predict = {}
         for _id, losses in id2losses.items():
-            assert len(losses) == ds.num_classes, f"len(losses) must be {ds.num_classes}, but {len(losses)}"
+            assert (
+                len(losses) == ds.num_classes
+            ), f"len(losses) must be {ds.num_classes}, but {len(losses)}"
             id2predict[_id] = min(losses.keys(), key=lambda k: losses[k])
 
         # Add to the counters.
@@ -467,7 +492,9 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
             return 0, 0
 
 
-def generation_based_accuracy_calculation(name, model, dataloader, epoch, output_predictions):
+def generation_based_accuracy_calculation(
+    name, model, dataloader, epoch, output_predictions
+):
 
     args = get_args()
     tokenizer = get_tokenizer()
@@ -497,8 +524,10 @@ def generation_based_accuracy_calculation(name, model, dataloader, epoch, output
             terminate_runs = 0
             raw_text_len = 0
 
-            if mpu.is_pipeline_first_stage() \
-               and mpu.get_tensor_model_parallel_rank() == 0:
+            if (
+                mpu.is_pipeline_first_stage()
+                and mpu.get_tensor_model_parallel_rank() == 0
+            ):
                 data_idx = 2 * input_pos - 1
                 raw_text = ds[data_idx]["context"]
                 input_pos += 1
@@ -520,16 +549,19 @@ def generation_based_accuracy_calculation(name, model, dataloader, epoch, output
 
             input_info = [terminate_runs, raw_text_len, context_length]
             input_info_tensor = torch.cuda.LongTensor(input_info)
-            torch.distributed.all_reduce(input_info_tensor,
-                                         group=mpu.get_model_parallel_group())
+            torch.distributed.all_reduce(
+                input_info_tensor, group=mpu.get_model_parallel_group()
+            )
             terminate_runs = input_info_tensor[0].item()
             raw_text_len = input_info_tensor[1].item()
             context_length = input_info_tensor[2].item()
 
             # For pipeline parallel we send context tokens to other stages
             # so they get the lengths correct
-            if mpu.get_tensor_model_parallel_rank() == 0 \
-               and args.pipeline_model_parallel_size > 1:
+            if (
+                mpu.get_tensor_model_parallel_rank() == 0
+                and args.pipeline_model_parallel_size > 1
+            ):
                 if mpu.is_pipeline_first_stage():
                     src = mpu.get_pipeline_model_parallel_first_rank()
                     group = mpu.get_pipeline_model_parallel_group()
@@ -538,9 +570,9 @@ def generation_based_accuracy_calculation(name, model, dataloader, epoch, output
                 else:
                     src = mpu.get_pipeline_model_parallel_first_rank()
                     group = mpu.get_pipeline_model_parallel_group()
-                    context_tokens_tensor = torch.empty(context_length,
-                                                        dtype=torch.int64,
-                                                        device=torch.device("cuda"))
+                    context_tokens_tensor = torch.empty(
+                        context_length, dtype=torch.int64, device=torch.device("cuda")
+                    )
                     torch.distributed.broadcast(context_tokens_tensor, src, group)
                     context_tokens = context_tokens_tensor.cpu().numpy().tolist()
 
@@ -553,13 +585,14 @@ def generation_based_accuracy_calculation(name, model, dataloader, epoch, output
 
                     decode_tokens, _ = decode_tokens
                     decode_tokens = decode_tokens[0].cpu().numpy().tolist()
-                    trim_decode_tokens = tokenizer.detokenize(
-                        decode_tokens)[raw_text_len:]
+                    trim_decode_tokens = tokenizer.detokenize(decode_tokens)[
+                        raw_text_len:
+                    ]
                     prediction_list.append(trim_decode_tokens.strip())
-                    label_list.append(ds[data_idx]['label_text'])
+                    label_list.append(ds[data_idx]["label_text"])
 
                     # generation debug and write result to a file
-                    os.system('clear')
+                    os.system("clear")
                     print(f"\nContext:\n{raw_text}")
                     print(f"\nMegatron-LM: {trim_decode_tokens}")
                     fname_out.write("\nContext:\n")
@@ -570,8 +603,7 @@ def generation_based_accuracy_calculation(name, model, dataloader, epoch, output
             raw_text = None
             context_count += 1
 
-        if mpu.get_tensor_model_parallel_rank() == 0 \
-           and mpu.is_pipeline_first_stage():
+        if mpu.get_tensor_model_parallel_rank() == 0 and mpu.is_pipeline_first_stage():
             accuracy = accuracy_score(prediction_list, label_list)
             precision, recall, f1, support = precision_recall_fscore_support(
                 y_true=np.array(prediction_list),
