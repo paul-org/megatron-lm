@@ -25,3 +25,6 @@ result/
 # settings
 .devcontainer
 *.vscode
+
+# Huggingface datasets lock
+*.lock
