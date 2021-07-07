@@ -12,7 +12,7 @@ fi
 function fewshot_k_list() {
     _TASK=$1
     FEWSHOT_K_LIST=""
-    for f in ../subtask-dataset/$_TASK/test.k*.jsonl; do
+    for f in ../subtask-dataset/$_TASK/fewshot/test.k*.jsonl; do
         IFS="/."
         set -- ${f%.*}
         FEWSHOT_K_LIST="$FEWSHOT_K_LIST $(echo $7 | sed -e "s/k//g")"
@@ -28,10 +28,10 @@ if [ "$TASK" == "" ]; then
         for FEWSHOT_K in $FEWSHOT_K_LIST; do
             echo
             echo "MODEL_SIZE: $MODEL_SIZE, TASK: $TASK, FEWSHOT_K: $FEWSHOT_K"
-            VALID_DATA="$PWD/../subtask-dataset/$TASK/sample/test.k$FEWSHOT_K.jsonl"
-            VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/sample/$TASK/$MODEL_SIZE.$DATA_VERSION.fewshot.k$FEWSHOT_K.predict.jsonl"
-            VALID_METRIC_FILE="$PWD/tasks_kogpt/result/sample/$TASK/$MODEL_SIZE.$DATA_VERSION.tsv"
-            GENERATION_RESULT_FILE="$PWD/tasks_kogpt/result/$TASK/sample/fewshot.k$FEWSHOT_K.generation.result.txt"
+            VALID_DATA="$PWD/../subtask-dataset/$TASK/fewshot/test.k$FEWSHOT_K.jsonl"
+            VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/example/$TASK/$MODEL_SIZE.$DATA_VERSION.fewshot.k$FEWSHOT_K.predict.jsonl"
+            VALID_METRIC_FILE="$PWD/tasks_kogpt/result/example/$TASK/$MODEL_SIZE.$DATA_VERSION.tsv"
+            GENERATION_RESULT_FILE="$PWD/tasks_kogpt/result/$TASK/example/fewshot.k$FEWSHOT_K.generation.result.txt"
             python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks_kogpt/main.py \
                 --task $TASK \
                 --fewshot \
@@ -52,10 +52,10 @@ else
     for FEWSHOT_K in $FEWSHOT_K_LIST; do
         echo
         echo "MODEL_SIZE: $MODEL_SIZE, TASK: $TASK, FEWSHOT_K: $FEWSHOT_K"
-        VALID_DATA="$PWD/../subtask-dataset/$TASK/sample/test.k$FEWSHOT_K.jsonl"
-        VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/sample/$TASK/$MODEL_SIZE.$DATA_VERSION.fewshot.k$FEWSHOT_K.predict.jsonl"
-        VALID_METRIC_FILE="$PWD/tasks_kogpt/result/sample/$TASK/$MODEL_SIZE.$DATA_VERSION.tsv"
-        GENERATION_RESULT_FILE="$PWD/tasks_kogpt/result/$TASK/sample/fewshot.k$FEWSHOT_K.generation.result.txt"
+        VALID_DATA="$PWD/../subtask-dataset/$TASK/fewshot/test.k$FEWSHOT_K.jsonl"
+        VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/example/$TASK/$MODEL_SIZE.$DATA_VERSION.fewshot.k$FEWSHOT_K.predict.jsonl"
+        VALID_METRIC_FILE="$PWD/tasks_kogpt/result/example/$TASK/$MODEL_SIZE.$DATA_VERSION.tsv"
+        GENERATION_RESULT_FILE="$PWD/tasks_kogpt/result/$TASK/example/fewshot.k$FEWSHOT_K.generation.result.txt"
         python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks_kogpt/main.py \
             --task $TASK \
             --fewshot \

@@ -15,10 +15,10 @@ if [ "$TASK" == "" ]; then
     for TASK in $FINETUNE_TASKS; do
         echo
         echo "MODEL_SIZE: $MODEL_SIZE, TASK: $TASK, EPOCHS: $EPOCHS"
-        TRAIN_DATA="$PWD/../subtask-dataset/$TASK/sample/train.jsonl"
-        VALID_DATA="$PWD/../subtask-dataset/$TASK/sample/test.jsonl"
-        VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/sample/$TASK/$MODEL_SIZE.$DATA_VERSION.finetune.e$EPOCHS.predict.jsonl"
-        VALID_METRIC_FILE="$PWD/tasks_kogpt/result/sample/$TASK/$MODEL_SIZE.$DATA_VERSION.tsv"
+        TRAIN_DATA="$PWD/../subtask-dataset/$TASK/finetune/train.jsonl"
+        VALID_DATA="$PWD/../subtask-dataset/$TASK/finetune/test.jsonl"
+        VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/example/$TASK/$MODEL_SIZE.$DATA_VERSION.finetune.e$EPOCHS.predict.jsonl"
+        VALID_METRIC_FILE="$PWD/tasks_kogpt/result/example/$TASK/$MODEL_SIZE.$DATA_VERSION.tsv"
         CHECKPOINT_PATH="$PWD/checkpoints/$TASK"
         python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks_kogpt/main.py \
             --task $TASK \
@@ -36,10 +36,10 @@ if [ "$TASK" == "" ]; then
 else
     echo
     echo "MODEL_SIZE: $MODEL_SIZE, TASK: $TASK, EPOCHS: $EPOCHS"
-    TRAIN_DATA="$PWD/../subtask-dataset/$TASK/sample/train.jsonl"
-    VALID_DATA="$PWD/../subtask-dataset/$TASK/sample/test.jsonl"
-    VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/sample/$TASK/$MODEL_SIZE.$DATA_VERSION.finetune.e$EPOCHS.predict.jsonl"
-    VALID_METRIC_FILE="$PWD/tasks_kogpt/result/sample/$TASK/$MODEL_SIZE.$DATA_VERSION.tsv"
+    TRAIN_DATA="$PWD/../subtask-dataset/$TASK/finetune/train.jsonl"
+    VALID_DATA="$PWD/../subtask-dataset/$TASK/finetune/test.jsonl"
+    VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/example/$TASK/$MODEL_SIZE.$DATA_VERSION.finetune.e$EPOCHS.predict.jsonl"
+    VALID_METRIC_FILE="$PWD/tasks_kogpt/result/example/$TASK/$MODEL_SIZE.$DATA_VERSION.tsv"
     CHECKPOINT_PATH="$PWD/checkpoints/$TASK"
     python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks_kogpt/main.py \
         --task $TASK \

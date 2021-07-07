@@ -34,8 +34,8 @@ fi
 LOG_PATH=$PWD/tasks_kogpt/logs
 ENROOT_IMAGE_PATH=$PWD/enroot_image
 
-TRAIN_DATA="$PWD/../subtask-dataset/$TASK/train.jsonl"
-VALID_DATA="$PWD/../subtask-dataset/$TASK/test.jsonl"
+TRAIN_DATA="$PWD/../subtask-dataset/$TASK/finetune/train.jsonl"
+VALID_DATA="$PWD/../subtask-dataset/$TASK/finetune/test.jsonl"
 VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/$JOB_GROUP/$TASK/$MODEL_SIZE.$DATA_VERSION.finetune.e$EPOCHS.predict.jsonl"
 VALID_METRIC_FILE="$PWD/tasks_kogpt/result/$JOB_GROUP/$TASK/$MODEL_SIZE.$DATA_VERSION.tsv"
 CHECKPOINT_PATH="$PWD/checkpoints/$TASK"

@@ -17,7 +17,7 @@ fi
 function fewshot_k_list() {
     _TASK=$1
     FEWSHOT_K_LIST=""
-    for f in ../subtask-dataset/$_TASK/test.k*.jsonl; do
+    for f in ../subtask-dataset/$_TASK/fewshot/test.k*.jsonl; do
         IFS="/."
         set -- ${f%.*}
         FEWSHOT_K_LIST="$FEWSHOT_K_LIST $(echo $7 | sed -e "s/k//g")"
