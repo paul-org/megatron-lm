@@ -35,6 +35,7 @@ if [ "$TASK" == "" ]; then
                 --task $TASK \
                 --fewshot \
                 --fewshot-k $FEWSHOT_K \
+                --examples-data \
                 --valid-data $VALID_DATA \
                 --valid-predict-file $VALID_PREDICT_FILE \
                 --valid-metric-file $VALID_METRIC_FILE \
@@ -46,14 +47,15 @@ else
     fewshot_k_list $TASK
     for FEWSHOT_K in $FEWSHOT_K_LIST; do
         echo
-        VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/example/$TASK/$MODEL_SIZE.$DATA_VERSION.fewshot.k$FEWSHOT_K.predict.jsonl"
-        VALID_METRIC_FILE="$PWD/tasks_kogpt/result/example/$TASK/$MODEL_SIZE.$DATA_VERSION.tsv"
         echo "MODEL_SIZE: $MODEL_SIZE, TASK: $TASK, FEWSHOT_K: $FEWSHOT_K"
         VALID_DATA="$PWD/../subtask-dataset/$TASK/fewshot/test.k$FEWSHOT_K.jsonl"
+        VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/example/$TASK/$MODEL_SIZE.$DATA_VERSION.fewshot.k$FEWSHOT_K.predict.jsonl"
+        VALID_METRIC_FILE="$PWD/tasks_kogpt/result/example/$TASK/$MODEL_SIZE.$DATA_VERSION.tsv"
         python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks_kogpt/main.py \
             --task $TASK \
             --fewshot \
             --fewshot-k $FEWSHOT_K \
+            --examples-data \
             --valid-data $VALID_DATA \
             --valid-predict-file $VALID_PREDICT_FILE \
             --valid-metric-file $VALID_METRIC_FILE \

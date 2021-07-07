@@ -24,6 +24,7 @@ if [ "$TASK" == "" ]; then
             --task $TASK \
             --finetune \
             --epochs $EPOCHS \
+            --examples-data \
             --train-data $TRAIN_DATA \
             --valid-data $VALID_DATA \
             --valid-predict-file $VALID_PREDICT_FILE \
@@ -45,6 +46,7 @@ else
         --task $TASK \
         --finetune \
         --epochs $EPOCHS \
+        --examples-data \
         --train-data $TRAIN_DATA \
         --valid-data $VALID_DATA \
         --valid-predict-file $VALID_PREDICT_FILE \

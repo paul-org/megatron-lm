@@ -70,7 +70,7 @@ class QuestionAnsweringDataset(Dataset):
 
         args = get_args()
         train_or_test = os.path.basename(datapath).replace(".jsonl", "")
-        if "sample/" in datapath:
+        if args.examples_data:
             split = f"{train_or_test}[:10]+{train_or_test}[-10:]"
         else:
             split = train_or_test

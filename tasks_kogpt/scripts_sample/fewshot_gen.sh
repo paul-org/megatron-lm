@@ -36,6 +36,7 @@ if [ "$TASK" == "" ]; then
                 --task $TASK \
                 --fewshot \
                 --fewshot-k $FEWSHOT_K \
+                --examples-data \
                 --valid-data $VALID_DATA \
                 --valid-predict-file $VALID_PREDICT_FILE \
                 --valid-metric-file $VALID_METRIC_FILE \
@@ -60,6 +61,7 @@ else
             --task $TASK \
             --fewshot \
             --fewshot-k $FEWSHOT_K \
+            --examples-data \
             --valid-data $VALID_DATA \
             --valid-predict-file $VALID_PREDICT_FILE \
             --valid-metric-file $VALID_METRIC_FILE \

@@ -63,6 +63,11 @@ def get_tasks_args(parser):
         "--valid-data", nargs="*", default=None, help="path(s) to the validation data."
     )
     group.add_argument(
+        "--examples-data",
+        action="store_true",
+        help="whether to load examples or full data",
+    )
+    group.add_argument(
         "--debug-print",
         action="store_true",
         help="whether to print debug messages or not",
