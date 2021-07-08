@@ -12,7 +12,7 @@ from typing import List
 from tqdm import tqdm
 from functools import partial
 from collections import OrderedDict
-from sklearn.metrics import precision_recall_fscore_support, accuracy_score
+from sklearn.metrics import precision_recall_fscore_support
 
 from megatron import get_args
 from megatron import print_rank_0
@@ -26,7 +26,6 @@ from tasks_kogpt.finetune_utils import build_data_loader
 from tasks_kogpt.utils.tokenizer_util import TokenizerUtil
 from tasks_kogpt.utils.metric_file import MetricFile
 from megatron.utils import get_ltor_masks_and_position_ids_and_pad_loss
-from megatron.text_generation_utils import get_token_stream
 
 
 class FewshotDataset(Dataset):
@@ -62,21 +61,11 @@ class FewshotDataset(Dataset):
     def process_single_datapath(
         self, datapath, tokenizer, max_seq_length, pad_id, eod_id
     ):
-        def split_text_label_tokens(text: str, label_start_idx: int, strict=True):
-            if not strict:
-                tokens = tokenizer.tokenize(text)
-                return tokens[:-1], [tokens[-1]]
-            label_text = text[label_start_idx:]
-            context_text = text[:label_start_idx].strip()
-            context_tokens = tokenizer.tokenize(context_text)
-            label_tokens = tokenizer.tokenize(" " + label_text)
-            return context_text, label_text, context_tokens, label_tokens
-
-        def _pad_or_cut(text_ids: List[int], pad_value=pad_id):
-            if len(text_ids) < max_seq_length + 1:
-                text_ids.extend([pad_value] * (max_seq_length + 1 - len(text_ids)))
+        def _pad_or_cut(text_ids: List[int]):
+            if len(text_ids) < max_seq_length:
+                text_ids.extend([pad_id] * (max_seq_length - len(text_ids)))
             else:
-                text_ids = text_ids[: max_seq_length + 1]
+                text_ids = text_ids[:max_seq_length]
             return text_ids
 
         args = get_args()
@@ -99,39 +88,26 @@ class FewshotDataset(Dataset):
 
         samples = []
         for idx, row in enumerate(dataset):
-
-            (
-                context_text,
-                label_text,
-                cotext_tokens,
-                label_tokens,
-            ) = split_text_label_tokens(row["text"], row["label_start_idx"])
-            target_label_mask = [0] * len(cotext_tokens) + [1] * len(label_tokens)
-            text_ids = cotext_tokens + label_tokens
+            text_ids = self.template_func(row)
             end_of_token_index = min(len(text_ids), max_seq_length) - 1
             assert end_of_token_index > 0
 
             text_ids = _pad_or_cut(text_ids)
-            target_label_mask = _pad_or_cut(target_label_mask, pad_value=0)
             sample = {
                 "id": int(row["org_id"]),
                 "label": int(row["label"]),
                 "context_label": int(row["context_label"]),
                 "text": np.array(text_ids, dtype=np.int64),
-                "context": str(context_text),
-                "label_text": str(row.get("label_str", "")),
-                "context_label_token": np.array(label_tokens),
                 "end_of_token_index": int(end_of_token_index),
-                "target_label_mask": np.array(target_label_mask[1:]),
             }
             samples.append(sample)
 
-            if idx == 0:
-                print_rank_0(
-                    "<context>\n{}\n\n<label>\n{}".format(context_text, label_text)
-                )
-
         return samples
+
+    def template_func(self, row: dict):
+        return self.tokenizer.tokenize(row["text"]) + self.tokenizer.tokenize(
+            "<unused0>"
+        )
 
 
 def process_batch(batch):
@@ -142,9 +118,9 @@ def process_batch(batch):
     assert args.tokenizer_type == "KoGPTTokenizer"
 
     text = batch["text"].long().cuda().contiguous()  # [bs, seq]
+    text = torch.cat((text, text[:, -1:]), dim=1)  # [bs, seq]
     tokens_x = text[:, :-1].contiguous()  # [bs, seq], prev text
     tokens_y = text[:, 1:].contiguous()  # [bs, seq], next text
-    target_label_mask = batch["target_label_mask"].contiguous()
     labels = batch["label"].long().cuda().contiguous()
 
     # Get the masks and postition ids.
@@ -164,12 +140,7 @@ def process_batch(batch):
     )
     assert args.micro_batch_size >= tokens_x.shape[0]
     assert args.seq_length == tokens_x.shape[1]
-    assert (
-        tokens_x.shape
-        == tokens_y.shape
-        == loss_eod_mask.shape
-        == target_label_mask.shape
-    )
+    assert tokens_x.shape == tokens_y.shape == loss_eod_mask.shape
     assert tokens_x.shape == loss_pad_mask.shape == position_ids.shape
     assert [tokens_x.shape[0]] == list(labels.shape)
     assert [1, 1, tokens_x.shape[1], tokens_x.shape[1]] == list(attention_mask.shape)
@@ -180,7 +151,6 @@ def process_batch(batch):
         tokens_y,
         attention_mask,
         loss_pad_mask,
-        target_label_mask,
         position_ids,
     )
 
@@ -254,25 +224,16 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
         args.orig_global_batch_size // micro_batch_size_times_data_parallel
     )
 
-    def loss_func(
-        output_predictions,
-        labels,
-        tokens,
-        loss_pad_mask,
-        target_label_mask,
-        output_tensor,
-    ):
+    def loss_func(output_predictions, labels, tokens, loss_pad_mask, output_tensor):
         tokenizer_util = TokenizerUtil(get_tokenizer())
         if args.debug_print:
             print(tokenizer_util.detokenize_wo_pad(tokens, sep="\n\n"))
 
-        # Compute the correct answers.(apply target-label mask)
-        loss_tensor = output_tensor.float() * target_label_mask.to(
-            device="cuda"
-        )  # [bs, seq] target label = 1, else= 0
-        loss_wo_pad = torch.sum(loss_tensor, -1) / torch.sum(
-            target_label_mask.to(device="cuda"), 1
-        )  # normalize loss
+        # Compute the correct answers.
+        loss_tensor = (
+            output_tensor.float() * loss_pad_mask
+        )  # [bs, seq] pad=0, else=loss
+        loss_wo_pad = torch.sum(loss_tensor, 1) / torch.sum(loss_pad_mask, 1)
         assert list(loss_wo_pad.shape) == [output_tensor.shape[0]]  # [bs]
 
         loss_dict = {}
@@ -301,7 +262,6 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
             tokens_y,  # [bs, seq] batch['text'][1:] next text
             attention_mask,  # [1, 1, seq, seq] lower triangular, mask=1, else=0
             loss_pad_mask,  # [bs, seq] pad=0, else=1
-            target_label_mask,  # [bs, seq] target label=1, else 0
             position_ids,  # [bs, seq]
         ) = process_batch(batch_)
 
@@ -314,7 +274,6 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
             labels,
             tokens_x,
             loss_pad_mask,
-            target_label_mask,
         )
 
     def _remove_duplicates(ids, context_labels, labels, losses, texts):
@@ -330,7 +289,7 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
         for _id, losses in id2losses.items():
             assert (
                 len(losses) == ds.num_classes
-            ), f"len(losses) must be {ds.num_classes}, but {len(losses)}"
+            ), f"len(losses) must be {ds.num_classes}, but {len(losses)} id: {_id}"
             id2predict[_id] = min(losses.keys(), key=lambda k: losses[k])
 
         # Add to the counters.
