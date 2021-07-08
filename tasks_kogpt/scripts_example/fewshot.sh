@@ -10,15 +10,7 @@ if [ $exit_code -ne 0 ]; then
 fi
 
 function fewshot_k_list() {
-    _TASK=$1
-    FEWSHOT_K_LIST=""
-    for f in ../subtask-dataset/$_TASK/fewshot/test.k*.jsonl; do
-        IFS="/."
-        set -- ${f%.*}
-        FEWSHOT_K_LIST="$FEWSHOT_K_LIST $(echo $f | cut -d' ' -f8 | cut -c2-)"
-        IFS=" "
-    done
-    FEWSHOT_K_LIST=$(echo $FEWSHOT_K_LIST | xargs)
+    FEWSHOT_K_LIST="5"
 }
 
 MICRO_BATCH_SIZE="64" # overwrite this variable in _args_gpt3_xxx.sh
