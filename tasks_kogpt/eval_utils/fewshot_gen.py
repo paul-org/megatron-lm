@@ -29,7 +29,7 @@ from megatron.utils import get_ltor_masks_and_position_ids_and_pad_loss
 from megatron.text_generation_utils import get_token_stream
 
 
-class FewshotDataset(Dataset):
+class FewshotGenDataset(Dataset):
     def __init__(
         self,
         dataset_name,
