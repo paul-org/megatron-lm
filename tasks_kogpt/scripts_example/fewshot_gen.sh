@@ -21,22 +21,20 @@ if [ "$TASK" == "" ]; then
             echo
             echo "MODEL_SIZE: $MODEL_SIZE, TASK: $TASK, FEWSHOT_K: $FEWSHOT_K"
             VALID_DATA="$PWD/../subtask-dataset/$TASK/fewshot/test.k$FEWSHOT_K.jsonl"
-            VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/example/$TASK/$MODEL_SIZE.$DATA_VERSION.fewshot.k$FEWSHOT_K.predict.jsonl"
-            VALID_METRIC_FILE="$PWD/tasks_kogpt/result/example/$TASK/$MODEL_SIZE.$DATA_VERSION.tsv"
             GENERATION_RESULT_FILE="$PWD/tasks_kogpt/result/$TASK/example/fewshot.k$FEWSHOT_K.generation.result.txt"
+            VALID_METRIC_FILE="$PWD/tasks_kogpt/result/example/$TASK/$MODEL_SIZE.$DATA_VERSION.tsv"
             python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks_kogpt/main.py \
                 --task $TASK \
                 --fewshot \
                 --fewshot-k $FEWSHOT_K \
                 --examples-data \
                 --valid-data $VALID_DATA \
-                --valid-predict-file $VALID_PREDICT_FILE \
+                --sample-output-file $GENERATION_RESULT_FILE \
                 --valid-metric-file $VALID_METRIC_FILE \
                 --micro-batch-size $MICRO_BATCH_SIZE \
                 --greedy \
                 --gen-based-eval \
                 --recompute \
-                --sample-output-file $GENERATION_RESULT_FILE \
                 $MODEL_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
             exit_code=$?
             if [ $exit_code -ne 0 ]; then
@@ -50,22 +48,20 @@ else
         echo
         echo "MODEL_SIZE: $MODEL_SIZE, TASK: $TASK, FEWSHOT_K: $FEWSHOT_K"
         VALID_DATA="$PWD/../subtask-dataset/$TASK/fewshot/test.k$FEWSHOT_K.jsonl"
-        VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/example/$TASK/$MODEL_SIZE.$DATA_VERSION.fewshot.k$FEWSHOT_K.predict.jsonl"
-        VALID_METRIC_FILE="$PWD/tasks_kogpt/result/example/$TASK/$MODEL_SIZE.$DATA_VERSION.tsv"
         GENERATION_RESULT_FILE="$PWD/tasks_kogpt/result/$TASK/example/fewshot.k$FEWSHOT_K.generation.result.txt"
+        VALID_METRIC_FILE="$PWD/tasks_kogpt/result/example/$TASK/$MODEL_SIZE.$DATA_VERSION.tsv"
         python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks_kogpt/main.py \
             --task $TASK \
             --fewshot \
             --fewshot-k $FEWSHOT_K \
             --examples-data \
             --valid-data $VALID_DATA \
-            --valid-predict-file $VALID_PREDICT_FILE \
+            --sample-output-file $GENERATION_RESULT_FILE \
             --valid-metric-file $VALID_METRIC_FILE \
             --micro-batch-size $MICRO_BATCH_SIZE \
             --greedy \
             --gen-based-eval \
             --recompute \
-            --sample-output-file $GENERATION_RESULT_FILE \
            $MODEL_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
         exit_code=$?
         if [ $exit_code -ne 0 ]; then
