@@ -71,11 +71,12 @@ class TextSimilarityDataset(Dataset):
             return text_ids
 
         args = get_args()
-        train_or_test = os.path.basename(datapath).replace(".jsonl", "")
+        _split = os.path.basename(datapath).replace(".jsonl", "")
+        n_half = self.num_classes * 5
         if args.examples_data:
-            split = f"{train_or_test}[:10]+{train_or_test}[-10:]"
+            split = f"{_split}[:{n_half}]+{_split}[-{n_half}:]"
         else:
-            split = train_or_test
+            split = _split
 
         dataset_group = (
             "kobest_datasets" if args.task.startswith("kobest") else "koglue_datasets"
