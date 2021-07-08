@@ -48,7 +48,10 @@ class MetricFile(object):
     @staticmethod
     def get_task_type(args):
         if args.fewshot:
-            return "fewshot"
+            if args.gen_based_eval:
+                return "fewshot_gen"
+            else:
+                return "fewshot"
         else:
             return "finetune"
 

@@ -173,18 +173,30 @@ if __name__ == "__main__":
     except Exception:
         pass
 
-    if args.task in kobest_tasks + koglue_tasks:
-        if args.finetune:
-            exec(f"from tasks_kogpt.{args.task}.finetune import main")
-        elif args.fewshot:
-            exec(f"from tasks_kogpt.{args.task}.fewshot import main")
+    try:
+        if args.task in kobest_tasks + koglue_tasks:
+            if args.finetune:
+                exec(f"from tasks_kogpt.{args.task}.finetune import main")
+            elif args.fewshot:
+                if args.gen_based_eval:
+                    try:
+                        exec(f"from tasks_kogpt.{args.task}.fewshot_gen import main")
+                    except Exception:
+                        raise NotImplementedError(
+                            f"Task {args.task} is not implemented for generation based fewshot."
+                        )
+                else:
+                    exec(f"from tasks_kogpt.{args.task}.fewshot import main")
+            else:
+                raise NotImplementedError(
+                    f"Task {args.task} is not implemented."
+                )
+        elif args.task.lower() == "ppl":
+            from tasks_kogpt.ppl.evaluate import main
         else:
-            raise NotImplementedError("Task {} is not implemented.".format(args.task))
-    elif args.task.lower() == "ppl":
-        from tasks_kogpt.ppl.evaluate import main
-    elif args.task.lower() in ["dacon_sum", "sk_marketing_mms"]:
-        raise NotImplementedError("Task {} is not implemented.".format(args.task))
-    else:
-        raise NotImplementedError("Task {} is not implemented.".format(args.task))
+            raise NotImplementedError(f"Task {args.task} is not implemented.")
+    except Exception as e:
+        print(e)
+        exit()
 
     main()
