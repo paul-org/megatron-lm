@@ -13,7 +13,7 @@ function fewshot_k_list() {
     FEWSHOT_K_LIST="5"
 }
 
-MICRO_BATCH_SIZE="64" # overwrite this variable in _args_gpt3_xxx.sh
+MICRO_BATCH_SIZE="1" # overwrite this variable in _args_gpt3_xxx.sh
 if [ "$TASK" == "" ]; then
     for TASK in $FEWSHOT_TASKS; do
         fewshot_k_list $TASK
@@ -33,6 +33,10 @@ if [ "$TASK" == "" ]; then
                 --valid-metric-file $VALID_METRIC_FILE \
                 --micro-batch-size $MICRO_BATCH_SIZE \
                 $MODEL_ARGS $FINETUNE_LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
+            exit_code=$?
+            if [ $exit_code -ne 0 ]; then
+                exit $exit_code
+            fi
         done
     done
 else
@@ -53,5 +57,9 @@ else
             --valid-metric-file $VALID_METRIC_FILE \
             --micro-batch-size $MICRO_BATCH_SIZE \
             $MODEL_ARGS $FINETUNE_LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
+        exit_code=$?
+        if [ $exit_code -ne 0 ]; then
+            exit $exit_code
+        fi
     done
 fi

@@ -33,6 +33,10 @@ if [ "$TASK" == "" ]; then
             --tensorboard-dir $CHECKPOINT_PATH \
             --micro-batch-size $MICRO_BATCH_SIZE \
             $MODEL_ARGS $FINETUNE_LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
+        exit_code=$?
+        if [ $exit_code -ne 0 ]; then
+            exit $exit_code
+        fi
     done
 else
     echo

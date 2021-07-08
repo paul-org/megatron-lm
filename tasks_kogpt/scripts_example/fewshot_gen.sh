@@ -38,6 +38,10 @@ if [ "$TASK" == "" ]; then
                 --recompute \
                 --sample-output-file $GENERATION_RESULT_FILE \
                 $MODEL_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
+            exit_code=$?
+            if [ $exit_code -ne 0 ]; then
+                exit $exit_code
+            fi
         done
     done
 else
@@ -63,5 +67,9 @@ else
             --recompute \
             --sample-output-file $GENERATION_RESULT_FILE \
            $MODEL_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
+        exit_code=$?
+        if [ $exit_code -ne 0 ]; then
+            exit $exit_code
+        fi
     done
 fi
