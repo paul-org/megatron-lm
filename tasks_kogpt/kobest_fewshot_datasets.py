@@ -119,7 +119,7 @@ class KoBestFewshotDatasets(datasets.GeneratorBasedBuilder):
                 """
             ),
             text_features={"text": "text"},
-            label_classes=[0, 1],
+            label_classes=[0, 1, 2, 3],
             label_column="label",
             data_dir=os.path.join(SUBTASK_DATASET_DIR, "kobest_hellaswag", "fewshot"),
             citation=textwrap.dedent(""""""),
