@@ -80,8 +80,8 @@
 
   ```bash
   # run a script w/ model size and task name
-  ./tasks_kogpt/scripts_sample/finetune.sh 125M kobest_boolq
-  ./tasks_kogpt/scripts_sample/fewshot.sh 125M kobest_boolq
+  ./tasks_kogpt/scripts_example/finetune.sh 125M kobest_boolq
+  ./tasks_kogpt/scripts_example/fewshot.sh 125M kobest_boolq
   ```
 
 ## Development
@@ -104,23 +104,29 @@
 
 - `'a task'/`
   - `data.py`: A dataset class has `template_func` function for this task
-  - `fewshot.py`: Zeroshot or fewshot evaluation for this task
+  - `fewshot_gen.py`: Few-shot evaluation based on text generation
+  - `fewshot.py`: Few-shot evaluation based on next token prediction
   - `finetune.py`: Finetuning and evaluation for this task
 - `eval_utils/`: The substitute of `tasks/eval_utils.py`
-  - `fewshot.py`: A common code of zeroshot or fewshot evaluation
-  - `question_answering.py`: A common code of 'QA', 'NLI' tasks
-  - `text_classification.py`: A common code of 'classification' tasks
-  - `text_similarity.py`: A common code of 'regression' tasks
+  - `fewshot_gen.py`: A common class of few-shot evaluation based on text generation
+  - `fewshot.py`: A common class of few-shot evaluation based on next token prediction
+  - `question_answering.py`: A common class of 'QA', 'NLI' tasks
+  - `text_classification.py`: A common class of 'classification' tasks
+  - `text_similarity.py`: A common class of 'regression' tasks
 - `scripts/`: Run tasks w/ full dataset
-- `scripts_sample/`: Run tasks w/ sample dataset to debug codes
+- `scripts_example/`: Run tasks w/ sample dataset to debug codes
 - `scripts_slurm/`: Run tasks on the `slurm` cluster
 - `utils/`
   - `dataframe_util.py`: Read/Write `jsonl` files as a `pandas.Dataframe`
-  - `metric_file.py`: Save metric files into the `result/` directory during finetuning or zeroshot/fewshot evaluation
+  - `metric_file.py`: Save metric files into the `result/` directory during finetuning or zero-shot/fewshot evaluation
   - `tokenizer_util.py`: An utility class of the tokenzer
-- `collect_metrics.py`: Collect metrics from multiple metric files and convert them to a 'leaderboard' format
 - `_args_gpt3_${MODEL_SIZE}.sh`: specific configurations
-- `_args_gpt3.sh`: Check shell script arguments and Set common configurations like `${DATA_VERSION}`, `${TASK_LIST}`
 - `_args_pretrain_data_${DATA_VERSION}.sh`: Set pretraining and PPL datasets for `pretrain` and `ppl` evaluation
+- `_args_gpt3.sh`: Check shell script arguments and Set common configurations like `${DATA_VERSION}`, `${TASK_LIST}`
+- `collect_metrics.py`: Collect metrics from multiple metric files and convert them to a 'leaderboard' format
 - `finetune_utils.py`: The substitute of `tasks/finetune_utils.py`
+- `kobest_datasets.py`: A `Huggingface datasets` loader to finetune with `KoBEST` dataset
+- `kobest_fewshot_datasets.py`: A `Huggingface datasets` loader to few-shot with `KoBEST` dataset
+- `koglue_datasets.py`: A `Huggingface datasets` loader to finetune with `KoGLUE` dataset
+- `koglue_fewshot_datasets.py`: A `Huggingface datasets` loader to few-shot with `KoGLUE` dataset
 - `main.py`: Define the `main()` function and arguments
