@@ -110,6 +110,22 @@ class KoBestFewshotDatasets(datasets.GeneratorBasedBuilder):
             url="https://github.com/SKT-LSL/subtask-dataset/tree/main/kobest_copa/fewshot",
         ),
         KoBestFewshotConfig(
+            name="kobest_hellaswag",
+            description=textwrap.dedent(
+                """\
+                HellaSwag
+                짧은 글이나 지시사항을 끝맺기에 가장 알맞은 문장을 고르는 테스트
+                - 4 개의 문장
+                """
+            ),
+            text_features={"text": "text"},
+            label_classes=[0, 1],
+            label_column="label",
+            data_dir=os.path.join(SUBTASK_DATASET_DIR, "kobest_hellaswag", "fewshot"),
+            citation=textwrap.dedent(""""""),
+            url="https://github.com/SKT-LSL/subtask-dataset/tree/main/kobest_hellaswag/fewshot",
+        ),
+        KoBestFewshotConfig(
             name="kobest_nsmc",
             description=textwrap.dedent(
                 """\
