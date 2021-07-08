@@ -1,7 +1,6 @@
 MODEL_SIZE=$1
 TASK=$2
 PWD=$(pwd)
-DATA_VERSION="0.1.6"
 
 FINETUNE_TASKS="cola kobest_boolq kobest_copa kobest_nsmc kobest_sau kornli korsts nsmc paws qpairs"
 FEWSHOT_TASKS="cola kobest_boolq kobest_copa kobest_hellaswag kobest_nsmc kornli korsts nsmc paws qpairs"
