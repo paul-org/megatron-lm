@@ -1,0 +1,56 @@
+#!/bin/bash
+#SBATCH --job-name=fewshot
+#SBATCH --nodes=2
+#SBATCH --gpus-per-node=8
+#SBATCH --ntasks-per-node=8
+#SBATCH --output=tasks_kogpt/logs/%j.%x.info.log
+#SBATCH --error=tasks_kogpt/logs/%j.%x.error.log
+
+export MASTER_ADDR=$(hostname -i | cut -d' ' -f1)
+export MASTER_PORT=$(comm -23 <(seq 49152 65535 | sort) <(ss -Htan | awk '{print $4}' | cut -d':' -f2 | sort -u) | shuf | head -n 1)
+export WORLD_SIZE=$((SLURM_JOB_NUM_NODES * SLURM_GPUS_PER_NODE))
+export NCCL_IB_GID_INDEX=3
+export NCCL_IB_HCA=mlx5_0,mlx5_2,mlx5_6,mlx5_8,mlx5_10,mlx5_12,mlx5_14,mlx5_16
+export NCCL_IB_SL=5
+
+MODEL_SIZE=$1
+TASK=$2
+FEWSHOT_K=$3
+JOB_GROUP=$4
+PWD=$(pwd)
+
+source "$PWD/tasks_kogpt/_args_gpt3.sh"
+exit_code=$?
+if [ $exit_code -ne 0 ]; then
+    exit $exit_code
+fi
+
+LOG_PATH=$PWD/tasks_kogpt/logs
+ENROOT_IMAGE_PATH=$PWD/enroot_image
+
+VALID_DATA="$PWD/../subtask-dataset/$TASK/fewshot/test.k$FEWSHOT_K.jsonl"
+VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/$JOB_GROUP/$TASK/$MODEL_SIZE.$DATA_VERSION.fewshot.k$FEWSHOT_K.predict.jsonl"
+VALID_METRIC_FILE="$PWD/tasks_kogpt/result/$JOB_GROUP/$TASK/$MODEL_SIZE.$DATA_VERSION.tsv"
+
+options=" \
+    --task $TASK \
+    --fewshot \
+    --fewshot-k $FEWSHOT_K \
+    --valid-data $VALID_DATA \
+    --valid-predict-file $VALID_PREDICT_FILE \
+    --valid-metric-file $VALID_METRIC_FILE \
+    --tensorboard-dir $CHECKPOINT_PATH \
+    --micro-batch-size $MICRO_BATCH_SIZE \
+    $MODEL_ARGS $FINETUNE_LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS"
+
+run_cmd="python -u $PWD/tasks_kogpt/main.py ${@:5} $options"
+
+echo "WORLD_SIZE:$WORLD_SIZE"
+echo "$run_cmd"
+
+srun -l \
+    --container-image="$ENROOT_IMAGE_PATH/megatron+21.05-py3.sqsh" \
+    --container-mounts="/t2slurm:/t2slurm" \
+    --output=$LOG_PATH/%j.$MODEL_SIZE.$TASK.fewshot.k$FEWSHOT_K.log \
+    sh -c "$run_cmd"
+set +x
