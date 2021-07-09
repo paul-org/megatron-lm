@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=merge_mp
+#SBATCH --job-name=merge_tp
 #SBATCH --nodes=1
 #SBATCH --gpus-per-node=1
 #SBATCH --ntasks-per-node=1
@@ -60,7 +60,7 @@ options=" \
     --fp16"
 
 run_cmd="WORLD_SIZE=$WORLD_SIZE \
-    PYTHONPATH=$PWD python -u $PWD/tools/merge/merge_mp_partitions.py $@ ${options}"
+    PYTHONPATH=$PWD python -u $PWD/tools/merge/merge_tp_partitions.py $@ ${options}"
 
 echo $run_cmd
 
