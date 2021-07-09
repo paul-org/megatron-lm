@@ -4,7 +4,6 @@
 
 import os
 import time
-import datasets
 import torch
 from torch.utils.data import Dataset
 import numpy as np
@@ -22,6 +21,7 @@ from megatron import get_tokenizer
 from megatron import mpu
 from megatron.schedules import get_forward_backward_func
 
+from tasks_kogpt.ko_datasets import KoDatasets
 from tasks_kogpt.finetune_utils import build_data_loader
 from tasks_kogpt.utils.tokenizer_util import TokenizerUtil
 from tasks_kogpt.utils.metric_file import MetricFile
@@ -69,22 +69,11 @@ class TextClassificationDataset(Dataset):
             return text_ids
 
         args = get_args()
-        _split = os.path.basename(datapath).replace(".jsonl", "")
-        n_half = self.num_classes * 5
-        if args.examples_data:
-            split = f"{_split}[:{n_half}]+{_split}[-{n_half}:]"
-        else:
-            split = _split
-
-        dataset_group = (
-            "kobest_datasets" if args.task.startswith("kobest") else "koglue_datasets"
-        )
-        dataset = datasets.load_dataset(
-            f"tasks_kogpt/{dataset_group}.py", args.task, split=split
-        )
+        n_examples = self.num_classes * 10 if args.examples_data else 0
+        dataset = KoDatasets.load_dataset(args.task, args.fewshot, datapath, n_examples)
 
         samples = []
-        for row in dataset:
+        for idx, row in enumerate(dataset):
             for text_ids in self.template_func(row):
                 end_of_token_index = min(len(text_ids), max_seq_length) - 1
                 assert end_of_token_index > 0
@@ -97,6 +86,12 @@ class TextClassificationDataset(Dataset):
                     "end_of_token_index": int(end_of_token_index),
                 }
                 samples.append(sample)
+
+                if idx == 0:
+                    tokenizer_util = TokenizerUtil(get_tokenizer())
+                    text = tokenizer_util.detokenize_wo_pad(sample["text"], sep="\n\n")
+                    label = sample["label"]
+                    print_rank_0(f"<text>\n{text}\n\n<label>\n{label}")
 
         return samples
 

@@ -3,14 +3,10 @@
 """Fewshot utilities."""
 
 import os
-import time
-import datasets
 import torch
 from torch.utils.data import Dataset
 import numpy as np
 from typing import List
-from tqdm import tqdm
-from functools import partial
 from collections import OrderedDict
 from sklearn.metrics import precision_recall_fscore_support, accuracy_score
 
@@ -22,6 +18,7 @@ from megatron import get_tokenizer
 from megatron import mpu
 from megatron.schedules import get_forward_backward_func
 
+from tasks_kogpt.ko_datasets import KoDatasets
 from tasks_kogpt.finetune_utils import build_data_loader
 from tasks_kogpt.utils.tokenizer_util import TokenizerUtil
 from tasks_kogpt.utils.metric_file import MetricFile
@@ -80,25 +77,11 @@ class FewshotGenDataset(Dataset):
             return text_ids
 
         args = get_args()
-        _split = os.path.basename(datapath).replace(".jsonl", "").replace("test.", "")
-        n_half = self.num_classes * 5
-        if args.examples_data:
-            split = f"{_split}[:{n_half}]+{_split}[-{n_half}:]"
-        else:
-            split = _split
-
-        dataset_group = (
-            "kobest_fewshot_datasets"
-            if args.task.startswith("kobest")
-            else "koglue_fewshot_datasets"
-        )
-        dataset = datasets.load_dataset(
-            f"tasks_kogpt/{dataset_group}.py", args.task, split=split
-        )
+        n_examples = self.num_classes * 10 if args.examples_data else 0
+        dataset = KoDatasets.load_dataset(args.task, args.fewshot, datapath, n_examples)
 
         samples = []
         for idx, row in enumerate(dataset):
-
             (
                 context_text,
                 label_text,
@@ -126,9 +109,7 @@ class FewshotGenDataset(Dataset):
             samples.append(sample)
 
             if idx == 0:
-                print_rank_0(
-                    "<context>\n{}\n\n<label>\n{}".format(context_text, label_text)
-                )
+                print_rank_0(f"<context>\n{context_text}\n\n<label>\n{label_text}")
 
         return samples
 
