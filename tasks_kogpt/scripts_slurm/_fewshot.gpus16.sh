@@ -31,6 +31,7 @@ ENROOT_IMAGE_PATH=$PWD/enroot_image
 VALID_DATA="$PWD/../subtask-dataset/$TASK/fewshot/test.k$FEWSHOT_K.jsonl"
 VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/$JOB_GROUP/$TASK/$MODEL_SIZE.$DATA_VERSION.fewshot.k$FEWSHOT_K.predict.jsonl"
 VALID_METRIC_FILE="$PWD/tasks_kogpt/result/$JOB_GROUP/$TASK/$MODEL_SIZE.$DATA_VERSION.tsv"
+CHECKPOINT_PATH="$PWD/checkpoints/$TASK"
 
 options=" \
     --task $TASK \

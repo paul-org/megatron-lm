@@ -71,8 +71,11 @@ class KoBestDatasets(datasets.GeneratorBasedBuilder):
     """KoBEST: Korean Balanced Evaluation of Significant Tasks"""
 
     FILENAMES_DICT = {"train": "train.jsonl", "test": "test.jsonl"}
-    TASKS = ["kobest_boolq", "kobest_copa", "kobest_nsmc"]
-    SUBTASK_DATASET_DIR = os.path.abspath("../subtask-dataset")
+    TASKS = ["kobest_boolq", "kobest_copa", "kobest_nsmc", "kobest_sau"]
+    if os.getenv("SLURM_JOB_ID"):
+        SUBTASK_DATASET_DIR = os.path.join(os.getenv("PWD"), "../subtask-dataset")
+    else:
+        SUBTASK_DATASET_DIR = os.path.join(os.getcwd(), "../subtask-dataset")
 
     BUILDER_CONFIGS = [
         KoBestConfig(
@@ -144,7 +147,7 @@ class KoBestDatasets(datasets.GeneratorBasedBuilder):
             text_features={"text": "text"},
             label_classes=[0, 1, 2, 3, 4, 5, 6],
             label_column="label",
-            data_dir=os.path.join(SUBTASK_DATASET_DIR, "kobest_nsmc", "finetune"),
+            data_dir=os.path.join(SUBTASK_DATASET_DIR, "kobest_sau", "finetune"),
             citation=textwrap.dedent(""""""),
             url="https://github.com/SKT-LSL/subtask-dataset/tree/main/kobest_sau/finetune",
         ),
@@ -168,15 +171,18 @@ class KoBestDatasets(datasets.GeneratorBasedBuilder):
             citation=self.config.citation + "\n" + _CITATION,
         )
 
+    def split2filepath_dict(self):
+        return {
+            key: os.path.join(self.config.data_dir, filename)
+            for key, filename in KoBestDatasets.FILENAMES_DICT.items()
+        }
+
     def _split_generators(self, dl_manager: DownloadManager):
         def custom_download(src_path, path):
             shutil.copyfile(src_path, path)
 
-        src_paths_dict = {
-            key: os.path.join(self.config.data_dir, filename)
-            for key, filename in KoBestDatasets.FILENAMES_DICT.items()
-        }
-        dl_dirs = dl_manager.download_custom(src_paths_dict, custom_download)
+        split2filepath_dict = self.split2filepath_dict()
+        dl_dirs = dl_manager.download_custom(split2filepath_dict, custom_download)
         return [
             datasets.SplitGenerator(
                 name=datasets.Split.TRAIN,
@@ -194,6 +200,11 @@ class KoBestDatasets(datasets.GeneratorBasedBuilder):
             ),
         ]
 
+    def _generate_examples(self, data_file, split):
+        df: pd.DataFrame = self.load_from_jsonl_file(data_file)
+        for _, row in df.iterrows():
+            yield row["id"], row.to_dict()
+
     @staticmethod
     def load_from_jsonl_file(jsonl_filepath: str) -> pd.DataFrame:
         rows = []
@@ -201,11 +212,6 @@ class KoBestDatasets(datasets.GeneratorBasedBuilder):
             for line in f.readlines():
                 rows.append(json.loads(line))
         return pd.DataFrame(rows)
-
-    def _generate_examples(self, data_file, split):
-        df: pd.DataFrame = self.load_from_jsonl_file(data_file)
-        for _, row in df.iterrows():
-            yield row["id"], row.to_dict()
 
 
 if __name__ == "__main__":

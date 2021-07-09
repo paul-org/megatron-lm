@@ -73,7 +73,10 @@ class KoGlueFewshotDatasets(datasets.GeneratorBasedBuilder):
 
     FILENAMES_DICT = {"train": "train.jsonl", "test": "test.jsonl"}
     TASKS = ["cola", "kornli", "korsts", "nsmc", "paws", "qpairs"]
-    SUBTASK_DATASET_DIR = os.path.abspath("../subtask-dataset")
+    if os.getenv("SLURM_JOB_ID"):
+        SUBTASK_DATASET_DIR = os.path.join(os.getenv("PWD"), "../subtask-dataset")
+    else:
+        SUBTASK_DATASET_DIR = os.path.join(os.getcwd(), "../subtask-dataset")
 
     BUILDER_CONFIGS = [
         KoGlueFewshotConfig(
@@ -200,19 +203,19 @@ class KoGlueFewshotDatasets(datasets.GeneratorBasedBuilder):
             citation=self.config.citation + "\n" + _CITATION,
         )
 
+    def split2filepath_dict(self):
+        def filepath2key(filepath):
+            return os.path.basename(filepath).replace(".jsonl", "")
+
+        file_list = sorted(glob.glob(f"{self.config.data_dir}/test.k*.jsonl"))
+        return {filepath2key(filepath): filepath for filepath in file_list}
+
     def _split_generators(self, dl_manager: DownloadManager):
         def custom_download(src_path, path):
             shutil.copyfile(src_path, path)
 
-        def filepath2key(filepath):
-            filename = os.path.basename(filepath)
-            return filename.split(".")[1]
-
-        print("self.config.data_dir:", self.config.data_dir)
-        file_list = sorted(glob.glob(f"{self.config.data_dir}/test.k*.jsonl"))
-        src_paths_dict = {filepath2key(filepath): filepath for filepath in file_list}
-        print(src_paths_dict)
-        dl_dirs = dl_manager.download_custom(src_paths_dict, custom_download)
+        split2filepath_dict = self.split2filepath_dict()
+        dl_dirs = dl_manager.download_custom(split2filepath_dict, custom_download)
         return [
             datasets.SplitGenerator(
                 name=key,
@@ -221,8 +224,13 @@ class KoGlueFewshotDatasets(datasets.GeneratorBasedBuilder):
                     "split": key,
                 },
             )
-            for key in src_paths_dict.keys()
+            for key in split2filepath_dict.keys()
         ]
+
+    def _generate_examples(self, data_file, split):
+        df: pd.DataFrame = self.load_from_jsonl_file(data_file)
+        for _, row in df.iterrows():
+            yield row["id"], row.to_dict()
 
     @staticmethod
     def load_from_jsonl_file(jsonl_filepath: str) -> pd.DataFrame:
@@ -231,11 +239,6 @@ class KoGlueFewshotDatasets(datasets.GeneratorBasedBuilder):
             for line in f.readlines():
                 rows.append(json.loads(line))
         return pd.DataFrame(rows)
-
-    def _generate_examples(self, data_file, split):
-        df: pd.DataFrame = self.load_from_jsonl_file(data_file)
-        for _, row in df.iterrows():
-            yield row["id"], row.to_dict()
 
 
 if __name__ == "__main__":
