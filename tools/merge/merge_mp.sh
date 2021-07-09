@@ -1,8 +1,8 @@
 #!/bin/bash
 #SBATCH --job-name=merge_mp
 #SBATCH --nodes=1
-#SBATCH --gpus-per-node=4
-#SBATCH --ntasks-per-node=4
+#SBATCH --gpus-per-node=1
+#SBATCH --ntasks-per-node=1
 #SBATCH --output=logs/%j.%x.info.log
 #SBATCH --error=logs/%j.%x.error.log
 
@@ -15,7 +15,7 @@ export NCCL_IB_SL=5
 
 # # k mp -> 1 mp
 MODEL_SIZE=1B
-GPUS_PER_NODE=4
+GPUS_PER_NODE=1
 NNODES=1
 WORLD_SIZE=($GPUS_PER_NODE*$NNODES)
 MP_SIZE=4
@@ -56,7 +56,7 @@ options=" \
     --load $CHECKPOINT_PATH \
     --save $CHECKPOINT_PATH/merged \
     --DDP-impl torch \
-    --pipeline-model-parallel-size 1 \
+    --target-pipeline-model-parallel-size 1 \
     --fp16"
 
 run_cmd="WORLD_SIZE=$WORLD_SIZE \
