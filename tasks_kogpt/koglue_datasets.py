@@ -70,7 +70,6 @@ class KoGlueConfig(datasets.BuilderConfig):
 class KoGlueDatasets(datasets.GeneratorBasedBuilder):
     """KoGLUE"""
 
-    FILENAMES_DICT = {"train": "train.jsonl", "test": "test.jsonl"}
     TASKS = ["cola", "kornli", "korsts", "nsmc", "paws", "qpairs"]
     if os.getenv("SLURM_JOB_ID"):
         SUBTASK_DATASET_DIR = os.path.join(os.getenv("PWD"), "../subtask-dataset")
@@ -199,12 +198,6 @@ class KoGlueDatasets(datasets.GeneratorBasedBuilder):
             citation=self.config.citation + "\n" + _CITATION,
         )
 
-    def split2filepath_dict(self):
-        return {
-            key: os.path.join(self.config.data_dir, filename)
-            for key, filename in KoGlueDatasets.FILENAMES_DICT.items()
-        }
-
     def _split_generators(self, dl_manager: DownloadManager):
         def custom_download(src_path, path):
             shutil.copyfile(src_path, path)
@@ -229,17 +222,24 @@ class KoGlueDatasets(datasets.GeneratorBasedBuilder):
         ]
 
     def _generate_examples(self, data_file, split):
-        df: pd.DataFrame = self.load_from_jsonl_file(data_file)
+        def load_from_jsonl_file(jsonl_filepath: str) -> pd.DataFrame:
+            rows = []
+            with open(jsonl_filepath, "rt") as f:
+                for line in f.readlines():
+                    rows.append(json.loads(line))
+            return pd.DataFrame(rows)
+
+        df: pd.DataFrame = load_from_jsonl_file(data_file)
         for _, row in df.iterrows():
             yield row["id"], row.to_dict()
 
-    @staticmethod
-    def load_from_jsonl_file(jsonl_filepath: str) -> pd.DataFrame:
-        rows = []
-        with open(jsonl_filepath, "rt") as f:
-            for line in f.readlines():
-                rows.append(json.loads(line))
-        return pd.DataFrame(rows)
+    def split2filepath_dict(self):
+        split2filename = {"train": "train.jsonl", "test": "test.jsonl"}
+
+        return {
+            key: os.path.join(self.config.data_dir, filename)
+            for key, filename in split2filename.items()
+        }
 
 
 if __name__ == "__main__":

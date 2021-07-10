@@ -7,15 +7,16 @@ from collect_metrics import kobest_tasks, koglue_tasks
 
 class KoDatasets(object):
     @staticmethod
-    def load_from_jsonl_file(jsonl_filepath: str) -> pd.DataFrame:
-        rows = []
-        with open(jsonl_filepath, "rt") as f:
-            for line in f.readlines():
-                rows.append(json.loads(line))
-        return pd.DataFrame(rows)
+    def _load_dataset_on_slurm(
+        task: str, fewshot: bool, split: str = None
+    ) -> datasets.Dataset:
+        def load_from_jsonl_file(jsonl_filepath: str) -> pd.DataFrame:
+            rows = []
+            with open(jsonl_filepath, "rt") as f:
+                for line in f.readlines():
+                    rows.append(json.loads(line))
+            return pd.DataFrame(rows)
 
-    @staticmethod
-    def load_dataset_on_slurm(fewshot: bool, task: str, split=None) -> datasets.Dataset:
         if task.startswith("kobest_"):
             if fewshot:
                 from tasks_kogpt.kobest_fewshot_datasets import (
@@ -35,8 +36,24 @@ class KoDatasets(object):
         info = dataset_obj._info()
 
         split2filepath_dict = dataset_obj.split2filepath_dict()
-        df = KoDatasets.load_from_jsonl_file(split2filepath_dict[split])
+        df = load_from_jsonl_file(split2filepath_dict[split])
         return datasets.Dataset.from_pandas(df, info=info, split=split)
+
+    @staticmethod
+    def _load_dataset_on_local(
+        task: str, fewshot: bool, split: str = None
+    ) -> datasets.Dataset:
+        if task.startswith("kobest_"):
+            if fewshot:
+                loader_path = f"tasks_kogpt/kobest_fewshot_datasets.py"
+            else:
+                loader_path = f"tasks_kogpt/kobest_datasets.py"
+        else:
+            if fewshot:
+                loader_path = f"tasks_kogpt/koglue_fewshot_datasets.py"
+            else:
+                loader_path = f"tasks_kogpt/koglue_datasets.py"
+        return datasets.load_dataset(loader_path, task, split=split)
 
     @staticmethod
     def load_dataset(
@@ -49,33 +66,17 @@ class KoDatasets(object):
         else:
             split = _split
 
-        if os.getenv("SLURM_JOBID"):  # on slurm
-            return KoDatasets.load_dataset_on_slurm(fewshot, task, split=split)
+        if os.getenv("SLURM_JOBID"):
+            return KoDatasets._load_dataset_on_slurm(task, fewshot, split=split)
         else:
-            prefix = os.getenv("PWD") if os.getenv("SLURM_JOBID") else os.getcwd()
-            if task.startswith("kobest_"):
-                if fewshot:
-                    loader_path = os.path.join(
-                        prefix, "tasks_kogpt/kobest_fewshot_datasets.py"
-                    )
-                else:
-                    loader_path = os.path.join(prefix, "tasks_kogpt/kobest_datasets.py")
-            else:
-                if fewshot:
-                    loader_path = os.path.join(
-                        prefix, "tasks_kogpt/koglue_fewshot_datasets.py"
-                    )
-                else:
-                    loader_path = os.path.join(prefix, "tasks_kogpt/koglue_datasets.py")
-            print("loader_path:", loader_path)
-            return datasets.load_dataset(loader_path, task, split=split)
+            return KoDatasets._load_dataset_on_local(task, fewshot, split=split)
 
 
 if __name__ == "__main__":
     n_examples = 10
     for task in kobest_tasks + koglue_tasks:
-        for fewshot in [True]:
-            datapath = "k0.jsonl" if fewshot else "test.jsonl"
+        for fewshot in [False, True]:
+            datapath = "test.k0.jsonl" if fewshot else "test.jsonl"
             print()
             try:
                 print(
