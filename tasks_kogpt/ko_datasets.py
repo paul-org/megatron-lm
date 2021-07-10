@@ -19,18 +19,22 @@ class KoDatasets(object):
 
         if task.startswith("kobest_"):
             if fewshot:
-                from tasks_kogpt.kobest_fewshot_datasets import (
+                from tasks_kogpt.datasets.kobest_fewshot_datasets import (
                     KoBestFewshotDatasets as dataset_cls,
                 )
             else:
-                from tasks_kogpt.kobest_datasets import KoBestDatasets as dataset_cls
+                from tasks_kogpt.datasets.kobest_datasets import (
+                    KoBestDatasets as dataset_cls,
+                )
         else:
             if fewshot:
-                from tasks_kogpt.koglue_fewshot_datasets import (
+                from tasks_kogpt.datasets.koglue_fewshot_datasets import (
                     KoGlueFewshotDatasets as dataset_cls,
                 )
             else:
-                from tasks_kogpt.koglue_datasets import KoGlueDatasets as dataset_cls
+                from tasks_kogpt.datasets.koglue_datasets import (
+                    KoGlueDatasets as dataset_cls,
+                )
 
         dataset_obj = dataset_cls(name=task)
         info = dataset_obj._info()
@@ -45,14 +49,14 @@ class KoDatasets(object):
     ) -> datasets.Dataset:
         if task.startswith("kobest_"):
             if fewshot:
-                loader_path = f"tasks_kogpt/kobest_fewshot_datasets.py"
+                loader_path = f"tasks_kogpt/datasets/kobest_fewshot_datasets.py"
             else:
-                loader_path = f"tasks_kogpt/kobest_datasets.py"
+                loader_path = f"tasks_kogpt/datasets/kobest_datasets.py"
         else:
             if fewshot:
-                loader_path = f"tasks_kogpt/koglue_fewshot_datasets.py"
+                loader_path = f"tasks_kogpt/datasets/koglue_fewshot_datasets.py"
             else:
-                loader_path = f"tasks_kogpt/koglue_datasets.py"
+                loader_path = f"tasks_kogpt/datasets/koglue_datasets.py"
         return datasets.load_dataset(loader_path, task, split=split)
 
     @staticmethod
