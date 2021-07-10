@@ -160,18 +160,19 @@ if __name__ == "__main__":
         args.no_load_rng = True
         args.pad_mask_loss = True
 
-    try:
-        slurm_job_id = os.environ["SLURM_JOB_ID"]
-        if args.valid_predict_file:
-            args.valid_predict_file = FileUtil.set_prefix(
-                args.valid_predict_file, f"{slurm_job_id}."
-            )
-        if args.valid_metric_file:
-            args.valid_metric_file = FileUtil.set_prefix(
-                args.valid_metric_file, f"{slurm_job_id}."
-            )
-    except Exception:
-        pass
+    slurm_job_id = os.getenv("SLURM_JOB_ID", None)
+    if slurm_job_id:
+        prefix = slurm_job_id
+    else:
+        prefix = "example" if args.examples_data else "full"
+    if args.valid_predict_file:
+        args.valid_predict_file = FileUtil.set_prefix(
+            args.valid_predict_file, f"{prefix}."
+        )
+    if args.valid_metric_file:
+        args.valid_metric_file = FileUtil.set_prefix(
+            args.valid_metric_file, f"{prefix}."
+        )
 
     try:
         if args.task in kobest_tasks + koglue_tasks:
@@ -188,9 +189,7 @@ if __name__ == "__main__":
                 else:
                     exec(f"from tasks_kogpt.{args.task}.fewshot import main")
             else:
-                raise NotImplementedError(
-                    f"Task {args.task} is not implemented."
-                )
+                raise NotImplementedError(f"Task {args.task} is not implemented.")
         elif args.task.lower() == "ppl":
             from tasks_kogpt.ppl.evaluate import main
         else:
