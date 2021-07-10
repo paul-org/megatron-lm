@@ -32,11 +32,10 @@
 - Run a docker container in `kogpt3-docker-containers` repository
 
   - See [README](https://github.com/SKT-LSL/kogpt3-docker-containers/blob/main/README.md)
-  - Use `megatron:xxx` or `megatron-dev:xxx` container
 
 ## Run
 
-:warning: Run all commmands on a docker container
+:warning: Run all commmands on a docker container (`megatron:xxx` or `megatron-dev:xxx`)
 
 ### Run scripts on a machine
 
@@ -107,6 +106,11 @@
   - `fewshot_gen.py`: Few-shot evaluation based on text generation
   - `fewshot.py`: Few-shot evaluation based on next token prediction
   - `finetune.py`: Finetuning and evaluation for this task
+- `datasets/`: `Huggingface datasets` loaders
+  - `kobest_datasets.py`: A loader to finetune with `KoBEST` dataset
+  - `kobest_fewshot_datasets.py`: A loader to few-shot with `KoBEST` dataset
+  - `koglue_datasets.py`: A loader to finetune with `KoGLUE` dataset
+  - `koglue_fewshot_datasets.py`: A loader to few-shot with `KoGLUE` dataset
 - `eval_utils/`: The substitute of `tasks/eval_utils.py`
   - `fewshot_gen.py`: A common class of few-shot evaluation based on text generation
   - `fewshot.py`: A common class of few-shot evaluation based on next token prediction
@@ -122,11 +126,8 @@
   - `tokenizer_util.py`: An utility class of the tokenzer
 - `_args_gpt3_${MODEL_SIZE}.sh`: specific configurations
 - `_args_pretrain_data_${DATA_VERSION}.sh`: Set pretraining and PPL datasets for `pretrain` and `ppl` evaluation
-- `_args_gpt3.sh`: Check shell script arguments and Set common configurations like `${DATA_VERSION}`, `${TASK_LIST}`
-- `collect_metrics.py`: Collect metrics from multiple metric files and convert them to a 'leaderboard' format
+- `_args_gpt3.sh`: Check arguments and set common configurations like task list
+- `collect_metrics.py`: Collect metrics from multiple metric files and convert them to a 'leaderboard' format. Output `tsv` files are located in `result/` directory
 - `finetune_utils.py`: The substitute of `tasks/finetune_utils.py`
-- `kobest_datasets.py`: A `Huggingface datasets` loader to finetune with `KoBEST` dataset
-- `kobest_fewshot_datasets.py`: A `Huggingface datasets` loader to few-shot with `KoBEST` dataset
-- `koglue_datasets.py`: A `Huggingface datasets` loader to finetune with `KoGLUE` dataset
-- `koglue_fewshot_datasets.py`: A `Huggingface datasets` loader to few-shot with `KoGLUE` dataset
+- `ko_datasets.py`: A utility class to load `KoBEST` and `KoGLUE` datasets on local and slurm
 - `main.py`: Define the `main()` function and arguments
