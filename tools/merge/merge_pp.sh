@@ -1,15 +1,15 @@
 #!/bin/bash
 #SBATCH --job-name=rev_merge_pp
 #SBATCH --nodes=1
-#SBATCH --gpus-per-node=4
-#SBATCH --ntasks-per-node=4
+#SBATCH --gpus-per-node=1
+#SBATCH --ntasks-per-node=1
 #SBATCH --output=logs/%j.%x.info.log
 #SBATCH --error=logs/%j.%x.error.log
 
 
 MODEL_SIZE=1B
-ITER=0095980
-MODEL_PATH=$PWD/checkpoints/gpt3_1B_0.1.6_megatron2.4
+ITER=0071985
+MODEL_PATH=$PWD/checkpoints/gpt3_1B_0.1.6
 LOG_PATH=$PWD/logs
 ENROOT_IMAGE_PATH=$PWD/enroot_image
 MP_SIZE=4
@@ -46,7 +46,11 @@ for mp_idx in $(seq 0 $((MP_SIZE - 1))); do
         --pipeline-model-parallel-size $PP_SIZE \
         --pipeline-model-paths $PP_MODEL_PATH \
         --output_model_path ${MODEL_PATH}/pp_merged/iter_${ITER}/mp_rank_0${mp_idx}/model_optim_rng.pt"
+
     echo $run_cmd
+
+    # bash -c "$run_cmd"
+
     srun -l \
         --container-image="$ENROOT_IMAGE_PATH/megatron+21.05-py3.sqsh" \
         --container-mounts="/t2slurm:/t2slurm" \

@@ -23,7 +23,7 @@ PIPE_SIZE=1
 MASTER_ADDR=localhost
 MASTER_PORT=6000
 NODE_RANK=0
-MODEL_PATH=$PWD/checkpoints/gpt3_1B_0.1.6_megatron2.4
+MODEL_PATH=$PWD/checkpoints/gpt3_1B_0.1.6
 TOK_MODEL=$PWD/tokenizer/kogpt2.5.0_tokenizer-51200.json
 CHECKPOINT_PATH=${MODEL_PATH}/pp_merged
 
@@ -66,6 +66,8 @@ echo $run_cmd
 
 LOG_PATH=$PWD/logs
 ENROOT_IMAGE_PATH=$PWD/enroot_image
+
+# bash -c "$run_cmd"
 
 srun -l \
     --container-image="$ENROOT_IMAGE_PATH/megatron+21.05-py3.sqsh" \

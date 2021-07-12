@@ -69,13 +69,20 @@ if __name__ == '__main__':
         pipelined_model = torch.load(model_path, map_location='cpu')
         #print(f'>loaded the {model_idx}-th pipelined model')
 
+        if 'encoder' in pipelined_model['model']['language_model'].keys():
+            encoder_name = 'encoder'
+        elif 'transformer' in pipelined_model['model']['language_model'].keys():
+            encoder_name = 'transformer'
+        else:
+            raise NotImplementedError
+
         if model_idx == 0:
             combined = copy.deepcopy(pipelined_model)
             combined['args'].pipeline_model_parallel_size = 1
         else:
-            for k, v in pipelined_model['model']['language_model']['encoder'].items():
+            for k, v in pipelined_model['model']['language_model'][encoder_name].items():
                 to_layer = layers_replace(k, model_idx, num_pp, num_layer)
-                combined['model']['language_model']['encoder'].update({
+                combined['model']['language_model'][encoder_name].update({
                     to_layer: v})
                 print(f'adding from {k} to {to_layer}')
             torch.save(combined, args.output_model_path)

@@ -9,21 +9,21 @@
 # iter
 MODEL_SIZE=1B
 iter=0095980
-model_path=$PWD/checkpoints/gpt3_1B_0.1.6_megatron2.4
+model_path=$PWD/checkpoints/gpt3_1B_0.1.6
 LOG_PATH=$PWD/logs
 ENROOT_IMAGE_PATH=$PWD/enroot_image
 
 # generation
-GPUS_PER_NODE=4
+GPUS_PER_NODE=1
 NNODES=1
 WORLD_SIZE=$((GPUS_PER_NODE*NNODES))
-MP_SIZE=4
+MP_SIZE=1
 PIPE_SIZE=1
 MASTER_ADDR=localhost
 MASTER_PORT=6000
 NODE_RANK=0
 TOK_MODEL=$PWD/tokenizer/kogpt2.5.0_tokenizer-51200.json
-CHECKPOINT_PATH=${model_path}/pp_merged
+CHECKPOINT_PATH=${model_path}/pp_merged/merged/
 
 if [ -f tools/merge/args_models.sh ]; then
     source tools/merge/args_models.sh
@@ -63,6 +63,10 @@ options=" \
 
 run_cmd="WORLD_SIZE=$WORLD_SIZE \
     PYTHONPATH=$PWD python -u $PWD/tools/generate_samples_gpt.py $@ ${options} && cat $PWD/unconditional_samples.json"
+
+echo $run_cmd
+
+# bash -c "$run_cmd"
 
 srun -l \
     --container-image="$ENROOT_IMAGE_PATH/megatron+21.05-py3.sqsh" \
