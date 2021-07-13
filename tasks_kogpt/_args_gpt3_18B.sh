@@ -13,7 +13,7 @@ DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
 
 PRETRAINED_CHECKPOINT="$PWD/checkpoints/gpt3_18B_${DATA_VERSION}"
 
-MICRO_BATCH_SIZE="20"
+MICRO_BATCH_SIZE="10"
 
 MODEL_ARGS="--seed 1234 \
     --save-interval 100000 \
