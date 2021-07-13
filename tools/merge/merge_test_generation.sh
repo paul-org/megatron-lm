@@ -7,23 +7,22 @@
 #SBATCH --error=logs/%j.%x.error.log
 
 # iter
-MODEL_SIZE=1B
-iter=0095980
-model_path=$PWD/checkpoints/gpt3_1B_0.1.6
+MODEL_SIZE=8B
+model_path=$PWD/checkpoints/gpt3_${MODEL_SIZE}_0.1.6
 LOG_PATH=$PWD/logs
 ENROOT_IMAGE_PATH=$PWD/enroot_image
 
 # generation
-GPUS_PER_NODE=1
+GPUS_PER_NODE=4
 NNODES=1
 WORLD_SIZE=$((GPUS_PER_NODE*NNODES))
-MP_SIZE=1
-PIPE_SIZE=1
+TP_SIZE=4
+PP_SIZE=1
 MASTER_ADDR=localhost
 MASTER_PORT=6000
 NODE_RANK=0
 TOK_MODEL=$PWD/tokenizer/kogpt2.5.0_tokenizer-51200.json
-CHECKPOINT_PATH=${model_path}/pp_merged/merged/
+CHECKPOINT_PATH=${model_path}/pp_merged/
 
 if [ -f tools/merge/args_models.sh ]; then
     source tools/merge/args_models.sh
@@ -32,16 +31,16 @@ else
     exit 1
 fi
 
-NUM_LAYER=`eval "echo \$((LAYER_NUM_${MODEL_SIZE}))"`
-HIDDEN_SIZE=`eval "echo \$((HIDDEN_SIZE_${MODEL_SIZE}))"`
-NUM_ATTENTION_HEADS=`eval "echo \$((NUM_ATTENTION_HEADS_${MODEL_SIZE}))"`
+NUM_LAYER=$(eval "echo $((LAYER_NUM_${MODEL_SIZE}))")
+HIDDEN_SIZE=$(eval "echo $((HIDDEN_SIZE_${MODEL_SIZE}))")
+NUM_ATTENTION_HEADS=$(eval "echo $((NUM_ATTENTION_HEADS_${MODEL_SIZE}))")
 
 echo "${MODEL_SIZE} NUM_LAYER: $NUM_LAYER"
 echo "${MODEL_SIZE} HIDDEN_SIZE: $HIDDEN_SIZE"
 echo "${MODEL_SIZE} NUM_ATTENTION_HEADS: $NUM_ATTENTION_HEADS"
 
 options=" \
-    --tensor-model-parallel-size $MP_SIZE \
+    --tensor-model-parallel-size $TP_SIZE \
     --tokenizer-type KoGPTTokenizer \
     --tokenizer-file $TOK_MODEL \
     --num-layers $NUM_LAYER\

@@ -14,16 +14,14 @@ export NCCL_IB_HCA=mlx5_0,mlx5_2,mlx5_6,mlx5_8,mlx5_10,mlx5_12,mlx5_14,mlx5_16
 export NCCL_IB_SL=5
 
 # # k mp -> 1 mp
-MODEL_SIZE=1B
+MODEL_SIZE=8B
 GPUS_PER_NODE=1
 NNODES=1
 WORLD_SIZE=($GPUS_PER_NODE*$NNODES)
-MP_SIZE=4
-PIPE_SIZE=1
 MASTER_ADDR=localhost
 MASTER_PORT=6000
 NODE_RANK=0
-MODEL_PATH=$PWD/checkpoints/gpt3_1B_0.1.6
+MODEL_PATH=$PWD/checkpoints/gpt3_${MODEL_SIZE}_0.1.6
 TOK_MODEL=$PWD/tokenizer/kogpt2.5.0_tokenizer-51200.json
 CHECKPOINT_PATH=${MODEL_PATH}/pp_merged
 
@@ -37,14 +35,24 @@ fi
 NUM_LAYER=$(eval "echo $((LAYER_NUM_${MODEL_SIZE}))")
 HIDDEN_SIZE=$(eval "echo $((HIDDEN_SIZE_${MODEL_SIZE}))")
 NUM_ATTENTION_HEADS=$(eval "echo $((NUM_ATTENTION_HEADS_${MODEL_SIZE}))")
+TP_SIZE=$(eval "echo $((TP_SIZE_${MODEL_SIZE}))")
 
 echo "${MODEL_SIZE} NUM_LAYER: $NUM_LAYER"
 echo "${MODEL_SIZE} HIDDEN_SIZE: $HIDDEN_SIZE"
 echo "${MODEL_SIZE} NUM_ATTENTION_HEADS: $NUM_ATTENTION_HEADS"
+echo "${MODEL_SIZE} TP_SIZE: $TP_SIZE"
+
+for value in [ $MODEL_SIZE $NUM_LAYER $HIDDEN_SIZE $NUM_ATTENTION_HEADS $TP_SIZE ];
+do
+    if [ -z $value ] || [ $value == 0 ]; then
+        echo "Model arguement(${MODEL_SIZE}) should be checked"
+        exit 1
+    fi
+done
 
 options=" \
     --model-type GPT \
-    --tensor-model-parallel-size $MP_SIZE \
+    --tensor-model-parallel-size $TP_SIZE \
     --tokenizer-type KoGPTTokenizer \
     --tokenizer-file $TOK_MODEL \
     --num-layers $NUM_LAYER \

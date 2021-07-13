@@ -6,14 +6,10 @@
 #SBATCH --output=logs/%j.%x.info.log
 #SBATCH --error=logs/%j.%x.error.log
 
-
-MODEL_SIZE=1B
-ITER=0071985
-MODEL_PATH=$PWD/checkpoints/gpt3_1B_0.1.6
+MODEL_SIZE=18B
+MODEL_PATH=$PWD/checkpoints/gpt3_${MODEL_SIZE}_2021.6.23
 LOG_PATH=$PWD/logs
 ENROOT_IMAGE_PATH=$PWD/enroot_image
-MP_SIZE=4
-PP_SIZE=2
 
 if [ -f tools/merge/args_models.sh ]; then
     source tools/merge/args_models.sh
@@ -22,17 +18,30 @@ else
     exit 1
 fi
 
-NUM_LAYER=`eval "echo \$((LAYER_NUM_${MODEL_SIZE}))"`
-HIDDEN_SIZE=`eval "echo \$((HIDDEN_SIZE_${MODEL_SIZE}))"`
-NUM_ATTENTION_HEADS=`eval "echo \$((NUM_ATTENTION_HEADS_${MODEL_SIZE}))"`
+ITER=$(eval "echo $((LAST_ITER_${MODEL_SIZE}))")
+NUM_LAYER=$(eval "echo $((LAYER_NUM_${MODEL_SIZE}))")
+HIDDEN_SIZE=$(eval "echo $((HIDDEN_SIZE_${MODEL_SIZE}))")
+NUM_ATTENTION_HEADS=$(eval "echo $((NUM_ATTENTION_HEADS_${MODEL_SIZE}))")
+TP_SIZE=$(eval "echo $((TP_SIZE_${MODEL_SIZE}))")
+PP_SIZE=$(eval "echo $((PP_SIZE_${MODEL_SIZE}))")
 
+echo "${MODEL_SIZE} MODEL THE LASTEST ITERATION: $ITER"
 echo "${MODEL_SIZE} NUM_LAYER: $NUM_LAYER"
 echo "${MODEL_SIZE} HIDDEN_SIZE: $HIDDEN_SIZE"
 echo "${MODEL_SIZE} NUM_ATTENTION_HEADS: $NUM_ATTENTION_HEADS"
+echo "${MODEL_SIZE} TP_SIZE: $TP_SIZE"
+echo "${MODEL_SIZE} PP_SIZE: $PP_SIZE"
 
+for value in [ $MODEL_SIZE $ITER $NUM_LAYER $HIDDEN_SIZE $NUM_ATTENTION_HEADS $TP_SIZE $PP_SIZE ];
+do
+    if [ -z $value ] || [ $value == 0 ]; then
+        echo "Model arguement(${MODEL_SIZE}) should be checked"
+        exit 1
+    fi
+done
 
 # n PP_SIZE -> 1 PP_SIZE
-for mp_idx in $(seq 0 $((MP_SIZE - 1))); do
+for mp_idx in $(seq 0 $((TP_SIZE - 1))); do
     PP_MODEL_PATH=''
 
     for pp_idx in $(seq 0 $((PP_SIZE - 1))); do
@@ -49,7 +58,7 @@ for mp_idx in $(seq 0 $((MP_SIZE - 1))); do
 
     echo $run_cmd
 
-    # bash -c "$run_cmd"
+    bash -c "$run_cmd"
 
     srun -l \
         --container-image="$ENROOT_IMAGE_PATH/megatron+21.05-py3.sqsh" \
