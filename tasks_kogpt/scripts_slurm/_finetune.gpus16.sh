@@ -26,7 +26,7 @@ if [ $exit_code -ne 0 ]; then
     exit $exit_code
 fi
 
-$ADDITIONAL_ARGS=""
+ADDITIONAL_ARGS=""
 if [ "$SAVE_ALL_CHECKPOINT" == "" ]; then
     ADDITIONAL_ARGS="--save-last-epoch-only"
 fi
