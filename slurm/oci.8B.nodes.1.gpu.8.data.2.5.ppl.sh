@@ -73,7 +73,7 @@ echo $run_cmd
 
 srun -l \
      --container-image="$ENROOT_IMAGE_PATH/megatron+0.2.sqsh" \
-     --container-mounts="/t2slurm:/t2slurm,/tmp:/tmp" \
+     --container-mounts="/t2slurm:/t2slurm,/tmp/enroot-data/user-$UID:/tmp" \
      --output=$LOG_PATH/%j.%x.log \
      ${DIR}/slurm/bind-2.sh sh -c "$run_cmd"
 set +x

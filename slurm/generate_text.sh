@@ -44,6 +44,6 @@ run_cmd="python -m torch.distributed.launch $DISTRIBUTED_ARGS $DIR/tools/generat
 
 srun -l \
      --container-image="$ENROOT_IMAGE_PATH/megatron+0.2.sqsh" \
-     --container-mounts="/t2slurm:/t2slurm,/tmp:/tmp" \
+     --container-mounts="/t2slurm:/t2slurm,/tmp/enroot-data/user-$UID:/tmp" \
      --output=$LOG_PATH/%j.%x.log \
      ${DIR}/slurm/bind.sh --cluster=oci --ib=single sh -c "$run_cmd"
