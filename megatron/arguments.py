@@ -528,7 +528,9 @@ def _add_checkpointing_args(parser):
                        help='Load model for evaluate. Do not load optimizer '
                        'or rng state from checkpoint and set epoch and iteration to 0. '
                        'Assumed when loading a release checkpoint.')
-
+    group.add_argument('--reset-consumed-samples', action='store_true',
+                       help='when loading checkpoints, '
+                       'reset the consumed train/valid samples to 0')
     return parser
 
 
