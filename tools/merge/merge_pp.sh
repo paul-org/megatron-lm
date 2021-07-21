@@ -8,6 +8,7 @@
 
 MODEL_SIZE=18B
 MODEL_PATH=$PWD/checkpoints/gpt3_${MODEL_SIZE}_2021.6.23
+ITER=`cat ${MODEL_PATH}/latest_checkpointed_iteration.txt`
 LOG_PATH=$PWD/logs
 ENROOT_IMAGE_PATH=$PWD/enroot_image
 
@@ -18,7 +19,6 @@ else
     exit 1
 fi
 
-ITER=$(eval "echo $((LAST_ITER_${MODEL_SIZE}))")
 NUM_LAYER=$(eval "echo $((LAYER_NUM_${MODEL_SIZE}))")
 HIDDEN_SIZE=$(eval "echo $((HIDDEN_SIZE_${MODEL_SIZE}))")
 NUM_ATTENTION_HEADS=$(eval "echo $((NUM_ATTENTION_HEADS_${MODEL_SIZE}))")
