@@ -7,8 +7,7 @@
 #SBATCH --error=logs/%j.%x.error.log
 
 MODEL_SIZE=18B
-#MODEL_PATH=$PWD/checkpoints/gpt3_${MODEL_SIZE}_2021.6.23
-MODEL_PATH=$PWD/checkpoints/gpt3_${MODEL_SIZE}_conversation_v2
+MODEL_PATH=$PWD/checkpoints/gpt3_${MODEL_SIZE}_2021.6.23
 ITER_NUM=`cat ${MODEL_PATH}/latest_checkpointed_iteration.txt`
 printf -v ITER "%07d" $ITER_NUM
 LOG_PATH=$PWD/logs
@@ -42,29 +41,29 @@ do
     fi
 done
 
-# # n PP_SIZE -> 1 PP_SIZE
-# for mp_idx in $(seq 0 $((TP_SIZE - 1))); do
-#     PP_MODEL_PATH=''
+# n PP_SIZE -> 1 PP_SIZE
+for mp_idx in $(seq 0 $((TP_SIZE - 1))); do
+    PP_MODEL_PATH=''
 
-#     for pp_idx in $(seq 0 $((PP_SIZE - 1))); do
-#         PP_MODEL_PATH+=" ${MODEL_PATH}/iter_${ITER}/mp_rank_0${mp_idx}_00${pp_idx}/model_optim_rng.pt"
-#     done
+    for pp_idx in $(seq 0 $((PP_SIZE - 1))); do
+        PP_MODEL_PATH+=" ${MODEL_PATH}/iter_${ITER}/mp_rank_0${mp_idx}_00${pp_idx}/model_optim_rng.pt"
+    done
 
-#     run_cmd="mkdir -p ${MODEL_PATH}/pp_merged/iter_${ITER}/mp_rank_0${mp_idx}/ &&
-#         echo ${ITER} > ${MODEL_PATH}/pp_merged/latest_checkpointed_iteration.txt &&
-#         python -u $PWD/tools/merge/merge_pp_partitions.py \
-#         --num-layers $NUM_LAYER \
-#         --pipeline-model-parallel-size $PP_SIZE \
-#         --pipeline-model-paths $PP_MODEL_PATH \
-#         --output_model_path ${MODEL_PATH}/pp_merged/iter_${ITER}/mp_rank_0${mp_idx}/model_optim_rng.pt"
+    run_cmd="mkdir -p ${MODEL_PATH}/pp_merged/iter_${ITER}/mp_rank_0${mp_idx}/ &&
+        echo ${ITER} > ${MODEL_PATH}/pp_merged/latest_checkpointed_iteration.txt &&
+        python -u $PWD/tools/merge/merge_pp_partitions.py \
+        --num-layers $NUM_LAYER \
+        --pipeline-model-parallel-size $PP_SIZE \
+        --pipeline-model-paths $PP_MODEL_PATH \
+        --output_model_path ${MODEL_PATH}/pp_merged/iter_${ITER}/mp_rank_0${mp_idx}/model_optim_rng.pt"
 
-#     echo $run_cmd
+    echo $run_cmd
 
-#     bash -c "$run_cmd"
+    bash -c "$run_cmd"
 
-#     srun -l \
-#         --container-image="$ENROOT_IMAGE_PATH/megatron+21.05-py3.sqsh" \
-#         --container-mounts="/t2slurm:/t2slurm" \
-#         --output=$LOG_PATH/%j.%x.log \
-#         sh -c "$run_cmd"
-# done
+    srun -l \
+        --container-image="$ENROOT_IMAGE_PATH/megatron+21.05-py3.sqsh" \
+        --container-mounts="/t2slurm:/t2slurm" \
+        --output=$LOG_PATH/%j.%x.log \
+        sh -c "$run_cmd"
+done
