@@ -20,6 +20,8 @@ import os
 
 import torch
 
+HYPERPARAMETERS_FILE = 'hparams.json'
+
 def parse_args(extra_args_provider=None, defaults={},
                ignore_unknown_args=False):
     """Parse all arguments."""
