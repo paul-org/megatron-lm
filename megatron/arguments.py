@@ -16,11 +16,26 @@
 """Megatron arguments."""
 
 import argparse
+import json
 import os
 
 import torch
 
-HYPERPARAMETERS_FILE = 'hparams.json'
+
+def load_args_from_file(args):
+    if not args.load_settings_path:
+        return
+
+    settings_path = args.load_settings_path
+    try:
+        print(f'Loading existing settings file at {settings_path}')
+        with open(settings_path) as f:
+            for key, value in json.load(f).items():
+                if value not in [None, "none", "None"]:
+                    setattr(args, key, value)
+    except FileNotFoundError:
+        print(f'No settings file at {settings_path}')
+
 
 def parse_args(extra_args_provider=None, defaults={},
                ignore_unknown_args=False):
@@ -53,6 +68,8 @@ def parse_args(extra_args_provider=None, defaults={},
         args, _ = parser.parse_known_args()
     else:
         args = parser.parse_args()
+
+    load_args_from_file(args)
 
     # Distributed args.
     args.rank = int(os.getenv('RANK', '0'))
@@ -337,6 +354,10 @@ def _add_logging_args(parser):
                        action='store_true',
                        help='If set, write validation perplexity to '
                        'tensorboard.')
+    group.add_argument('--load-settings-path', type=str, default=None,
+                       help='Path to load settings')
+    group.add_argument('--save-settings-path', type=str, default=None,
+                       help='Path to save settings')
 
     return parser
 

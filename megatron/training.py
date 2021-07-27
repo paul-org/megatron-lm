@@ -18,7 +18,6 @@
 from datetime import datetime
 import json
 import math
-import os
 import sys
 import time
 # The earliest we can measure the start time.
@@ -27,7 +26,6 @@ _TRAIN_START_TIME = time.time()
 import torch
 from torch.nn.parallel.distributed import DistributedDataParallel as torchDDP
 
-from .arguments import HYPERPARAMETERS_FILE
 from megatron import get_args
 from megatron import get_timers
 from megatron import get_tensorboard_writer
@@ -325,12 +323,11 @@ def setup_model_and_optimizer(model_provider_func):
     args = get_args()
 
     if torch.distributed.get_rank() == 0:
-         # save model configuration to a file
-         hparams_path = os.path.join(args.save, HYPERPARAMETERS_FILE)
-         print(' > saving hyperparameters file to: ' + hparams_path)
-         os.makedirs(args.save, exist_ok=True)
-         with open(hparams_path, "w") as f:
-             json.dump({key: getattr(args, key) for key in vars(args)}, f)
+        # save settings to a file
+        settings_path = args.save_settings_path
+        print(f" > save settings to: {settings_path}")
+        with open(settings_path, "w") as f:
+            json.dump({key: str(getattr(args, key)) for key in vars(args)}, f, indent=2)
 
     model = get_model(model_provider_func)
 
