@@ -367,15 +367,12 @@ def setup_model_and_optimizer(model_provider_func, model_type):
 
     if is_last_rank():
         import json
-        import os
-        from .arguments import HYPERPARAMETERS_FILE
 
-        # save model configuration to a file
-        hparams_path = os.path.join(args.save, HYPERPARAMETERS_FILE)
-        print(' > saving hyperparameters file to: ' + hparams_path)
-        os.makedirs(args.save, exist_ok=True)
-        with open(hparams_path, "w") as f:
-            json.dump({key: getattr(args, key) for key in vars(args)}, f)
+        # save settings to a file
+        settings_path = args.save_settings_path
+        print(f" > save settings to: {settings_path}")
+        with open(settings_path, "w") as f:
+            json.dump({key: str(getattr(args, key)) for key in vars(args)}, f, indent=2)
 
     model = get_model(model_provider_func, model_type)
 
