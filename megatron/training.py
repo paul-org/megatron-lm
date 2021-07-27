@@ -365,6 +365,18 @@ def setup_model_and_optimizer(model_provider_func, model_type):
     """Setup model and optimizer."""
     args = get_args()
 
+    if is_last_rank():
+        import json
+        import os
+        from .arguments import HYPERPARAMETERS_FILE
+
+        # save model configuration to a file
+        hparams_path = os.path.join(args.save, HYPERPARAMETERS_FILE)
+        print(' > saving hyperparameters file to: ' + hparams_path)
+        os.makedirs(args.save, exist_ok=True)
+        with open(hparams_path, "w") as f:
+            json.dump({key: getattr(args, key) for key in vars(args)}, f)
+
     model = get_model(model_provider_func, model_type)
 
     unwrapped_model = unwrap_model(model,
