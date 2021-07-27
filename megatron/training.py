@@ -18,6 +18,7 @@
 from datetime import datetime
 import json
 import math
+import os
 import sys
 import time
 # The earliest we can measure the start time.
@@ -326,6 +327,7 @@ def setup_model_and_optimizer(model_provider_func):
         # save settings to a file
         settings_path = args.save_settings_path
         print(f" > save settings to: {settings_path}")
+        os.makedirs(os.path.dirname(settings_path))
         with open(settings_path, "w") as f:
             json.dump({key: str(getattr(args, key)) for key in vars(args)}, f, indent=2)
 
