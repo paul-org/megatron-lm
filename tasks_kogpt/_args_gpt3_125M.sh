@@ -1,8 +1,21 @@
 PWD=$(pwd)
 DATA_VERSION="0.1.6"
 
+# Finetuning
 GPUS_PER_NODE=4
 NNODES=1
+PRETRAINED_CHECKPOINT="$PWD/checkpoints/gpt3_1B_${DATA_VERSION}"
+TP=2
+PP=2
+
+# Fewshot / PPL Evaluation
+EVAL_GPUS_PER_NODE=4
+EVAL_NNODES=1
+EVAL_PRETRAINED_CHECKPOINT=$PRETRAINED_CHECKPOINT
+EVAL_TP=2
+EVAL_PP=2
+
+# Common setting
 WORLD_SIZE=$(($GPUS_PER_NODE * $NNODES))
 
 DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
@@ -11,15 +24,34 @@ DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
                   --master_addr localhost \
                   --master_port 6000"
 
-PRETRAINED_CHECKPOINT="$PWD/checkpoints/gpt3_125M_${DATA_VERSION}"
+EVAL_DISTRIBUTED_ARGS="--nproc_per_node $EVAL_GPUS_PER_NODE \
+                  --nnodes $EVAL_NNODES \
+                  --node_rank 0 \
+                  --master_addr localhost \
+                  --master_port 6000"
 
 MICRO_BATCH_SIZE="120"
 
 MODEL_ARGS="--seed 1234 \
     --save-interval 100000 \
     --pretrained-checkpoint $PRETRAINED_CHECKPOINT \
-    --tensor-model-parallel-size 2 \
-    --pipeline-model-parallel-size 2 \
+    --tensor-model-parallel-size $TP \
+    --pipeline-model-parallel-size $PP \
+    --tokenizer-type KoGPTTokenizer \
+    --tokenizer-file $PWD/tokenizer/kogpt2.5.0_tokenizer-51200.json \
+    --num-layers 12 \
+    --hidden-size 768 \
+    --num-attention-heads 12 \
+    --seq-length 1024 \
+    --max-position-embeddings 1024 \
+    --checkpoint-activations \
+    --fp16"
+
+EVAL_MODEL_ARGS="--seed 1234 \
+    --save-interval 100000 \
+    --pretrained-checkpoint $EVAL_PRETRAINED_CHECKPOINT \
+    --tensor-model-parallel-size $EVAL_TP \
+    --pipeline-model-parallel-size $EVAL_PP \
     --tokenizer-type KoGPTTokenizer \
     --tokenizer-file $PWD/tokenizer/kogpt2.5.0_tokenizer-51200.json \
     --num-layers 12 \

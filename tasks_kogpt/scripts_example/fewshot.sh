@@ -10,10 +10,18 @@ if [ $exit_code -ne 0 ]; then
 fi
 
 function fewshot_k_list() {
-    FEWSHOT_K_LIST="5"
+    _TASK=$1
+    FEWSHOT_K_LIST=""
+    for f in ../subtask-dataset/$_TASK/fewshot/test.k*.jsonl; do
+        IFS="/."
+        set -- ${f%.*}
+        FEWSHOT_K_LIST="$FEWSHOT_K_LIST $(echo $f | cut -d' ' -f8 | cut -c2-)"
+        IFS=" "
+    done
+    FEWSHOT_K_LIST=$(echo $FEWSHOT_K_LIST | xargs)
 }
 
-MICRO_BATCH_SIZE="1" # overwrite this variable in _args_gpt3_xxx.sh
+MICRO_BATCH_SIZE="10" # overwrite this variable in _args_gpt3_xxx.sh
 if [ "$TASK" == "" ]; then
     for TASK in $FEWSHOT_TASKS; do
         fewshot_k_list $TASK
@@ -23,7 +31,7 @@ if [ "$TASK" == "" ]; then
             VALID_DATA="$PWD/../subtask-dataset/$TASK/fewshot/test.k$FEWSHOT_K.jsonl"
             VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/example/$TASK/$MODEL_SIZE.$DATA_VERSION.fewshot.k$FEWSHOT_K.predict.jsonl"
             VALID_METRIC_FILE="$PWD/tasks_kogpt/result/example/$TASK/$MODEL_SIZE.$DATA_VERSION.tsv"
-            python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks_kogpt/main.py \
+            python -m torch.distributed.launch $EVAL_DISTRIBUTED_ARGS tasks_kogpt/main.py \
                 --task $TASK \
                 --fewshot \
                 --fewshot-k $FEWSHOT_K \
@@ -32,7 +40,7 @@ if [ "$TASK" == "" ]; then
                 --valid-predict-file $VALID_PREDICT_FILE \
                 --valid-metric-file $VALID_METRIC_FILE \
                 --micro-batch-size $MICRO_BATCH_SIZE \
-                $MODEL_ARGS $FINETUNE_LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
+                $EVAL_MODEL_ARGS
             exit_code=$?
             if [ $exit_code -ne 0 ]; then
                 exit $exit_code
@@ -47,7 +55,7 @@ else
         VALID_DATA="$PWD/../subtask-dataset/$TASK/fewshot/test.k$FEWSHOT_K.jsonl"
         VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/example/$TASK/$MODEL_SIZE.$DATA_VERSION.fewshot.k$FEWSHOT_K.predict.jsonl"
         VALID_METRIC_FILE="$PWD/tasks_kogpt/result/example/$TASK/$MODEL_SIZE.$DATA_VERSION.tsv"
-        python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks_kogpt/main.py \
+        python -m torch.distributed.launch $EVAL_DISTRIBUTED_ARGS tasks_kogpt/main.py \
             --task $TASK \
             --fewshot \
             --fewshot-k $FEWSHOT_K \
@@ -56,7 +64,7 @@ else
             --valid-predict-file $VALID_PREDICT_FILE \
             --valid-metric-file $VALID_METRIC_FILE \
             --micro-batch-size $MICRO_BATCH_SIZE \
-            $MODEL_ARGS $FINETUNE_LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
+            $EVAL_MODEL_ARGS
         exit_code=$?
         if [ $exit_code -ne 0 ]; then
             exit $exit_code

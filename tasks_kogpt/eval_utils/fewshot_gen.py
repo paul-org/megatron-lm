@@ -13,14 +13,11 @@ from sklearn.metrics import precision_recall_fscore_support, accuracy_score
 from megatron import get_args
 from megatron import print_rank_0
 from megatron import print_rank_last
-from megatron import is_last_rank
 from megatron import get_tokenizer
 from megatron import mpu
-from megatron.schedules import get_forward_backward_func
 
 from tasks_kogpt.ko_datasets import KoDatasets
 from tasks_kogpt.finetune_utils import build_data_loader
-from tasks_kogpt.utils.tokenizer_util import TokenizerUtil
 from tasks_kogpt.utils.metric_file import MetricFile
 from megatron.utils import get_ltor_masks_and_position_ids_and_pad_loss
 from megatron.text_generation_utils import get_token_stream

@@ -42,7 +42,7 @@ options=" \
     --valid-metric-file $VALID_METRIC_FILE \
     --tensorboard-dir $CHECKPOINT_PATH \
     --micro-batch-size $MICRO_BATCH_SIZE \
-    $MODEL_ARGS $FINETUNE_LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS"
+    $EVAL_MODEL_ARGS"
 
 run_cmd="HOME=/tmp PWD=$PWD python -u $PWD/tasks_kogpt/main.py ${@:5} $options"
 
