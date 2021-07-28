@@ -16,9 +16,7 @@
 """Pretrain utilities."""
 
 from datetime import datetime
-import json
 import math
-import os
 import sys
 import time
 # The earliest we can measure the start time.
@@ -146,6 +144,9 @@ def pretrain(train_valid_test_dataset_provider,
         timers('ppl data iterators').stop()
         print_datetime('after ppl dataloaders are built')
 
+    if torch.distributed.get_rank() == 0:
+        save_settings(args)
+
     # Print setup timing.
     print_rank_0('done with setup ...')
     timers.log(['model-and-optimizer-setup', 'train/valid/test-data-iterators-setup'])
@@ -173,6 +174,18 @@ def pretrain(train_valid_test_dataset_provider,
         evaluate_and_print_results(prefix, forward_step_func,
                                    test_data_iterator, model,
                                    0, True)
+
+
+def save_settings(args):
+    import json
+    import os
+
+    settings_path = args.save_settings_path
+    print(f" > save settings to: {settings_path}")
+    os.makedirs(os.path.dirname(settings_path))
+    with open(settings_path, "w") as f:
+        json.dump({key: str(getattr(args, key)) for key in vars(args)}, f, indent=2)
+
 
 def update_train_iters(args):
 
@@ -322,14 +335,6 @@ def get_learning_rate_scheduler(optimizer):
 def setup_model_and_optimizer(model_provider_func):
     """Setup model and optimizer."""
     args = get_args()
-
-    if torch.distributed.get_rank() == 0:
-        # save settings to a file
-        settings_path = args.save_settings_path
-        print(f" > save settings to: {settings_path}")
-        os.makedirs(os.path.dirname(settings_path))
-        with open(settings_path, "w") as f:
-            json.dump({key: str(getattr(args, key)) for key in vars(args)}, f, indent=2)
 
     model = get_model(model_provider_func)
 
