@@ -33,8 +33,7 @@ EVAL_DISTRIBUTED_ARGS="--nproc_per_node $EVAL_GPUS_PER_NODE \
 MICRO_BATCH_SIZE="20"
 
 MODEL_ARGS="--seed 1234 \
-    --save-interval 100000 \
-    --pretrained-checkpoint $PRETRAINED_CHECKPOINT \
+    --load $EVAL_PRETRAINED_CHECKPOINT \
     --tensor-model-parallel-size $TP \
     --pipeline-model-parallel-size $PP \
     --tokenizer-type KoGPTTokenizer \
@@ -60,6 +59,8 @@ EVAL_MODEL_ARGS="--seed 1234 \
     --seq-length 1024 \
     --max-position-embeddings 1024 \
     --checkpoint-activations \
+    --no-load-optim \
+    --no-load-rng \
     --fp16"
 
 LEARNING_RATE_ARGS="--lr 1e-4 \

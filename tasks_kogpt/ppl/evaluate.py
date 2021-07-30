@@ -20,7 +20,7 @@ import math
 import torch
 
 from megatron import get_args
-from megatron import print_rank_0, is_last_rank
+from megatron import print_rank_0, is_last_rank, print_rank_last
 from megatron import get_tokenizer
 from megatron import mpu
 from megatron.checkpointing import load_checkpoint
@@ -146,7 +146,7 @@ def evaluate(data_loader, model, eval_metric):
         for iteration, batch in enumerate(data_loader):
             if iteration % args.log_interval == 0:
                 val_loss = total_output / (data_loader.dataset.num_tokenized_tokens - 1)
-                print_rank_0(
+                print_rank_last(
                     "> working on iteration: {}/{} | loss: {} | ppl: {}".format(
                         iteration,
                         len(data_loader),
@@ -154,6 +154,7 @@ def evaluate(data_loader, model, eval_metric):
                         math.exp(min(20, val_loss)),
                     )
                 )
+
             # Forward evaluation.
             output = forward_step(batch, model, eval_metric)
 
@@ -168,13 +169,13 @@ def evaluate(data_loader, model, eval_metric):
     return total_output
 
 
-def evaluate_and_print_results(task, data_loader, model, eval_metric):
+def evaluate_and_print_results(task, dataset_nm, data_loader, model, eval_metric):
     """Evaluate and print results on screen."""
 
     # Evaluate and get results.
     output = evaluate(data_loader, model, eval_metric)
 
-    string = " validation results on {} | ".format(task)
+    string = " validation results on {}({}) | ".format(task, dataset_nm)
     if is_last_rank():
         if eval_metric == "loss":
             num_tokenized_tokens = data_loader.dataset.num_tokenized_tokens
@@ -232,6 +233,6 @@ def main():
     )
 
     # Run evaluation.
-    evaluate_and_print_results(args.task, dataloader, model, eval_metric)
+    evaluate_and_print_results(args.task, dataset.name, dataloader, model, eval_metric)
 
     print_rank_0("done :-)")

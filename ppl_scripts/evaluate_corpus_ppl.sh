@@ -47,16 +47,17 @@ echo "=================="
 echo "= PPL EVALUATION ="
 echo "=================="
 echo "MODEL_SIZE: $MODEL_SIZE, DATA_VERSION: $DATA_VERSION"
-MICRO_BATCH_SIZE=10
+MICRO_BATCH_SIZE=20
 for VALID_DATA in ${CORPUS[@]};
 do
-    VALID_DATA_PATH="$PREFIX/${VALID_DATA}"
+    VALID_DATA_PATH="$PREFIX/${VALID_DATA}_text_document"
     echo "PPL EVALUATION CORPUS : $VALID_DATA"
     echo "PPL EVALUATION CORPUS PATH: $VALID_DATA_PATH"
     python -m torch.distributed.launch $EVAL_DISTRIBUTED_ARGS tasks_kogpt/main.py \
-        --task ppl \
+    	--task ppl \
         --valid-data $VALID_DATA_PATH \
         --data-impl mmap \
-        --micro-batch-size 64 \
+        --log-interval 5 \
+        --micro-batch-size $MICRO_BATCH_SIZE \
         $EVAL_MODEL_ARGS
 done

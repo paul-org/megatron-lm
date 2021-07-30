@@ -48,8 +48,7 @@ MODEL_ARGS="--seed 1234 \
     --fp16"
 
 EVAL_MODEL_ARGS="--seed 1234 \
-    --save-interval 100000 \
-    --pretrained-checkpoint $EVAL_PRETRAINED_CHECKPOINT \
+    --load $EVAL_PRETRAINED_CHECKPOINT \
     --tensor-model-parallel-size $EVAL_TP \
     --pipeline-model-parallel-size $EVAL_PP \
     --tokenizer-type KoGPTTokenizer \
@@ -60,6 +59,8 @@ EVAL_MODEL_ARGS="--seed 1234 \
     --seq-length 1024 \
     --max-position-embeddings 1024 \
     --checkpoint-activations \
+    --no-load-optim \
+    --no-load-rng \
     --fp16"
 
 LEARNING_RATE_ARGS="--lr 1e-4 \

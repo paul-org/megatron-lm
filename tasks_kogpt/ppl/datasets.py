@@ -13,8 +13,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Zero-shot datasets."""
-
+"""PPL evaluation datasets."""
+import os
 import itertools
 
 from megatron import get_args
@@ -67,6 +67,7 @@ def _build_kogpt_dataset():
         num_tokenized_tokens,
         args.overlapping_eval,
     )
+    val_dataset.name = os.path.basename(args.valid_data[0])
     print_rank_0(
         f" > number of original tokens: {num_original_tokens}, number of tokenized "
         f"tokens: {num_tokenized_tokens}"
