@@ -147,7 +147,7 @@ if __name__ == "__main__":
         )
         exit()
 
-    if args.fewshot or args.finetune:
+    if args.fewshot or args.finetune or args.task.lower() == "ppl":
         if not os.path.exists(args.pretrained_checkpoint):
             raise Exception(
                 f"Pretrained checkpoint file doest not exist in '{args.pretrained_checkpoint}'"
