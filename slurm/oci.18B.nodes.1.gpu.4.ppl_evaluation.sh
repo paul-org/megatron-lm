@@ -57,7 +57,7 @@ TENSOR_MP_SIZE=4
 PIPELINE_MP_SIZE=1
 
 options=" \
-		--task PPL \
+		--task ppl \
 		--seed 1234 \
         --finetune \
 		--valid-data $TEST_CORPUS_PATH \
