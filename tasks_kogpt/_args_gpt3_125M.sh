@@ -48,7 +48,7 @@ MODEL_ARGS="--seed 1234 \
     --fp16"
 
 EVAL_MODEL_ARGS="--seed 1234 \
-    --load $EVAL_PRETRAINED_CHECKPOINT \
+    --pretrained-checkpoint $EVAL_PRETRAINED_CHECKPOINT \
     --tensor-model-parallel-size $EVAL_TP \
     --pipeline-model-parallel-size $EVAL_PP \
     --tokenizer-type KoGPTTokenizer \
