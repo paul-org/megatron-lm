@@ -26,8 +26,8 @@ CORPUS=("ai_hub_en_ko_parallel"
     "os1_ko_thesis")
 
 for ((idx = 0; idx < ${#CORPUS[@]}; ++idx)); do
-    declare TRAIN_DATASET_$idx="$PREFIX/train/${CORPUS[idx]}_text_document"
-    declare TEST_DATASET_$idx="$PREFIX/test/${CORPUS[idx]}_text_document"
+    declare TRAIN_DATASET_$idx="$PREFIX/train/${CORPUS[idx]}"
+    declare TEST_DATASET_$idx="$PREFIX/test/${CORPUS[idx]}"
 done
 
 TRAIN_DATASET_PATH="0.0066 ${TRAIN_DATASET_0} \

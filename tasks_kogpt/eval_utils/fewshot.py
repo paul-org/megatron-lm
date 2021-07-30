@@ -64,7 +64,7 @@ class FewshotDataset(Dataset):
         def split_text_label_tokens(text: str, label_start_idx: int, strict=True):
             if not strict:
                 tokens = tokenizer.tokenize(text)
-                return tokens[:-1], [tokens[-1]]
+                return tokens[:-1], tokens[-1:]
             label_text = text[label_start_idx:]
             context_text = text[:label_start_idx].strip()
             context_tokens = tokenizer.tokenize(context_text)
