@@ -220,7 +220,8 @@ def main():
 
     # Set up model and load checkpoint.
     model = get_model(get_model_provider(eval_metric))
-    if args.load is not None:
+    if args.pretrained_checkpoint is not None:
+        args.load = args.pretrained_checkpoint
         _ = load_checkpoint(model, None, None)
 
     assert len(model) == 1, "Above condition should have caught this"
