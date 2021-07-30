@@ -59,12 +59,11 @@ PIPELINE_MP_SIZE=1
 options=" \
 		--task ppl \
 		--seed 1234 \
-        --finetune \
 		--valid-data $TEST_CORPUS_PATH \
 		--data-impl mmap \
 		--tokenizer-type KoGPTTokenizer \
 		--tokenizer-file $TOK_PATH \
-		--pretrained-checkpoint $PRETRAINED_CHECKPOINT \
+		--load $PRETRAINED_CHECKPOINT \
 		--tensor-model-parallel-size $TENSOR_MP_SIZE \
 		--pipeline-model-parallel-size $PIPELINE_MP_SIZE \
 		--num-layers 40 \
