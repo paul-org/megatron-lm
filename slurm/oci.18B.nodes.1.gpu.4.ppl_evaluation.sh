@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=18B-v2021.6.23-ppl
+#SBATCH --job-name=18B-v2021.7.23-ppl
 #SBATCH --nodes=1
 #SBATCH --gpus-per-node=4
 #SBATCH --ntasks-per-node=4
@@ -24,7 +24,7 @@ if [ "${HOSTNAME}" -eq "true-martin-bastion" ]; then
 	echo " OCI (Frankfurt)"
 	echo "================"
 	export NCCL_IB_SL=5
-elif [ "${HOSTNAME}" -eq "united-blowfish-bastion" ]; then
+elif [ "${HOSTNAME}" -eq "full-egret-bastion" ]; then
 	echo "================"
 	echo " OCI (Sanjose)"
 	echo "================"
@@ -46,7 +46,7 @@ else
 fi
 
 LOG_PATH=$DIR/logs
-DATA_VERSION=2021.6.23
+DATA_VERSION=2021.7.23
 ENROOT_IMAGE_PATH=$DIR/enroot_image
 PRETRAINED_CHECKPOINT=$DIR/checkpoints/gpt3_18B_${DATA_VERSION}/pp_merged
 TOK_PATH=$DIR/tokenizer/kogpt2.5.0_tokenizer-51200.json
@@ -95,9 +95,14 @@ echo SLURM_NTASKS:$SLURM_NTASKS
 echo PPL_CORPUS:$VALID_DATA
 echo $run_cmd
 
+PPL_LOG_PATH=$LOG_PATH/gpt3_18B_${DATA_VERSION}_ppl
+if [ ! -d "$PPL_LOG_PATH" ]; then
+	mkdir $PPL_LOG_PATH
+fi
+
 srun -l \
      --container-image="$ENROOT_IMAGE_PATH/megatron+0.3.sqsh" \
      --container-mounts="/t2slurm:/t2slurm" \
-     --output=$LOG_PATH/gpt3_18B_2021.6.23_ppl/%j.$TEST_CORPUS.%x.log \
-     ${DIR}/slurm/bind-2.sh sh -c "$run_cmd"
+	 --output=$PPL_LOG_PATH/%j.$TEST_CORPUS.%x.log \
+     sh -c "$run_cmd"
 set +x
