@@ -1,4 +1,5 @@
 #!/bin/bash
+# Please run this script at the project root
 
 CORPUS=("ai_hub_en_ko_parallel"
     "brunch"
