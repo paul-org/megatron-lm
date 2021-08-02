@@ -17,6 +17,7 @@ EVAL_PP=2
 
 # Common setting
 WORLD_SIZE=$(($GPUS_PER_NODE * $NNODES))
+EVAL_WORLD_SIZE=$WORLD_SIZE
 
 DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
                   --nnodes $NNODES \
