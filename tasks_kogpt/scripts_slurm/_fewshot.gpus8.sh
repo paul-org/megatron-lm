@@ -24,6 +24,7 @@ exit_code=$?
 if [ $exit_code -ne 0 ]; then
     exit $exit_code
 fi
+WORLD_SIZE=$EVAL_WORLD_SIZE
 
 LOG_PATH=$PWD/tasks_kogpt/logs
 ENROOT_IMAGE_PATH=$PWD/enroot_image
