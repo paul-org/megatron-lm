@@ -96,6 +96,7 @@ class FewshotDataset(Dataset):
             assert end_of_token_index > 0
 
             text_ids = _pad_or_cut(text_ids)
+            label_tokens = _pad_or_cut(label_tokens)
             target_label_mask = _pad_or_cut(target_label_mask, pad_value=0)
             sample = {
                 "id": int(row["org_id"]),
@@ -103,7 +104,7 @@ class FewshotDataset(Dataset):
                 "context_label": int(row["context_label"]),
                 "text": np.array(text_ids, dtype=np.int64),
                 "context": str(context_text),
-                "label_text": str(row.get("label_str", "")),
+                "label_text": str(label_text),
                 "context_label_token": np.array(label_tokens),
                 "end_of_token_index": int(end_of_token_index),
                 "target_label_mask": np.array(target_label_mask[1:]),
