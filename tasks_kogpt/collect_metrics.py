@@ -54,23 +54,30 @@ def pick_best(
 
 
 def group_by_model(df: pd.DataFrame, score_col="score") -> pd.DataFrame:
+    if len(df) == 0:
+        return pd.DataFrame()
+
     rows = []
-
-    row = {"model": "metric"}  # show metrics on first row
-    tasks = df.task.unique()
-    if len(tasks) > 0:
-        for task in tasks:
-            row[task] = "Acc." if task not in ["korsts"] else "Pearon's r"
-        rows.append(row)
-
     models = df.model.unique()
+    tasks = df.task.unique()
     for model in models:
         sub_df = df[df.model == model].set_index("task")
+        model_size, pretrain_data_version = model.split(".", maxsplit=1)
 
-        row = {"model": model}
+        row = {
+            "model size": model_size,
+            "pretrain data": pretrain_data_version,
+        }
         row.update(sub_df[score_col].to_dict())
         rows.append(row)
-    return pd.DataFrame(rows)
+    data_df = pd.DataFrame(rows)
+
+    common_columns = list(data_df.columns)[: len(data_df.columns) - len(tasks)]
+    row = {col: "" for col in common_columns}
+    for task in tasks:  # show metrics on first row
+        row[task] = "Acc." if task not in ["korsts"] else "Pearon's r"
+    metric_df = pd.DataFrame([row])
+    return metric_df.append(data_df, ignore_index=True)
 
 
 if __name__ == "__main__":
