@@ -1,3 +1,4 @@
+import datetime
 import os
 import glob
 import argparse
@@ -88,67 +89,106 @@ def group_by_model(
     return metric_df.append(data_df, ignore_index=True)
 
 
+def df2leaderboard(df: pd.DataFrame, job_group: str) -> pd.DataFrame:
+    for task_group, tasks in [
+        ("kobest", kobest_tasks),
+        ("koglue", koglue_tasks),
+    ]:
+        for task_type in ["finetune", "fewshot"]:
+            out_filepath = os.path.join(
+                dir, "result", f"{job_group}.{task_group}.{task_type}.tsv"
+            )
+            sub_df = df[(df.task.isin(tasks)) & (df.task_type == task_type)]
+            sub_df = sub_df.drop("task_type", axis=1)
+
+            pd.options.display.float_format = "{:,.2f}".format
+            model2metrics = group_by_model(sub_df)
+            if len(model2metrics) > 0:
+                model2metrics.to_csv(
+                    out_filepath,
+                    sep="\t",
+                    float_format="%.2f",
+                    index=False,
+                    na_rep="",
+                )
+                print()
+                print(out_filepath)
+                print(model2metrics)
+
+
 if __name__ == "__main__":
     dir = os.path.dirname(__file__)
 
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "--job_group",
+        "-j",
+        "--job-groups",
+        nargs="+",
         help="A sub-directory name in 'result/' directory. "
         "Default is the date of submitting jobs to slurm. e.g. '2021-06-18'",
     )
+    parser.add_argument(
+        "--no-merge",
+        action="store_true",
+        help="Merge or not sub-directoires in 'result/' directory.",
+    )
     args = parser.parse_args()
-    if not args.job_group:
+
+    if not args.job_groups:
         parent_dirs = [
             os.path.join(f"{dir}/result/", job_group)
             for job_group in os.listdir(f"{dir}/result/")
-            if os.path.isdir(os.path.join(f"{dir}/result/", job_group))
+            if not job_group.startswith("_")
+            and os.path.isdir(os.path.join(f"{dir}/result/", job_group))
         ]
     else:
-        parent_dirs = [os.path.join(f"{dir}/result/", args.job_group)]
-
-    for parent_dir in parent_dirs:
-        job_group = os.path.basename(parent_dir)
-        in_filepaths = glob.glob(f"{parent_dir}/*/*.tsv")
-        if len(in_filepaths) == 0:
-            print(f"result tsv files doen't exist in {parent_dir}")
-            continue
-        print("*" * 50)
-        print("job_group:", job_group)
-        print("*" * 50)
-        print("input files:", [os.path.basename(path) for path in in_filepaths])
-
-        df = pd.DataFrame()
-        for in_filepath in in_filepaths:
-            df = df.append(pd.read_csv(in_filepath, sep="\t"), ignore_index=True)
-
-        df = df[
-            ["model", "task", "task_type"]
-            + ["epoch", "fewshot-k"]
-            + ["accuracy", "pearson"]
+        parent_dirs = [
+            os.path.join(f"{dir}/result/", job_group) for job_group in args.job_groups
         ]
-        df = pick_best(df)
 
-        for task_group, tasks in [
-            ("kobest", kobest_tasks),
-            ("koglue", koglue_tasks),
-        ]:
-            for task_type in ["finetune", "fewshot"]:
-                out_filepath = os.path.join(
-                    dir, "result", f"{job_group}.{task_group}.{task_type}.tsv"
-                )
-                sub_df = df[(df.task.isin(tasks)) & (df.task_type == task_type)]
-                sub_df = sub_df.drop("task_type", axis=1)
+    columns = (
+        ["model", "task", "task_type"]
+        + ["epoch", "fewshot-k"]
+        + ["accuracy", "pearson"]
+    )
+    if args.no_merge:
+        for parent_dir in parent_dirs:
+            job_group = os.path.basename(parent_dir)
+            in_filepaths = glob.glob(f"{parent_dir}/*/*.tsv")
+            if len(in_filepaths) == 0:
+                print(f"result tsv files doen't exist in {parent_dir}")
+                continue
+            print("*" * 50)
+            print("job_group:", job_group)
+            print("*" * 50)
+            print("input files:", [os.path.basename(path) for path in in_filepaths])
 
-                model2metrics = group_by_model(sub_df)
-                if len(model2metrics) > 0:
-                    model2metrics.to_csv(
-                        out_filepath,
-                        sep="\t",
-                        float_format="%.2f",
-                        index=False,
-                        na_rep="",
-                    )
-                    print()
-                    print(out_filepath)
-                    print(model2metrics)
+            df = pd.DataFrame()
+            for in_filepath in in_filepaths:
+                df = df.append(pd.read_csv(in_filepath, sep="\t"), ignore_index=True)
+
+            df = pick_best(df[columns])
+            df2leaderboard(df, job_group)
+    else:  # merge dataframes (default)
+        merged_df = pd.DataFrame()
+        for parent_dir in parent_dirs:
+            job_group = os.path.basename(parent_dir)
+            in_filepaths = glob.glob(f"{parent_dir}/*/*.tsv")
+            if len(in_filepaths) == 0:
+                print(f"result tsv files doen't exist in {parent_dir}")
+                continue
+
+            print("*" * 50)
+            print("job_group:", job_group)
+            print("*" * 50)
+            print("input files:", [os.path.basename(path) for path in in_filepaths])
+
+            df = pd.DataFrame()
+            for in_filepath in in_filepaths:
+                df = df.append(pd.read_csv(in_filepath, sep="\t"), ignore_index=True)
+
+            df = pick_best(df[columns])
+            merged_df = merged_df.append(df, ignore_index=True)
+
+        job_group = datetime.datetime.now().strftime("%Y-%m-%d")
+        df2leaderboard(merged_df, job_group)
