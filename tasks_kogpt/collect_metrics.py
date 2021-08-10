@@ -19,6 +19,7 @@ koglue_tasks = [
     "paws",
     "qpairs",
 ]
+MODEL_LIST = ["125M", "1B", "8B", "18B"]
 
 
 def pick_best(
@@ -53,7 +54,13 @@ def pick_best(
     return out_df.sort_values(by=["model", "task_type", "task"])
 
 
-def group_by_model(df: pd.DataFrame, score_col="score") -> pd.DataFrame:
+def group_by_model(
+    df: pd.DataFrame, score_col="score", model_list=MODEL_LIST
+) -> pd.DataFrame:
+    def sorter(column):
+        mapper = {name: order for order, name in enumerate(model_list)}
+        return column.map(mapper)
+
     if len(df) == 0:
         return pd.DataFrame()
 
@@ -71,6 +78,7 @@ def group_by_model(df: pd.DataFrame, score_col="score") -> pd.DataFrame:
         row.update(sub_df[score_col].to_dict())
         rows.append(row)
     data_df = pd.DataFrame(rows)
+    data_df = data_df.sort_values(by="model size", key=sorter)
 
     common_columns = list(data_df.columns)[: len(data_df.columns) - len(tasks)]
     row = {col: "" for col in common_columns}
