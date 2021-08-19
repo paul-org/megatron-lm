@@ -29,8 +29,12 @@ fi
 NUM_LAYER=$(eval "echo $((LAYER_NUM_${MODEL_SIZE}))")
 HIDDEN_SIZE=$(eval "echo $((HIDDEN_SIZE_${MODEL_SIZE}))")
 NUM_ATTENTION_HEADS=$(eval "echo $((NUM_ATTENTION_HEADS_${MODEL_SIZE}))")
-TP_SIZE=$(eval "echo $((TP_SIZE_${MODEL_SIZE}))")
-PP_SIZE=$(eval "echo $((PP_SIZE_${MODEL_SIZE}))")
+# TP_SIZE=$(eval "echo $((TP_SIZE_${MODEL_SIZE}))")
+# PP_SIZE=$(eval "echo $((PP_SIZE_${MODEL_SIZE}))")
+
+TOTAL_SIZE=$(find ${MODEL_PATH}/iter_*/*/model_optim_rng.pt | wc -l)
+PP_SIZE=$(find ${MODEL_PATH}/iter_*/*/model_optim_rng.pt | grep mp_rank_00 | wc -l)
+TP_SIZE=$((TOTAL_SIZE/PP_SIZE))
 
 echo "${MODEL_SIZE} MODEL THE LASTEST ITERATION: $ITER"
 echo "${MODEL_SIZE} NUM_LAYER: $NUM_LAYER"
