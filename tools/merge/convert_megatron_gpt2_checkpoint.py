@@ -233,36 +233,8 @@ def main():
     input_state_dict = torch.load(args.path_to_checkpoint, map_location="cpu")
 
     # Read the config, or default to the model released by NVIDIA.
-    if args.config_file == "":
-        # Spell out all parameters in case the defaults change.
-        config = GPT2Config(
-            vocab_size=51200,
-            n_positions=1024,
-            n_ctx=1024,
-            n_embd=1920,
-            n_layer=24,
-            n_head=16,
-            n_inner=7680,
-            activation_function="gelu_new",
-            resid_pdrop=0.1,
-            embd_pdrop=0.1,
-            attn_pdrop=0.1,
-            layer_norm_epsilon=1e-5,
-            initializer_range=0.02,
-            summary_type="cls_index",
-            summary_use_proj=True,
-            summary_activation=None,
-            summary_proj_to_labels=True,
-            summary_first_dropout=0.1,
-            scale_attn_weights=True,
-            gradient_checkpointing=False,
-            use_cache=True,
-            bos_token_id=0,
-            pad_token_id=8,
-            eos_token_id=8,
-        )
-    else:
-        config = GPT2Config.from_json_file(args.config_file)
+    assert args.config_file != "", "You need to specify configuration file."
+    config = GPT2Config.from_json_file(args.config_file)
 
     # Convert.
     print("Converting")
