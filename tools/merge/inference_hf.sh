@@ -6,12 +6,23 @@
 #SBATCH --output=logs/%j.%x.info.log
 #SBATCH --error=logs/%j.%x.error.log
 
+if [ $# -eq 0 ]; then
+    MODEL_SIZE=125M
+    POST_FIX=0.1.6
+else
+    MODEL_SIZE=$1
+    POST_FIX=$2
+fi
+MODEL_PATH=$PWD/checkpoints/gpt3_${MODEL_SIZE}_${POST_FIX}
+ITER_NUM=`cat ${MODEL_PATH}/latest_checkpointed_iteration.txt`
+printf -v ITER "%07d" $ITER_NUM
+
 LOG_PATH=$PWD/logs
 ENROOT_IMAGE_PATH=$PWD/enroot_image
 
 run_cmd="python -m pip install --target=$PWD/pip transformers && \
     export PYTHONPATH=$PWD/pip:$PWD:$PYTHONPATH && \
-    python -u $PWD/tools/merge/inference_hf_gpt.py --tok_path=$PWD/tokenizer/kogpt2.5.0_tokenizer-51200.json --hf_model_path=$PWD/checkpoints/gpt3_1B_0.1.6/pp_merged/merged/iter_0095980/mp_rank_00/"
+    python -u $PWD/tools/merge/inference_hf_gpt.py --tok_path=$PWD/tokenizer/kogpt2.5.0_tokenizer-51200.json --hf_model_path=${MODEL_PATH}/pp_merged/merged/iter_${ITER}/mp_rank_00/"
 
 echo $run_cmd
 

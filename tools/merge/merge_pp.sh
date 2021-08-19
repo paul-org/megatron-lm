@@ -6,8 +6,14 @@
 #SBATCH --output=logs/%j.%x.info.log
 #SBATCH --error=logs/%j.%x.error.log
 
-MODEL_SIZE=18B
-MODEL_PATH=$PWD/checkpoints/gpt3_${MODEL_SIZE}_2021.6.23
+if [ $# -eq 0 ]; then
+    MODEL_SIZE=125M
+    POST_FIX=0.1.6
+else
+    MODEL_SIZE=$1
+    POST_FIX=$2
+fi
+MODEL_PATH=$PWD/checkpoints/gpt3_${MODEL_SIZE}_${POST_FIX}
 ITER_NUM=`cat ${MODEL_PATH}/latest_checkpointed_iteration.txt`
 printf -v ITER "%07d" $ITER_NUM
 LOG_PATH=$PWD/logs
