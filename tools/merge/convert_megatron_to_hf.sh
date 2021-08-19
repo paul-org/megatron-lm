@@ -35,9 +35,13 @@ echo "${MODEL_SIZE} NUM_LAYER: $NUM_LAYER"
 echo "${MODEL_SIZE} HIDDEN_SIZE: $HIDDEN_SIZE"
 echo "${MODEL_SIZE} NUM_ATTENTION_HEADS: $NUM_ATTENTION_HEADS"
 
+CONFIG_FN=${MODEL_PATH}/pp_merged/merged/iter_${ITER}/mp_rank_00/model_config.json
+python $PWD/tools/merge/build_hf_config.py $PWD/tools/merge/args_models.sh ${CONFIG_FN} ${MODEL_SIZE}
+
 run_cmd="python -m pip install --target=$PWD/pip transformers && \
     export PYTHONPATH=$PWD/pip:$PYTHONPATH && \
-    python -u $PWD/tools/merge/convert_megatron_gpt2_checkpoint.py $PWD/checkpoints/gpt3_1B_0.1.6/pp_merged/merged/iter_0095980/mp_rank_00/model_optim_rng.pt"
+    python -u $PWD/tools/merge/convert_megatron_gpt2_checkpoint.py ${MODEL_PATH}/pp_merged/merged/iter_${ITER}/mp_rank_00/model_optim_rng.pt \
+    --config_file ${CONFIG_FN}"
 
 echo $run_cmd
 
