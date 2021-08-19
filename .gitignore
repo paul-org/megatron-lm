@@ -21,6 +21,7 @@ dist/
 outputs/
 samples/
 result/
+/pip/
 
 # settings
 .devcontainer
