@@ -79,7 +79,6 @@ else
 
         echo $run_cmd
 
-        bash -c "$run_cmd"
 
         srun -l \
             --container-image="$ENROOT_IMAGE_PATH/megatron+21.05-py3.sqsh" \
