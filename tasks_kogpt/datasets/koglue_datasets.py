@@ -244,5 +244,5 @@ class KoGlueDatasets(datasets.GeneratorBasedBuilder):
 
 if __name__ == "__main__":
     for task in KoGlueDatasets.TASKS:
-        dataset = datasets.load_dataset("tasks_kogpt/koglue_datasets.py", task)
+        dataset = datasets.load_dataset("tasks_kogpt/datasets/koglue_datasets.py", task)
         print(dataset)

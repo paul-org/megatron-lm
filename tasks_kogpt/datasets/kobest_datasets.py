@@ -216,5 +216,5 @@ class KoBestDatasets(datasets.GeneratorBasedBuilder):
 
 if __name__ == "__main__":
     for task in KoBestDatasets.TASKS:
-        dataset = datasets.load_dataset("tasks_kogpt/kobest_datasets.py", task)
+        dataset = datasets.load_dataset("tasks_kogpt/datasets/kobest_datasets.py", task)
         print(dataset)
