@@ -1,5 +1,5 @@
 PWD=$(pwd)
-DATA_VERSION="2021.6.23"
+DATA_VERSION="2021.7.23"
 
 # Finetuning
 GPUS_PER_NODE=8
