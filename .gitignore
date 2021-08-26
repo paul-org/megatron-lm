@@ -17,6 +17,7 @@ dist/
 /enroot_image
 /idx
 /logs
+/tasks_kogpt/logs
 /tensorboard
 outputs/
 samples/

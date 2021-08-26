@@ -23,6 +23,8 @@ from megatron import get_tokenizer
 from megatron.data.indexed_dataset import make_dataset as make_indexed_dataset
 from tasks.zeroshot_gpt.datasets import _LMDataset
 
+MAX_TEST_DOCS = 500
+
 
 def build_dataset(task):
     """Helper function to select and build dataset."""
@@ -40,7 +42,7 @@ def _build_kogpt_dataset():
         tokenized_docs = make_indexed_dataset(
             args.valid_data[0], "mmap", skip_warmup=(not args.mmap_warmup)
         )
-        tokenized_docs = [i.tolist() for i in tokenized_docs]
+        tokenized_docs = [i.tolist() for i in tokenized_docs[:MAX_TEST_DOCS]]
         num_original_tokens = sum(
             [
                 len(tokenizer.detokenize(i).replace("\n", " ").split(" "))

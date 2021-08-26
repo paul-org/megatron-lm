@@ -1,5 +1,5 @@
+# caller MUST define DATA_VERSION
 PWD=$(pwd)
-DATA_VERSION="0.1.6"
 
 # Finetuning
 GPUS_PER_NODE=8

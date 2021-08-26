@@ -1,21 +1,21 @@
+# caller MUST define DATA_VERSION
 PWD=$(pwd)
-DATA_VERSION="0.1.6"
 
 # Finetuning
 GPUS_PER_NODE=8
 NNODES=1
 WORLD_SIZE=$(($GPUS_PER_NODE * $NNODES))
-PRETRAINED_CHECKPOINT="$PWD/checkpoints/gpt3_8B_${DATA_VERSION}"
-TP=4
-PP=2
+PRETRAINED_CHECKPOINT="/t2slurm/checkpoints/gpt3_8B_${DATA_VERSION}"
+TP=8
+PP=1
 
 # Fewshot / PPL Evaluation
 EVAL_GPUS_PER_NODE=8
 EVAL_NNODES=1
 EVAL_WORLD_SIZE=$(($EVAL_GPUS_PER_NODE * $EVAL_NNODES))
 EVAL_PRETRAINED_CHECKPOINT=$PRETRAINED_CHECKPOINT
-EVAL_TP=4
-EVAL_PP=2
+EVAL_TP=8
+EVAL_PP=1
 
 DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
                   --nnodes $NNODES \
@@ -29,7 +29,7 @@ EVAL_DISTRIBUTED_ARGS="--nproc_per_node $EVAL_GPUS_PER_NODE \
                   --master_addr localhost \
                   --master_port 6000"
 
-MICRO_BATCH_SIZE="20"
+MICRO_BATCH_SIZE="10"
 
 MODEL_ARGS="--seed 1234 \
     --save-interval 100000 \
