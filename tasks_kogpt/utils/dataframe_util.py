@@ -1,6 +1,6 @@
 import pandas as pd
 import json
-
+import ast
 
 class DataframeUtil(object):
     @staticmethod
@@ -16,5 +16,5 @@ class DataframeUtil(object):
         rows = []
         with open(jsonl_filepath, "rt") as f:
             for line in f.readlines():
-                rows.append(json.loads(line))
+                rows.append(ast.literal_eval(line))
         return pd.DataFrame(rows)
