@@ -120,6 +120,7 @@ if __name__ == "__main__":
     dir = os.path.dirname(__file__)
 
     parser = argparse.ArgumentParser()
+    parser.add_argument("-e", "--epochs", default=10, help="total epochs")
     parser.add_argument(
         "-j",
         "--job-groups",
@@ -128,7 +129,7 @@ if __name__ == "__main__":
         "Default is the date of submitting jobs to slurm. e.g. '2021-06-18'",
     )
     parser.add_argument(
-        "--split-result",
+        "--merge-result",
         action="store_true",
         help="Merge or not merge sub-directoires in 'result/' directory.",
     )
@@ -152,7 +153,7 @@ if __name__ == "__main__":
         + ["epoch", "fewshot-k"]
         + ["accuracy", "pearson"]
     )
-    if args.split_result:  # split result
+    if args.merge_result:  # merge dataframes
         merged_df = pd.DataFrame()
         for parent_dir in parent_dirs:
             job_group = os.path.basename(parent_dir)
@@ -168,17 +169,20 @@ if __name__ == "__main__":
 
             df = pd.DataFrame()
             for in_filepath in in_filepaths:
-                df = df.append(pd.read_csv(in_filepath, sep="\t"), ignore_index=True)
+                _df = pd.read_csv(in_filepath, sep="\t")
+                if _df["epoch"].max() == args.epochs:
+                    df = df.append(_df, ignore_index=True)
 
-            df = pick_best(df[columns])
-            merged_df = merged_df.append(df, ignore_index=True)
+            if df["epoch"].max() == args.epochs:
+                df = pick_best(df[columns])
+                merged_df = merged_df.append(df, ignore_index=True)
 
         if args.job_groups and len(args.job_groups) == 1:
             job_group = args.job_groups[0]
         else:
             job_group = datetime.datetime.now().strftime("%Y-%m-%d")
         df2leaderboard(merged_df, prefix=job_group)
-    else:  # merge dataframes (default)
+    else:  # split result (default)
         for parent_dir in parent_dirs:
             job_group = os.path.basename(parent_dir)
             in_filepaths = glob.glob(f"{parent_dir}/*/*.tsv")
@@ -192,7 +196,9 @@ if __name__ == "__main__":
 
             df = pd.DataFrame()
             for in_filepath in in_filepaths:
-                df = df.append(pd.read_csv(in_filepath, sep="\t"), ignore_index=True)
+                _df = pd.read_csv(in_filepath, sep="\t")
+                if _df["epoch"].max() == args.epochs:
+                    df = df.append(_df, ignore_index=True)
 
             df = pick_best(df[columns])
             df2leaderboard(df, prefix=job_group)
