@@ -43,21 +43,21 @@ def _build_kogpt_dataset():
             args.valid_data[0], "mmap", skip_warmup=(not args.mmap_warmup)
         )
         tokenized_docs = [i.tolist() for i in tokenized_docs[:MAX_TEST_DOCS]]
-        num_original_tokens = sum(
-            [
-                len(tokenizer.detokenize(i).replace("\n", " ").split(" "))
-                for i in tokenized_docs
-            ]
-        )
     else:
         with open(args.valid_data[0], "rb") as reader:
             print_rank_0(f"reading : {args.valid_data[0]}")
             entire_data = reader.read().decode("utf-8")
-        num_original_tokens = len(entire_data.strip().split(" "))
         # because it is trained as a continuing sentences.
         tokenized_docs = [
             tokenizer.tokenize(i + "\n\n") for i in entire_data.split("\n\n")
+        ][:MAX_TEST_DOCS]
+
+    num_original_tokens = sum(
+        [
+            len(tokenizer.detokenize(i).replace("\n", " ").split(" "))
+            for i in tokenized_docs
         ]
+    )
 
     tokenized_data = list(itertools.chain.from_iterable(tokenized_docs))
     num_tokenized_tokens = len(tokenized_data)
