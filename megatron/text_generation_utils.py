@@ -177,9 +177,10 @@ def synced_generate(model, context_tokens_tensor, context_length_tensor, max_len
         return tokens[:, :context_length], output_logits, full_logits 
 
 def generate(model, sentences=None, max_len=0, all_probs=False):
+    model.eval()
     if torch.distributed.get_rank() == 0:
         context_tokens_tensor, context_length_tensor = tokenize_batch(sentences)
-        send_generate_info(context_tokens_tensor, context_length_tensor, max_len)
+        send_generate_info(context_tokens_tensor, context_length_tensor, max_len, all_probs)
     else:
         context_length_tensor, context_tokens_tensor, max_len, all_probs = receive_generate_info()
     
@@ -207,8 +208,6 @@ def generate(model, sentences=None, max_len=0, all_probs=False):
         if all_probs:
             full_logits = full_logits.cpu().numpy().tolist()
 
-        end = time.time()
-        print(str(b)+","+str(c)+","+str(len(decode_tokens[0]))+","+str(end-start), flush=True)
         return resp_sentences, resp_sentences_seg, output_logits, full_logits, decode_tokens 
 
 def generate_samples_eval(model, context, max_gen_length, eos_token_id):
