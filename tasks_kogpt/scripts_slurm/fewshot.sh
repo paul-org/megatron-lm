@@ -1,7 +1,8 @@
 #!/bin/bash
 MODEL_SIZE=$1
-TASK=$2
-JOB_GROUP=$3 # if $JOB_GROUP is empty, set to current date
+DATA_VERSION=$2
+TASK=$3
+JOB_GROUP=$4 # if $JOB_GROUP is empty, set to current date
 PWD=$(pwd)
 
 source "$PWD/tasks_kogpt/_args_gpt3.sh"
@@ -39,12 +40,12 @@ if [ "$TASK" == "" ]; then
     for TASK in $FEWSHOT_TASKS; do
         fewshot_k_list $TASK
         for FEWSHOT_K in $FEWSHOT_K_LIST; do
-            sbatch $PWD/tasks_kogpt/scripts_slurm/_fewshot.gpus$EVAL_WORLD_SIZE.sh $MODEL_SIZE $TASK $FEWSHOT_K $JOB_GROUP
+            sbatch $PWD/tasks_kogpt/scripts_slurm/_fewshot.gpus$EVAL_WORLD_SIZE.sh $MODEL_SIZE $DATA_VERSION $TASK $FEWSHOT_K $JOB_GROUP
         done
     done
 else
     fewshot_k_list $TASK
     for FEWSHOT_K in $FEWSHOT_K_LIST; do
-        sbatch $PWD/tasks_kogpt/scripts_slurm/_fewshot.gpus$EVAL_WORLD_SIZE.sh $MODEL_SIZE $TASK $FEWSHOT_K $JOB_GROUP
+        sbatch $PWD/tasks_kogpt/scripts_slurm/_fewshot.gpus$EVAL_WORLD_SIZE.sh $MODEL_SIZE $DATA_VERSION $TASK $FEWSHOT_K $JOB_GROUP
     done
 fi

@@ -14,9 +14,10 @@ export NCCL_IB_HCA=mlx5_0,mlx5_2,mlx5_6,mlx5_8,mlx5_10,mlx5_12,mlx5_14,mlx5_16
 export NCCL_IB_SL=5
 
 MODEL_SIZE=$1
-TASK=$2
-FEWSHOT_K=$3
-JOB_GROUP=$4
+DATA_VERSION=$2
+TASK=$3
+FEWSHOT_K=$4
+JOB_GROUP=$5
 PWD=$(pwd)
 
 source "$PWD/tasks_kogpt/_args_gpt3.sh"
@@ -45,7 +46,7 @@ options=" \
     --micro-batch-size $MICRO_BATCH_SIZE \
     $EVAL_MODEL_ARGS"
 
-run_cmd="HOME=/tmp PWD=$PWD python -u $PWD/tasks_kogpt/main.py ${@:5} $options"
+run_cmd="HOME=/tmp PWD=$PWD python -u $PWD/tasks_kogpt/main.py ${@:6} $options"
 
 echo "WORLD_SIZE:$WORLD_SIZE"
 echo "$run_cmd"
