@@ -56,6 +56,6 @@ TEST_CORPUS=`basename $TEST_CORPUS_PATH`
 srun -l \
      --container-image="$ENROOT_IMAGE_PATH/megatron+21.05-py3.sqsh" \
      --container-mounts="/t2slurm:/t2slurm" \
-	   --output=$PPL_LOG_PATH/%j.$TEST_CORPUS.%x.log \
+	 --output=$PPL_LOG_PATH/%j.$TEST_CORPUS.%x.log \
      sh -c "$run_cmd"
 set +x
