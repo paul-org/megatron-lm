@@ -78,7 +78,7 @@ def check_and_clean_text(args, words, ngrams, text, start_position, \
             #print(" [increased]: {} {}".format(seq, ngrams[seq]), flush=True)
             if (start_position + len(seq) + 1) < len(text):
                 text_buf.append(text[start_position + len(seq) + 1:len(text)])
-            return False            
+            return False
 
         # split the text
         text_first, text_second = split_text(text, start_position, \
@@ -115,7 +115,7 @@ def free_ngram(line, args, key, ngrams, ngrams_freq_sorted):
         # get the first one from the buffer
         text = text_buf.pop(0)
         words, positions = get_words(text)
-        
+
         ngram_free = True
         # find each max n-grams and check dictionary
         for i in range(len(words) - args.max_ngram_size + 1):
@@ -206,7 +206,7 @@ def compute_ngrams_insert_dict(args, text, ngrams):
 # Build ngrams for the lambada dataset
 def process_task_lambda(args, task_file, ngrams):
     print(' reading from {} and computing ngrams'.format(task_file))
-    with open(task_file, 'r') as f:
+    with open(task_file, 'r', encoding="utf-8") as f:
         for line in f:
             try:
                 myjson = json.loads(line)
@@ -244,6 +244,12 @@ def process_task(args, task_name, ngrams):
         dataset = load_dataset('coqa', split='validation')
     elif task_name == 'piqa':
         dataset = load_dataset('piqa', split='test')
+    elif task_name.startswith('klue_'):
+        dataset = load_dataset("tasks_kogpt/datasets/klue_datasets.py", task_name, split='all')
+    elif task_name.startswith('kobest_'):
+        dataset = load_dataset("tasks_kogpt/datasets/kobest_datasets.py", task_name, split='all')
+    elif task_name in ['cola', 'kornli', 'korsts', 'nsmc', 'paws', 'qpairs']:
+        dataset = load_dataset("tasks_kogpt/datasets/koglue_datasets.py", task_name, split='all')
     else:
         print("Invalid task name: {}".format(task_name), flush=True)
         return
@@ -263,6 +269,21 @@ def process_task(args, task_name, ngrams):
                     compute_ngrams_insert_dict(args, question, ngrams)
             elif task_name == 'piqa':
                 text = line['goal']
+                compute_ngrams_insert_dict(args, text, ngrams)
+            elif task_name == 'klue_mrc':
+                text = line['context']
+                compute_ngrams_insert_dict(args, text, ngrams)
+            elif task_name in ['cola', 'klue_ner', 'klue_ynat', 'kobest_nsmc', 'kobest_sau', 'nsmc']:
+                text = line['text']
+                compute_ngrams_insert_dict(args, text, ngrams)
+            elif task_name in ['klue_re']:
+                text = line['text1']
+                compute_ngrams_insert_dict(args, text, ngrams)
+            elif task_name in ['kobest_copa', 'kobest_wic']:
+                text = line['text2']
+                compute_ngrams_insert_dict(args, text, ngrams)
+            elif task_name in ['klue_nli', 'klue_sts', 'kobest_boolq', 'kornli', 'korsts', 'paws', 'qpairs']:
+                text = line['text1'] + '\n' + line['text2']
                 compute_ngrams_insert_dict(args, text, ngrams)
         except Exception as e:
             print('Error:', e)
@@ -302,15 +323,15 @@ def get_ngrams_below_threshold(args, ngrams, ngrams_below_threshold, \
     start_time = time.time()
     # get the ngrams frequency
     args.get_ngram_freq_only = True
- 
+
     # Open the large file to process in parallel
-    num_workers = args.num_threads 
+    num_workers = args.num_threads
     pool = multiprocessing.Pool(num_workers)
     fin = open(dedup_file, 'r', encoding='utf-8')
     free_ngram_abt_partial=partial(free_ngram, args=args, key=dedup_key, \
         ngrams=ngrams, ngrams_freq_sorted=ngrams_freq_sorted)
     free_ngrams_abt = pool.imap(free_ngram_abt_partial, fin, 500)
- 
+
     counter = 0
     for _, _, _, local_ngram in free_ngrams_abt:
         counter += 1
@@ -335,7 +356,7 @@ def get_ngrams_below_threshold(args, ngrams, ngrams_below_threshold, \
             print(" [threshold] {} {}".format(local_key, local_val), flush=True)
             counter_threshold += 1
             ngrams_below_threshold[local_key] = 1
-            
+
     print(' Ngrams below threshold {}'.format(counter_threshold), flush=True)
     fin.close()
 
@@ -359,7 +380,7 @@ def clean_ngrams_below_threshold(args, ngrams_below_threshold, dedup_file, \
     free_ngram_clean_partial=partial(free_ngram, args=args, key=dedup_key, \
         ngrams=ngrams_below_threshold, ngrams_freq_sorted=ngrams_freq_sorted)
     free_ngrams_clean = pool.imap(free_ngram_clean_partial, fin, 500)
- 
+
     out_f = open(args.output, 'wb')
 
     for text_buf_ngram_free, trimmed, myjson, _ in free_ngrams_clean:
@@ -403,7 +424,7 @@ def clean_ngrams_below_threshold(args, ngrams_below_threshold, dedup_file, \
 
     print(' [final]> processed {} documents in {:.2f} seconds ...'.
         format(counter, time.time() - start_time), flush=True)
-    
+
     print(' Total docs {} splitted {} ignored {} splits > theshold {} trimmed'\
         ' {}'.format(counter, splitted, ignored, split_mt_thld, trimmed_count)\
         , flush=True)
@@ -415,7 +436,6 @@ def clean_ngrams_below_threshold(args, ngrams_below_threshold, dedup_file, \
     fin.close()
 
 if __name__ == '__main__':
-
     # we use 13-grams, any text less than 200 characters got removed
     # any text splitted more than 10 got removed as well
 
