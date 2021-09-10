@@ -7,6 +7,10 @@ SAVE_LAST_EPOCH_ONLY=$5  # if $SAVE_LAST_EPOCH_ONLY is set, save last checkpoint
 EPOCHS="10"
 PWD=$(pwd)
 
+if [ -z "$DATA_VERSION" ]; then
+    DATA_VERSION="2021.7.23"
+fi
+
 source "$PWD/tasks_kogpt/_args_gpt3.sh"
 exit_code=$?
 if [ $exit_code -ne 0 ]; then

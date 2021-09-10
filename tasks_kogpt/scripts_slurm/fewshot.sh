@@ -5,6 +5,10 @@ TASK=$3
 JOB_GROUP=$4 # if $JOB_GROUP is empty, set to current date
 PWD=$(pwd)
 
+if [ -z "$DATA_VERSION" ]; then
+    DATA_VERSION="2021.7.23"
+fi
+
 source "$PWD/tasks_kogpt/_args_gpt3.sh"
 exit_code=$?
 if [ $exit_code -ne 0 ]; then

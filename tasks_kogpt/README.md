@@ -51,9 +51,9 @@
 - Run a task
 
   ```bash
-  # run a script w/ model size and task name
-  ./tasks_kogpt/scripts/finetune.sh 125M kobest_boolq
-  ./tasks_kogpt/scripts/fewshot.sh 125M kobest_boolq
+  # run a script w/ model size, dataset version, and task name
+  ./tasks_kogpt/scripts/finetune.sh 125M 2021.7.23 kobest_boolq
+  ./tasks_kogpt/scripts/fewshot.sh 125M 2021.6.23 kobest_boolq
   ```
 
 - Run all tasks
@@ -79,9 +79,9 @@
 - Run a task w/ a sample dataset
 
   ```bash
-  # run a script w/ model size and task name
-  ./tasks_kogpt/scripts_example/finetune.sh 125M kobest_boolq
-  ./tasks_kogpt/scripts_example/fewshot.sh 125M kobest_boolq
+  # run a script w/ model size, dataset version, and task name
+  ./tasks_kogpt/scripts_example/finetune.sh 125M 2021.6.23 kobest_boolq
+  ./tasks_kogpt/scripts_example/fewshot.sh 125M 2021.7.23 kobest_boolq
   ```
 
 ## Development
