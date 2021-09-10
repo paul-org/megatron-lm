@@ -5,7 +5,7 @@ PWD=$(pwd)
 GPUS_PER_NODE=8
 NNODES=1
 WORLD_SIZE=$(($GPUS_PER_NODE * $NNODES))
-PRETRAINED_CHECKPOINT="/t2slurm/checkpoints/gpt3_8B_${DATA_VERSION}"
+PRETRAINED_CHECKPOINT="$PWD/checkpoints/gpt3_8B_${DATA_VERSION}"
 TP=8
 PP=1
 
@@ -29,9 +29,9 @@ EVAL_DISTRIBUTED_ARGS="--nproc_per_node $EVAL_GPUS_PER_NODE \
                   --master_addr localhost \
                   --master_port 6000"
 
-MICRO_BATCH_SIZE="10"
+MICRO_BATCH_SIZE="16"
 
-MODEL_ARGS="--seed 1234 \
+MODEL_ARGS="\
     --save-interval 100000 \
     --pretrained-checkpoint $PRETRAINED_CHECKPOINT \
     --tensor-model-parallel-size $TP \
@@ -46,7 +46,7 @@ MODEL_ARGS="--seed 1234 \
     --checkpoint-activations \
     --fp16"
 
-EVAL_MODEL_ARGS="--seed 1234 \
+EVAL_MODEL_ARGS="\
     --pretrained-checkpoint $EVAL_PRETRAINED_CHECKPOINT \
     --tensor-model-parallel-size $EVAL_TP \
     --pipeline-model-parallel-size $EVAL_PP \

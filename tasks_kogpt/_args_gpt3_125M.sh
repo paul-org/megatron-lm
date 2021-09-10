@@ -4,6 +4,7 @@ PWD=$(pwd)
 # Finetuning
 GPUS_PER_NODE=4
 NNODES=1
+WORLD_SIZE=$(($GPUS_PER_NODE * $NNODES))
 PRETRAINED_CHECKPOINT="$PWD/checkpoints/gpt3_125M_${DATA_VERSION}"
 TP=2
 PP=2
@@ -11,13 +12,10 @@ PP=2
 # Fewshot / PPL Evaluation
 EVAL_GPUS_PER_NODE=4
 EVAL_NNODES=1
+EVAL_WORLD_SIZE=$(($EVAL_GPUS_PER_NODE * $EVAL_NNODES))
 EVAL_PRETRAINED_CHECKPOINT=$PRETRAINED_CHECKPOINT
 EVAL_TP=2
 EVAL_PP=2
-
-# Common setting
-WORLD_SIZE=$(($GPUS_PER_NODE * $NNODES))
-EVAL_WORLD_SIZE=$WORLD_SIZE
 
 DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
                   --nnodes $NNODES \
@@ -33,7 +31,7 @@ EVAL_DISTRIBUTED_ARGS="--nproc_per_node $EVAL_GPUS_PER_NODE \
 
 MICRO_BATCH_SIZE="60"
 
-MODEL_ARGS="--seed 1234 \
+MODEL_ARGS="\
     --save-interval 100000 \
     --pretrained-checkpoint $PRETRAINED_CHECKPOINT \
     --tensor-model-parallel-size $TP \
@@ -48,7 +46,7 @@ MODEL_ARGS="--seed 1234 \
     --checkpoint-activations \
     --fp16"
 
-EVAL_MODEL_ARGS="--seed 1234 \
+EVAL_MODEL_ARGS="\
     --pretrained-checkpoint $EVAL_PRETRAINED_CHECKPOINT \
     --tensor-model-parallel-size $EVAL_TP \
     --pipeline-model-parallel-size $EVAL_PP \
