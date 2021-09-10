@@ -46,7 +46,7 @@ options=" \
     --micro-batch-size $MICRO_BATCH_SIZE \
     $EVAL_MODEL_ARGS"
 
-run_cmd="HOME=/tmp PWD=$PWD python -u $PWD/tasks_kogpt/main.py ${@:6} $options"
+run_cmd="HOME=/tmp PWD=$PWD python -u $PWD/tasks_kogpt/main.py $options ${@:6}"
 
 echo "WORLD_SIZE:$WORLD_SIZE"
 echo "$run_cmd"

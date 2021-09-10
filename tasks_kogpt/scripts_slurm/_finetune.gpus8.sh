@@ -18,7 +18,7 @@ DATA_VERSION=$2
 TASK=$3
 EPOCHS=$4
 JOB_GROUP=$5
-SAVE_ALL_CHECKPOINT=$6
+SAVE_LAST_EPOCH_ONLY=$6
 PWD=$(pwd)
 
 source "$PWD/tasks_kogpt/_args_gpt3.sh"
@@ -28,7 +28,7 @@ if [ $exit_code -ne 0 ]; then
 fi
 
 ADDITIONAL_ARGS=""
-if [ "$SAVE_ALL_CHECKPOINT" == "" ]; then
+if [ -n "$SAVE_LAST_EPOCH_ONLY" ]; then
     ADDITIONAL_ARGS="--save-last-epoch-only"
 fi
 
@@ -54,7 +54,7 @@ options=" \
     --micro-batch-size $MICRO_BATCH_SIZE \
     $MODEL_ARGS $FINETUNE_LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS $ADDITIONAL_ARGS"
 
-run_cmd="HOME=/tmp PWD=$PWD python -u $PWD/tasks_kogpt/main.py ${@:7} $options"
+run_cmd="HOME=/tmp PWD=$PWD python -u $PWD/tasks_kogpt/main.py $options ${@:7}"
 
 echo "WORLD_SIZE:$WORLD_SIZE"
 echo "$run_cmd"

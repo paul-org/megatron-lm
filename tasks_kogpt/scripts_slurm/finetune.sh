@@ -3,7 +3,7 @@ MODEL_SIZE=$1
 DATA_VERSION=$2
 TASK=$3
 JOB_GROUP=$4 # if $JOB_GROUP is empty, set it as current date
-SAVE_ALL_CHECKPOINT=$5  # if $SAVE_ALL_CHECKPOINT is empty, save last checkpoint only
+SAVE_LAST_EPOCH_ONLY=$5  # if $SAVE_LAST_EPOCH_ONLY is set, save last checkpoint only
 EPOCHS="10"
 PWD=$(pwd)
 
@@ -28,8 +28,8 @@ if [ "$TASK" == "" ]; then
     done
 
     for TASK in $FINETUNE_TASKS; do
-        sbatch $PWD/tasks_kogpt/scripts_slurm/_finetune.gpus$WORLD_SIZE.sh $MODEL_SIZE $DATA_VERSION $TASK $EPOCHS $JOB_GROUP $SAVE_ALL_CHECKPOINT
+        sbatch $PWD/tasks_kogpt/scripts_slurm/_finetune.gpus$WORLD_SIZE.sh $MODEL_SIZE $DATA_VERSION $TASK $EPOCHS $JOB_GROUP $SAVE_LAST_EPOCH_ONLY ${@:6}
     done
 else
-    sbatch $PWD/tasks_kogpt/scripts_slurm/_finetune.gpus$WORLD_SIZE.sh $MODEL_SIZE $DATA_VERSION $TASK $EPOCHS $JOB_GROUP $SAVE_ALL_CHECKPOINT
+    sbatch $PWD/tasks_kogpt/scripts_slurm/_finetune.gpus$WORLD_SIZE.sh $MODEL_SIZE $DATA_VERSION $TASK $EPOCHS $JOB_GROUP $SAVE_LAST_EPOCH_ONLY ${@:6}
 fi
