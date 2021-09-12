@@ -14,7 +14,10 @@ kobest_tasks = [
     "kobest_wic",
 ]
 klue_tasks = [
+    # "klue_mrc", # TODO:
+    # "klue_ner", # TODO:
     "klue_nli",
+    "klue_re",
     "klue_sts",
     "klue_ynat",
 ]
