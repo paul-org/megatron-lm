@@ -338,7 +338,7 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
 
                 fewshot_info = f"k={args.fewshot_k}" if args.fewshot_k else ""
             print(
-                f" > |epoch: {epoch}| metrics for {name} {fewshot_info}"
+                f" > metrics for {name} {fewshot_info}"
                 f" | accuracy = {accuracy*100:.2f} %"
                 f" | precision = {precision*100:.2f} %"
                 f" | recall = {recall*100:.2f} %"

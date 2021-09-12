@@ -314,7 +314,7 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
 
             fewshot_info = f"k={args.fewshot_k}" if args.fewshot_k else ""
             print_rank_last(
-                f" > |epoch: {epoch}| metrics for {name} {fewshot_info}"
+                f" > |epoch: {epoch+1}| metrics for {name} {fewshot_info}"
                 f" | pearson corr. = {pearson_corr_avg:.2f} %"
                 f" | spearman corr. = {spearman_corr_avg:.2f} %"
                 f" | elapsed time (sec): {elapsed_time:.3f}"
