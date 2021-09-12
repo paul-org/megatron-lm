@@ -13,10 +13,11 @@
 - Download pretrained checkpoint files from `AWS S3`
 
   ```bash
-  # e.g. download 125M, 1B, 8B models into 'checkpoints' directory
+  # e.g. download Megatron-LM models into 'checkpoints' directory
   aws s3 cp s3://skt-lsl-apne2/model/gpt3_125M_0.1.6/ ~/Megatron-LM/checkpoints/gpt3_125M_0.1.6 --recursive
   aws s3 cp s3://skt-lsl-apne2/model/gpt3_1B_0.1.6/ ~/Megatron-LM/checkpoints/gpt3_1B_0.1.6 --recursive
   aws s3 cp s3://skt-lsl-apne2/model/gpt3_8B_0.1.6/ ~/Megatron-LM/checkpoints/gpt3_8B_0.1.6 --recursive
+  aws s3 cp s3://skt-lsl-apne2/model/gpt3_18B_2021.7.23 ~/Megatron-LM/checkpoints/gpt3_18B_2021.7.23 --recursive
   ```
 
 - Download subtask datasets from `subtask-dataset` repository by `git clone`
@@ -109,6 +110,8 @@
 - `datasets/`: `Huggingface datasets` loaders
   - `kobest_datasets.py`: A loader to finetune with `KoBEST` dataset
   - `kobest_fewshot_datasets.py`: A loader to few-shot with `KoBEST` dataset
+  - `klue_datasets.py`: A loader to finetune with `KLUE` dataset
+  - `klue_fewshot_datasets.py`: A loader to few-shot with `KLUE` dataset
   - `koglue_datasets.py`: A loader to finetune with `KoGLUE` dataset
   - `koglue_fewshot_datasets.py`: A loader to few-shot with `KoGLUE` dataset
 - `eval_utils/`: The substitute of `tasks/eval_utils.py`
@@ -129,5 +132,5 @@
 - `_args_gpt3.sh`: Check arguments and set common configurations like task list
 - `collect_metrics.py`: Collect metrics from multiple metric files and convert them to a 'leaderboard' format. Output `tsv` files are located in `result/` directory
 - `finetune_utils.py`: The substitute of `tasks/finetune_utils.py`
-- `ko_datasets.py`: A utility class to load `KoBEST` and `KoGLUE` datasets on local and slurm
+- `ko_datasets.py`: A utility class to load `KoBEST`, `KLUE` and `KoGLUE` datasets on local and slurm
 - `main.py`: Define the `main()` function and arguments
