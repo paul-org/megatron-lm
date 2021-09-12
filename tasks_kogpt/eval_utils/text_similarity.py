@@ -4,6 +4,7 @@
 
 import os
 import time
+import re
 import torch
 from torch.utils.data import Dataset
 import numpy as np
@@ -254,6 +255,9 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
 
         # write loss of samples to a file for debug
         if args.valid_predict_file and is_last_rank():
+            args.valid_predict_file = re.sub(
+                "\.e\d+\.", f".e{epoch + 1:02d}.", args.valid_predict_file
+            )
             os.makedirs(os.path.dirname(args.valid_predict_file), exist_ok=True)
             predict_dict = [
                 {
