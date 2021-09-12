@@ -11,6 +11,7 @@ kobest_tasks = [
     "kobest_copa",
     "kobest_hellaswag",
     "kobest_sau",
+    "kobest_wic",
 ]
 klue_tasks = [
     "klue_nli",
