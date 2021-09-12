@@ -72,13 +72,44 @@ class KlueConfig(datasets.BuilderConfig):
 class KlueDatasets(datasets.GeneratorBasedBuilder):
     """Klue: Korean Balanced Evaluation of Significant Tasks"""
 
-    TASKS = ["klue_nli", "klue_sts", "klue_ynat"]
+    TASKS = ["klue_mrc", "klue_ner", "klue_nli", "klue_re", "klue_sts", "klue_ynat"]
     if os.getenv("SLURM_JOB_ID"):
         SUBTASK_DATASET_DIR = os.path.join(os.getenv("PWD"), "../subtask-dataset")
     else:
         SUBTASK_DATASET_DIR = os.path.join(os.getcwd(), "../subtask-dataset")
 
     BUILDER_CONFIGS = [
+        KlueConfig(
+            name="klue_mrc",
+            description=textwrap.dedent(
+                """\
+                Machine Reading Comprehension (MRC)
+                지문에서 질문에 대한 정답을 찾기
+                - 출처: https://github.com/KLUE-benchmark/KLUE
+                """
+            ),
+            text_features={"question": "question", "context": "context"},
+            label_column="answer",
+            data_dir=os.path.join(SUBTASK_DATASET_DIR, "klue_mrc", "finetune"),
+            citation=textwrap.dedent(""""""),
+            url="https://github.com/SKT-LSL/subtask-dataset/tree/main/klue_mrc/finetune",
+        ),
+        KlueConfig(
+            name="klue_ner",
+            description=textwrap.dedent(
+                """\
+                Named Entity Recognition (NER)
+                텍스트에 포함된 entity를 추출하고, 그 종류를 예측
+                - label: B-DT(0), I-DT(1), B-LC(2), I-LC(3), B-OG(4), I-OG(5), B-PS(6), I-PS(7), B-QT(8), I-QT(9), B-TI(10), I-TI(11), O(12)
+                - 출처: https://github.com/KLUE-benchmark/KLUE
+                """
+            ),
+            text_features={"text": "text"},
+            label_column="ner_tags",
+            data_dir=os.path.join(SUBTASK_DATASET_DIR, "klue_ner", "finetune"),
+            citation=textwrap.dedent(""""""),
+            url="https://github.com/SKT-LSL/subtask-dataset/tree/main/klue_ner/finetune",
+        ),
         KlueConfig(
             name="klue_nli",
             description=textwrap.dedent(
@@ -95,6 +126,23 @@ class KlueDatasets(datasets.GeneratorBasedBuilder):
             data_dir=os.path.join(SUBTASK_DATASET_DIR, "klue_nli", "finetune"),
             citation=textwrap.dedent(""""""),
             url="https://github.com/SKT-LSL/subtask-dataset/tree/main/klue_nli/finetune",
+        ),
+        KlueConfig(
+            name="klue_re",
+            description=textwrap.dedent(
+                """\
+                Relation Extraction (RE)
+                subject와 object를 추출하고의 관계를 예측
+                - label: no_relation(0), org:dissolved(1), org:founded(2), org:place_of_headquarters(3), org:alternate_names(4), org:member_of(5), org:members(6), org:political/religious_affiliation(7), org:product(8), org:founded_by(9),org:top_members/employees(10), org:number_of_employees/members(11), per:date_of_birth(12), per:date_of_death(13), per:place_of_birth(14), per:place_of_death(15), per:place_of_residence(16), per:origin(17), per:employee_of(18), per:schools_attended(19), per:alternate_names(20), per:parents(21), per:children(22), per:siblings(23), per:spouse(24), per:other_family(25), per:colleagues(26), per:product(27), per:religion(28), per:title(29)
+                - 출처: [KLUE](https://github.com/KLUE-benchmark/KLUE)
+                """
+            ),
+            text_features={"text1": "text1", "text2": "text2", "text3": "text3"},
+            label_classes=list(range(30)),
+            label_column="label",
+            data_dir=os.path.join(SUBTASK_DATASET_DIR, "klue_re", "finetune"),
+            citation=textwrap.dedent(""""""),
+            url="https://github.com/SKT-LSL/subtask-dataset/tree/main/klue_re/finetune",
         ),
         KlueConfig(
             name="klue_sts",
@@ -134,13 +182,18 @@ class KlueDatasets(datasets.GeneratorBasedBuilder):
         features = {"id": datasets.Value("int32")}
         for text_feature in self.config.text_features.keys():
             features[text_feature] = datasets.Value("string")
+
         if self.config.label_classes:  # classification task
             features["label"] = datasets.features.ClassLabel(
                 names=self.config.label_classes
             )
             features["label_str"] = datasets.Value("string")
-        else:  # regression task
-            features["label"] = datasets.Value("float32")
+        else:
+            if "sts" in self.config.name:  # regression task
+                features["label"] = datasets.Value("float32")
+            else:
+                features["label"] = datasets.Value("string")
+
         return datasets.DatasetInfo(
             description=_DESCRIPTION,
             features=datasets.Features(features),
@@ -194,5 +247,9 @@ class KlueDatasets(datasets.GeneratorBasedBuilder):
 
 if __name__ == "__main__":
     for task in KlueDatasets.TASKS:
-        dataset = datasets.load_dataset("tasks_kogpt/datasets/klue_datasets.py", task, download_mode="force_redownload")
+        dataset = datasets.load_dataset(
+            "tasks_kogpt/datasets/klue_datasets.py",
+            task,
+            download_mode="force_redownload",
+        )
         print(dataset)

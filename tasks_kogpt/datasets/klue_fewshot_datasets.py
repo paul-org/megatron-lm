@@ -73,7 +73,7 @@ class KlueFewshotConfig(datasets.BuilderConfig):
 class KlueFewshotDatasets(datasets.GeneratorBasedBuilder):
     """Klue: Korean Balanced Evaluation of Significant Tasks"""
 
-    TASKS = ["klue_nli", "klue_sts", "klue_ynat"]
+    TASKS = ["klue_nli", "klue_re", "klue_sts", "klue_ynat"]
     if os.getenv("SLURM_JOB_ID"):
         SUBTASK_DATASET_DIR = os.path.join(os.getenv("PWD"), "../subtask-dataset")
     else:
@@ -96,6 +96,23 @@ class KlueFewshotDatasets(datasets.GeneratorBasedBuilder):
             data_dir=os.path.join(SUBTASK_DATASET_DIR, "klue_nli", "fewshot"),
             citation=textwrap.dedent(""""""),
             url="https://github.com/SKT-LSL/subtask-dataset/tree/main/klue_nli/fewshot",
+        ),
+        KlueFewshotConfig(
+            name="klue_re",
+            description=textwrap.dedent(
+                """\
+                Relation Extraction (RE)
+                subject와 object를 추출하고의 관계를 예측
+                - label: no_relation(0), org:dissolved(1), org:founded(2), org:place_of_headquarters(3), org:alternate_names(4), org:member_of(5), org:members(6), org:political/religious_affiliation(7), org:product(8), org:founded_by(9),org:top_members/employees(10), org:number_of_employees/members(11), per:date_of_birth(12), per:date_of_death(13), per:place_of_birth(14), per:place_of_death(15), per:place_of_residence(16), per:origin(17), per:employee_of(18), per:schools_attended(19), per:alternate_names(20), per:parents(21), per:children(22), per:siblings(23), per:spouse(24), per:other_family(25), per:colleagues(26), per:product(27), per:religion(28), per:title(29)
+                - 출처: https://github.com/KLUE-benchmark/KLUE
+                """
+            ),
+            text_features={"text": "text"},
+            label_classes=list(range(30)),
+            label_column="label",
+            data_dir=os.path.join(SUBTASK_DATASET_DIR, "klue_re", "fewshot"),
+            citation=textwrap.dedent(""""""),
+            url="https://github.com/SKT-LSL/subtask-dataset/tree/main/klue_re/fewshot",
         ),
         KlueFewshotConfig(
             name="klue_sts",
@@ -192,5 +209,9 @@ class KlueFewshotDatasets(datasets.GeneratorBasedBuilder):
 
 if __name__ == "__main__":
     for task in KlueFewshotDatasets.TASKS:
-        dataset = datasets.load_dataset("tasks_kogpt/datasets/klue_fewshot_datasets.py", task, download_mode="force_redownload")
+        dataset = datasets.load_dataset(
+            "tasks_kogpt/datasets/klue_fewshot_datasets.py",
+            task,
+            download_mode="force_redownload",
+        )
         print(dataset)
