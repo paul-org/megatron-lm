@@ -28,6 +28,7 @@ koglue_tasks = [
     "nsmc",
     "paws",
     "qpairs",
+    "dacon_sum"
 ]
 MODEL_LIST = ["125M", "1B", "8B", "18B"]
 

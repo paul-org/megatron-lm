@@ -1,15 +1,16 @@
 #!/bin/bash
 
-source "examples_kogpt/_args_gpt2_345M_2.2.sh"
+source "tasks_kogpt/_args_gpt3_125M.sh"
 
 TASK="dacon_sum"
 CHECKPOINT_PATH=checkpoints/dacon_sum
-TRAIN_DATA="../subtask-dataset/dacon-sum/raw/summary_train.json"
-VALID_DATA="../subtask-dataset/dacon-sum/raw/summary_test.json"
+TRAIN_DATA="../subtask-dataset/dacon_sum/raw/summary_train.jsonl"
+VALID_DATA="../subtask-dataset/dacon_sum/raw/summary_test.jsonl"
 CHECKPOINT_PATH=checkpoints/$TASK
 
 python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks_kogpt/main.py \
     --task $TASK \
+    --micro-batch-size 10 \
     --finetune \
     --epochs 5 \
     --train-data $TRAIN_DATA \

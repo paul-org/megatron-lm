@@ -1,4 +1,5 @@
 import json
+from tasks_kogpt.utils.dataframe_util import DataframeUtil
 import numpy as np
 
 from torch.utils.data import Dataset
@@ -19,8 +20,11 @@ def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, task_ty
     ignore_idx = tokenizer.eod_id
     max_seq_length += 1
 
+    docs = []
     with open(datapath, "r", encoding="utf-8") as f:
-        docs = json.load(f)
+        for line in f.read().splitlines():
+            doc = json.loads(line)
+            docs.append(doc)
 
     samples = []
     num_samples = 0
