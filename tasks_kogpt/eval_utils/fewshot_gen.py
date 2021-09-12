@@ -82,11 +82,11 @@ class FewshotGenDataset(Dataset):
             (
                 context_text,
                 label_text,
-                cotext_tokens,
+                context_tokens,
                 label_tokens,
             ) = split_text_label_tokens(row["text"], row["label_start_idx"])
-            target_label_mask = [0] * len(cotext_tokens) + [1] * len(label_tokens)
-            text_ids = cotext_tokens + label_tokens
+            target_label_mask = [0] * len(context_tokens) + [1] * len(label_tokens)
+            text_ids = context_tokens + label_tokens
             end_of_token_index = min(len(text_ids), max_seq_length) - 1
             assert end_of_token_index > 0
 
