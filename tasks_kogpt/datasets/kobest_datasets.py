@@ -70,7 +70,7 @@ class KoBestConfig(datasets.BuilderConfig):
 class KoBestDatasets(datasets.GeneratorBasedBuilder):
     """KoBEST: Korean Balanced Evaluation of Significant Tasks"""
 
-    TASKS = ["kobest_boolq", "kobest_copa", "kobest_nsmc", "kobest_sau"]
+    TASKS = ["kobest_boolq", "kobest_copa", "kobest_nsmc", "kobest_sau", "kobest_wic"]
     if os.getenv("SLURM_JOB_ID"):
         SUBTASK_DATASET_DIR = os.path.join(os.getenv("PWD"), "../subtask-dataset")
     else:
@@ -150,6 +150,25 @@ class KoBestDatasets(datasets.GeneratorBasedBuilder):
             citation=textwrap.dedent(""""""),
             url="https://github.com/SKT-LSL/subtask-dataset/tree/main/kobest_sau/finetune",
         ),
+        KoBestConfig(
+            name="kobest_wic",
+            description=textwrap.dedent(
+                """\
+                WiC(Word in Context)
+                두 문장에 쓰인 다의어 단어가 동일한 의미인지 다른 의미인지를 판단하는 테스트
+                - text1: target 단어
+                - text2: 문장 1, 문장 2 free-text concatenation
+                - 0: False
+                - 1: True
+                """
+            ),
+            text_features={"text1": "text1", "text2": "text2"},
+            label_classes=[0, 1],
+            label_column="label",
+            data_dir=os.path.join(SUBTASK_DATASET_DIR, "kobest_wic", "finetune"),
+            citation=textwrap.dedent(""""""),
+            url="https://github.com/SKT-LSL/subtask-dataset/tree/main/kobest_wic/finetune",
+        ),
     ]
 
     def _info(self):
@@ -216,5 +235,5 @@ class KoBestDatasets(datasets.GeneratorBasedBuilder):
 
 if __name__ == "__main__":
     for task in KoBestDatasets.TASKS:
-        dataset = datasets.load_dataset("tasks_kogpt/datasets/kobest_datasets.py", task)
+        dataset = datasets.load_dataset("tasks_kogpt/datasets/kobest_datasets.py", task, download_mode="force_redownload")
         print(dataset)

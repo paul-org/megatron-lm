@@ -26,7 +26,7 @@ class KoDatasets(object):
                 from tasks_kogpt.datasets.kobest_datasets import (
                     KoBestDatasets as dataset_cls,
                 )
-        if task.startswith("klue_"):
+        elif task.startswith("klue_"):
             if fewshot:
                 from tasks_kogpt.datasets.klue_fewshot_datasets import (
                     KlueFewshotDatasets as dataset_cls,
@@ -54,14 +54,17 @@ class KoDatasets(object):
 
     @staticmethod
     def _load_dataset_on_local(
-        task: str, fewshot: bool, split: str = None
+        task: str,
+        fewshot: bool,
+        split: str = None,
+        download_mode="reuse_dataset_if_exists",
     ) -> datasets.Dataset:
         if task.startswith("kobest_"):
             if fewshot:
                 loader_path = f"tasks_kogpt/datasets/kobest_fewshot_datasets.py"
             else:
                 loader_path = f"tasks_kogpt/datasets/kobest_datasets.py"
-        if task.startswith("klue_"):
+        elif task.startswith("klue_"):
             if fewshot:
                 loader_path = f"tasks_kogpt/datasets/klue_fewshot_datasets.py"
             else:
@@ -71,11 +74,17 @@ class KoDatasets(object):
                 loader_path = f"tasks_kogpt/datasets/koglue_fewshot_datasets.py"
             else:
                 loader_path = f"tasks_kogpt/datasets/koglue_datasets.py"
-        return datasets.load_dataset(loader_path, task, split=split)
+        return datasets.load_dataset(
+            loader_path, task, split=split, download_mode=download_mode
+        )
 
     @staticmethod
     def load_dataset(
-        task: str, fewshot: bool, datapath: str, n_examples: int = 0
+        task: str,
+        fewshot: bool,
+        datapath: str,
+        n_examples: int = 0,
+        download_mode="reuse_dataset_if_exists",
     ) -> datasets.Dataset:
         _split = os.path.basename(datapath).replace(".jsonl", "")
         if n_examples > 0:
@@ -87,7 +96,9 @@ class KoDatasets(object):
         if os.getenv("SLURM_JOBID"):
             return KoDatasets._load_dataset_on_slurm(task, fewshot, split=split)
         else:
-            return KoDatasets._load_dataset_on_local(task, fewshot, split=split)
+            return KoDatasets._load_dataset_on_local(
+                task, fewshot, split=split, download_mode=download_mode
+            )
 
 
 if __name__ == "__main__":
@@ -100,7 +111,9 @@ if __name__ == "__main__":
                 print(
                     f"task:{task}, fewshot:{fewshot}, datapath:{datapath}, n_examples:{n_examples}"
                 )
-                dataset = KoDatasets.load_dataset(task, fewshot, datapath, n_examples)
+                dataset = KoDatasets.load_dataset(
+                    task, fewshot, datapath, n_examples, download_mode="force_redownload"
+                )
                 print(dataset)
             except Exception as e:
                 print(e)
