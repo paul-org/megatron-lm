@@ -38,12 +38,14 @@ class MetricFile(object):
         self.float_format = float_format
         self.columns = columns
         self.na_rep = na_rep
+        self.df = pd.DataFrame(columns=columns)
         if os.path.exists(self.tsv_filepath):
-            self.df = pd.read_csv(
-                self.tsv_filepath, sep=self.sep, na_values=["", self.na_rep]
-            )
-        else:
-            self.df = pd.DataFrame(columns=columns)
+            try:
+                self.df = pd.read_csv(
+                    self.tsv_filepath, sep=self.sep, na_values=["", self.na_rep]
+                )
+            except:
+                pass
 
     @staticmethod
     def get_task_type(args):
