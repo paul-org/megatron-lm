@@ -2,9 +2,9 @@ MODEL_SIZE=$1
 TASK=$2
 PWD=$(pwd)
 
-FINETUNE_TASKS="cola kobest_boolq kobest_copa kobest_sau korsts paws qpairs"      # kobest_nsmc nsmc kornli
-FEWSHOT_TASKS="cola kobest_boolq kobest_copa kobest_hellaswag korsts paws qpairs" # kobest_nsmc nsmc kornli
-FEWSHOT_GEN_TASKS="cola kobest_boolq korsts paws qpairs kobest_nsmc nsmc"         # kornli
+FINETUNE_TASKS="kobest_boolq kobest_copa kobest_sau"
+FEWSHOT_TASKS="kobest_boolq kobest_copa kobest_hellaswag"
+FEWSHOT_GEN_TASKS="kobest_boolq kobest_nsmc"
 
 mkdir -p $PWD/tasks_kogpt/logs
 mkdir -p $PWD/tasks_kogpt/result
