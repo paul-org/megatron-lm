@@ -2,7 +2,7 @@ import os
 import datasets
 import json
 import pandas as pd
-from collect_metrics import kobest_tasks, klue_tasks, koglue_tasks
+from tasks_kogpt.collect_metrics import kobest_tasks, klue_tasks, koglue_tasks
 
 
 class KoDatasets(object):

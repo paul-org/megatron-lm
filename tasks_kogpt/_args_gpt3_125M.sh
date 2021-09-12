@@ -31,7 +31,7 @@ EVAL_DISTRIBUTED_ARGS="--nproc_per_node $EVAL_GPUS_PER_NODE \
                   --master_addr localhost \
                   --master_port 6000"
 
-MICRO_BATCH_SIZE="120"
+MICRO_BATCH_SIZE="60"
 
 MODEL_ARGS="--seed 1234 \
     --save-interval 100000 \

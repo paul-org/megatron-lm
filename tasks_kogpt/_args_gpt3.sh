@@ -2,8 +2,8 @@ MODEL_SIZE=$1
 TASK=$2
 PWD=$(pwd)
 
-FINETUNE_TASKS="kobest_boolq kobest_copa kobest_sau klue_nli klue_sts klue_ynat"
-FEWSHOT_TASKS="kobest_boolq kobest_copa kobest_hellaswag klue_nli klue_sts klue_ynat"
+FINETUNE_TASKS="kobest_boolq kobest_copa kobest_sau klue_mrc klue_re klue_nli klue_sts klue_ynat"
+FEWSHOT_TASKS="kobest_boolq kobest_copa kobest_hellaswag klue_re klue_nli klue_sts klue_ynat"
 FEWSHOT_GEN_TASKS="kobest_boolq kobest_nsmc"
 
 mkdir -p $PWD/tasks_kogpt/logs

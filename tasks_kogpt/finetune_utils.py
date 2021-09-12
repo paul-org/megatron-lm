@@ -23,6 +23,8 @@ from megatron.utils import calc_params_l2_norm
 from megatron.utils import check_adlr_autoresume_termination
 from megatron.utils import get_ltor_masks_and_position_ids
 
+from pretrain_gpt import loss_func as pretrain_gpt_loss_func
+
 
 def process_batch(batch):
     """Process batch and produce inputs for the model."""
@@ -41,14 +43,19 @@ def process_batch(batch):
         return tokens, types, labels, attention_mask
     # For GPT
     elif args.tokenizer_type in ["KoGPTTokenizer"]:
-        tokens = batch["text"].long().cuda().contiguous()
-        if args.task.lower() == "korsts":
-            labels = batch["label"].float().cuda().contiguous()
+        if args.task.lower() in ["klue_mrc"]:  # text generation
+            text = batch["text"]  # context + label, [bs, seq]
+            tokens = text[:, :-1].long().cuda().contiguous()  # prev text, [bs, seq]
+            labels = text[:, 1:].long().cuda().contiguous()  # next text, [bs, seq]
         else:
-            labels = batch["label"].long().cuda().contiguous()
-        cls_index = batch["end_of_token_index"].long().cuda().contiguous()
+            if args.task.lower() in ["korsts", "klue_sts"]:  # regression
+                tokens = batch["text"].long().cuda().contiguous()
+                labels = batch["label"].float().cuda().contiguous()  # similarity score
+            else:  # classification
+                tokens = batch["text"].long().cuda().contiguous()
+                labels = batch["label"].long().cuda().contiguous()  # class id
 
-        # Get the masks and postition ids.
+        # loss eod mask
         attention_mask, loss_mask, position_ids = get_ltor_masks_and_position_ids(
             tokens,
             tokenizer.eod,
@@ -56,10 +63,14 @@ def process_batch(batch):
             args.reset_attention_mask,
             args.eod_mask_loss,
         )
+
+        cls_index = batch["end_of_token_index"].long().cuda().contiguous()
         if args.fp16:
             attention_mask = attention_mask.half()
 
-    return tokens, cls_index, labels, attention_mask, loss_mask, position_ids
+        return tokens, cls_index, labels, attention_mask, loss_mask, position_ids
+    else:
+        raise Exception("Invalid Tokenizer")
 
 
 def cross_entropy_loss_func(labels, output_tensor):
@@ -90,23 +101,32 @@ def mse_loss_func(labels, output_tensor):
 
 def _cross_entropy_forward_step(batch, model):
     """Simple forward step with cross-entropy loss."""
-    timers = get_timers()
+    args = get_args()
+    assert args.tokenizer_type == "KoGPTTokenizer"
 
     # Get the batch.
+    timers = get_timers()
     timers("batch-generator").start()
     try:
         batch_ = next(batch)
     except BaseException:
         batch_ = batch
-    args = get_args()
-    assert args.tokenizer_type == "KoGPTTokenizer"
-    tokens, cls_index, labels, attention_mask, _, _ = process_batch(batch_)
+
+    if args.task.lower() in ["klue_mrc"]:  # text generation (predict next token)
+        tokens, _, labels, attention_mask, loss_mask, position_ids = process_batch(
+            batch_
+        )
+    else: # classification or regression
+        tokens, cls_index, labels, attention_mask, _, _ = process_batch(batch_)
     timers("batch-generator").stop()
 
     # Forward model.
-    output_tensor = model(tokens, attention_mask, cls_index=cls_index)
-
-    return output_tensor, partial(cross_entropy_loss_func, labels)
+    if args.task.lower() in ["klue_mrc"]:   # text generation (predict next token)
+        output_tensor = model(tokens, position_ids, attention_mask, labels=labels)
+        return output_tensor, partial(pretrain_gpt_loss_func, loss_mask)
+    else: # classification or regression
+        output_tensor = model(tokens, attention_mask, cls_index=cls_index)
+        return output_tensor, partial(cross_entropy_loss_func, labels)
 
 
 def _mse_forward_step(batch, model):
@@ -298,7 +318,9 @@ def _train(
         if args.save and (not args.save_last_epoch_only or epoch + 1 == args.epochs):
             save_checkpoint(iteration, model, optimizer, lr_scheduler)
         # Callback at the end of each epoch.
-        assert mpu.get_data_parallel_world_size() == 1, "'output_predictions' is only possible when data parallel size is 1."
+        assert (
+            mpu.get_data_parallel_world_size() == 1
+        ), "'output_predictions' is only possible when data parallel size is 1."
         if end_of_epoch_callback is not None:
             end_of_epoch_callback(model, epoch, output_predictions=True)
 
@@ -386,6 +408,8 @@ def finetune(
     else:
         if end_of_epoch_callback is not None:
             print_rank_0("evaluation only mode, setting epoch to -1")
-            assert mpu.get_data_parallel_world_size() == 1, "'output_predictions' is only possible when data parallel size is 1."
+            assert (
+                mpu.get_data_parallel_world_size() == 1
+            ), "'output_predictions' is only possible when data parallel size is 1."
             end_of_epoch_callback(model, epoch=-1, output_predictions=True)
     print_rank_0("done :-)")

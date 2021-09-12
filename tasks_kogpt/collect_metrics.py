@@ -14,8 +14,7 @@ kobest_tasks = [
     "kobest_wic",
 ]
 klue_tasks = [
-    # "klue_mrc", # TODO:
-    # "klue_ner", # TODO:
+    "klue_mrc",
     "klue_nli",
     "klue_re",
     "klue_sts",
@@ -213,5 +212,5 @@ if __name__ == "__main__":
                     df = df.append(_df, ignore_index=True)
 
             df = pick_best(df[columns])
-            print(df) # w/ best epoch
+            print(df)  # w/ best epoch
             df2leaderboard(df, prefix=job_group)

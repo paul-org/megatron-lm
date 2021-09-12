@@ -153,6 +153,10 @@ if __name__ == "__main__":
                 f"Pretrained checkpoint file doest not exist in '{args.pretrained_checkpoint}'"
             )
 
+    if args.task.lower() in ["klue_mrc"]:
+        # `get_token_stream` doesn't support `checkpoint activations`
+        args.checkpoint_activations = False
+
     if args.fewshot:
         args.finetune = False
         args.epochs = 0
