@@ -2,6 +2,7 @@ import datetime
 import os
 import glob
 import argparse
+from typing import List, Tuple
 
 import pandas as pd
 
@@ -33,6 +34,16 @@ koglue_tasks = [
 MODEL_LIST = ["125M", "1B", "8B", "18B"]
 
 
+def task2metric(task: str) -> Tuple[str, str]:
+    if task in ["korsts", "klue_sts"]:
+        column, display_name = "pearson", "Pearon's r"
+    elif task in ["klue_mrc"]:
+        column, display_name = "f1", "F1"  # ROUGE F1
+    else:
+        column, display_name = "accuracy", "Acc."
+    return column, display_name
+
+
 def pick_best(
     df: pd.DataFrame, epoch_col="epoch/fewshot-k", score_col="score"
 ) -> pd.DataFrame:
@@ -51,12 +62,13 @@ def pick_best(
                 if task_type == "fewshot":
                     sub_df = sub_df.drop("epoch", axis=1)
 
-                if len(sub_df):
+                if len(sub_df) > 0:
                     sub_df = sub_df.dropna(axis=1, how="all")
-                    for old_column in ["fewshot-k", "epoch"]:
-                        sub_df = sub_df.rename(columns={old_column: epoch_col})
-                    for old_column in ["accuracy", "pearson"]:
-                        sub_df = sub_df.rename(columns={old_column: score_col})
+                    for column in ["fewshot-k", "epoch"]:
+                        sub_df = sub_df.rename(columns={column: epoch_col})
+
+                    column, _ = task2metric(task)
+                    sub_df = sub_df.rename(columns={column: score_col})
 
                     best_epoch_df = sub_df.sort_values(
                         by=score_col, ascending=False
@@ -94,7 +106,8 @@ def group_by_model(
     common_columns = list(data_df.columns)[: len(data_df.columns) - len(tasks)]
     row = {col: "" for col in common_columns}
     for task in tasks:  # show metrics on first row
-        row[task] = "Pearon's r" if task in ["korsts", "klue_sts"] else "Acc."
+        _, display_name = task2metric(task)
+        row[task] = display_name
     metric_df = pd.DataFrame([row])
     return metric_df.append(data_df, ignore_index=True)
 
@@ -161,7 +174,7 @@ if __name__ == "__main__":
     columns = (
         ["model", "task", "task_type"]
         + ["epoch", "fewshot-k"]
-        + ["accuracy", "pearson"]
+        + ["accuracy", "pearson", "f1"]
     )
     if args.merge_result:  # merge dataframes
         merged_df = pd.DataFrame()
@@ -191,7 +204,9 @@ if __name__ == "__main__":
             job_group = args.job_groups[0]
         else:
             job_group = datetime.datetime.now().strftime("%Y-%m-%d")
-        df2leaderboard(merged_df, prefix=job_group)
+
+        if len(merged_df) > 1:
+            df2leaderboard(merged_df, prefix=job_group)
     else:  # split result (default)
         for parent_dir in parent_dirs:
             job_group = os.path.basename(parent_dir)
@@ -211,6 +226,7 @@ if __name__ == "__main__":
                 if _df["epoch"].max() == args.epochs:
                     df = df.append(_df, ignore_index=True)
 
-            df = pick_best(df[columns])
-            print(df)  # w/ best epoch
-            df2leaderboard(df, prefix=job_group)
+            if len(df) > 1:
+                df = pick_best(df[columns])
+                print(df)  # w/ best epoch
+                df2leaderboard(df, prefix=job_group)
