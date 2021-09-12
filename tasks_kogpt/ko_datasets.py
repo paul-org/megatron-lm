@@ -2,7 +2,7 @@ import os
 import datasets
 import json
 import pandas as pd
-from collect_metrics import kobest_tasks, koglue_tasks
+from collect_metrics import kobest_tasks, klue_tasks, koglue_tasks
 
 
 class KoDatasets(object):
@@ -25,6 +25,15 @@ class KoDatasets(object):
             else:
                 from tasks_kogpt.datasets.kobest_datasets import (
                     KoBestDatasets as dataset_cls,
+                )
+        if task.startswith("klue_"):
+            if fewshot:
+                from tasks_kogpt.datasets.klue_fewshot_datasets import (
+                    KlueFewshotDatasets as dataset_cls,
+                )
+            else:
+                from tasks_kogpt.datasets.klue_datasets import (
+                    KlueDatasets as dataset_cls,
                 )
         else:
             if fewshot:
@@ -52,6 +61,11 @@ class KoDatasets(object):
                 loader_path = f"tasks_kogpt/datasets/kobest_fewshot_datasets.py"
             else:
                 loader_path = f"tasks_kogpt/datasets/kobest_datasets.py"
+        if task.startswith("klue_"):
+            if fewshot:
+                loader_path = f"tasks_kogpt/datasets/klue_fewshot_datasets.py"
+            else:
+                loader_path = f"tasks_kogpt/datasets/klue_datasets.py"
         else:
             if fewshot:
                 loader_path = f"tasks_kogpt/datasets/koglue_fewshot_datasets.py"
@@ -78,7 +92,7 @@ class KoDatasets(object):
 
 if __name__ == "__main__":
     n_examples = 10
-    for task in kobest_tasks + koglue_tasks:
+    for task in kobest_tasks + klue_tasks + koglue_tasks:
         for fewshot in [False, True]:
             datapath = "test.k0.jsonl" if fewshot else "test.jsonl"
             print()

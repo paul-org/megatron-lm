@@ -12,6 +12,11 @@ kobest_tasks = [
     "kobest_hellaswag",
     "kobest_sau",
 ]
+klue_tasks = [
+    "klue_nli",
+    "klue_sts",
+    "klue_ynat",
+]
 koglue_tasks = [
     "cola",
     "kornli",
@@ -92,6 +97,7 @@ def group_by_model(
 def df2leaderboard(df: pd.DataFrame, prefix: str) -> pd.DataFrame:
     for task_group, tasks in [
         ("kobest", kobest_tasks),
+        ("klue", klue_tasks),
         ("koglue", koglue_tasks),
     ]:
         for task_type in ["finetune", "fewshot"]:

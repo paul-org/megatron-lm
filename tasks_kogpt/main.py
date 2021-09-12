@@ -27,7 +27,7 @@ from megatron import get_args
 from megatron.arguments import add_parsers
 from megatron.initialize import initialize_megatron
 from tools.generate_samples_gpt import add_text_generate_args
-from collect_metrics import kobest_tasks, koglue_tasks
+from collect_metrics import kobest_tasks, klue_tasks, koglue_tasks
 from tasks_kogpt.utils.file_util import FileUtil
 
 
@@ -175,7 +175,7 @@ if __name__ == "__main__":
         )
 
     try:
-        if args.task in kobest_tasks + koglue_tasks:
+        if args.task in kobest_tasks + klue_tasks + koglue_tasks:
             if args.finetune:
                 exec(f"from tasks_kogpt.{args.task}.finetune import main")
             elif args.fewshot:
