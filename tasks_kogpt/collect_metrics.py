@@ -89,7 +89,7 @@ def group_by_model(
     common_columns = list(data_df.columns)[: len(data_df.columns) - len(tasks)]
     row = {col: "" for col in common_columns}
     for task in tasks:  # show metrics on first row
-        row[task] = "Acc." if task not in ["korsts"] else "Pearon's r"
+        row[task] = "Pearon's r" if task in ["korsts", "klue_sts"] else "Acc."
     metric_df = pd.DataFrame([row])
     return metric_df.append(data_df, ignore_index=True)
 
@@ -117,8 +117,7 @@ def df2leaderboard(df: pd.DataFrame, prefix: str) -> pd.DataFrame:
                     index=False,
                     na_rep="",
                 )
-                print()
-                print(out_filepath)
+                print(f"output file: {out_filepath}")
                 print(model2metrics)
 
 
@@ -195,6 +194,7 @@ if __name__ == "__main__":
             if len(in_filepaths) == 0:
                 print(f"result tsv files doen't exist in {parent_dir}")
                 continue
+            print()
             print("*" * 50)
             print("job_group:", job_group)
             print("*" * 50)
@@ -207,4 +207,5 @@ if __name__ == "__main__":
                     df = df.append(_df, ignore_index=True)
 
             df = pick_best(df[columns])
+            print(df) # w/ best epoch
             df2leaderboard(df, prefix=job_group)
