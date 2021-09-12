@@ -1,16 +1,17 @@
 #!/bin/bash
 
-source "examples_kogpt/_args_gpt2_345M_2.2.sh"
+source "tasks_kogpt/_args_gpt3_125M.sh"
 
 TASK="sk_marketing_mms"
-TRAIN_DATA="../subtask-dataset/sk-marketing-mms/raw/train.csv"
-VALID_DATA="../subtask-dataset/sk-marketing-mms/raw/test.csv"
+TRAIN_DATA="../subtask-dataset/sk_marketing_mms/raw/train.csv"
+VALID_DATA="../subtask-dataset/sk_marketing_mms/raw/test.csv"
 CHECKPOINT_PATH="checkpoints/$TASK"
 
 python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks_kogpt/main.py \
     --task $TASK \
+    --micro-batch-size 100 \
     --finetune \
-    --epochs 100 \
+    --epochs 10 \
     --eod-mask-loss \
     --train-data $TRAIN_DATA \
     --valid-data $VALID_DATA \
