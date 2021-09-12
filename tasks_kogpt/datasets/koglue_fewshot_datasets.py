@@ -242,5 +242,5 @@ class KoGlueFewshotDatasets(datasets.GeneratorBasedBuilder):
 
 if __name__ == "__main__":
     for task in KoGlueFewshotDatasets.TASKS:
-        dataset = datasets.load_dataset("tasks_kogpt/koglue_fewshot_datasets.py", task)
+        dataset = datasets.load_dataset("tasks_kogpt/datasets/koglue_fewshot_datasets.py", task)
         print(dataset)
