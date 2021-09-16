@@ -1,7 +1,8 @@
 import argparse
 import torch
-from transformers import GPT2Tokenizer, GPT2LMHeadModel
+from transformers import GPT2LMHeadModel
 from megatron.tokenizer.tokenizer import _KoGPTTokenizer as KoGPTTokenizer
+
 
 def main():
     # Create the argument parser.
@@ -19,19 +20,21 @@ def main():
         help="Path to the ZIP file containing the checkpoint",
     )
     args = parser.parse_args()
-    tok = KoGPTTokenizer(args.tok_path)
+    tok = KoGPTTokenizer(args.tok_path, 0)
     model = GPT2LMHeadModel.from_pretrained(args.hf_model_path)
     model.eval()
 
     inputs = torch.tensor([tok.tokenize("오늘 날씨")])
-    res = model.generate(inputs,
+    res = model.generate(
+        inputs,
         max_length=32,
         do_sample=True,
         top_p=0.9,
         temperature=1.0,
-        use_cache=True)
+        use_cache=True,
+    )
     print(tok.detokenize(res[0].tolist()))
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()
