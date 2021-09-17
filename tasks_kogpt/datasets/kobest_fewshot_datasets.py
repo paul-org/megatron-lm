@@ -5,11 +5,11 @@ import os
 import shutil
 import textwrap
 import glob
-
 import pandas as pd
 
 import datasets
 from datasets.utils.download_manager import DownloadManager
+from tasks_kogpt.ko_datasets import KoDatasets
 
 _CITATION = """\
 @inproceedings{,
@@ -71,7 +71,6 @@ class KoBestFewshotConfig(datasets.BuilderConfig):
 class KoBestFewshotDatasets(datasets.GeneratorBasedBuilder):
     """KoBEST: Korean Balanced Evaluation of Significant Tasks"""
 
-    TASKS = ["kobest_boolq", "kobest_copa", "kobest_nsmc"]
     if os.getenv("SLURM_JOB_ID"):
         SUBTASK_DATASET_DIR = os.path.join(os.getenv("PWD"), "../subtask-dataset")
     else:
@@ -206,6 +205,9 @@ class KoBestFewshotDatasets(datasets.GeneratorBasedBuilder):
 
 
 if __name__ == "__main__":
-    for task in KoBestFewshotDatasets.TASKS:
-        dataset = datasets.load_dataset("tasks_kogpt/datasets/kobest_fewshot_datasets.py", task, download_mode="force_redownload")
+    # force to reload json files in `subtask-dataset`
+    for task in KoDatasets.get_tasks("kobest", fewshot=True):
+        dataset = KoDatasets.load_dataset(
+            task, fewshot=True, download_mode="force_redownload"
+        )
         print(dataset)

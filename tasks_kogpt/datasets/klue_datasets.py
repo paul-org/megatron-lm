@@ -4,11 +4,11 @@ import json
 import os
 import shutil
 import textwrap
-
 import pandas as pd
 
 import datasets
 from datasets.utils.download_manager import DownloadManager
+from tasks_kogpt.ko_datasets import KoDatasets
 
 _CITATION = """\
 @misc{park2021klue,
@@ -72,7 +72,6 @@ class KlueConfig(datasets.BuilderConfig):
 class KlueDatasets(datasets.GeneratorBasedBuilder):
     """Klue: Korean Balanced Evaluation of Significant Tasks"""
 
-    TASKS = ["klue_mrc", "klue_ner", "klue_nli", "klue_re", "klue_sts", "klue_ynat"]
     if os.getenv("SLURM_JOB_ID"):
         SUBTASK_DATASET_DIR = os.path.join(os.getenv("PWD"), "../subtask-dataset")
     else:
@@ -246,10 +245,9 @@ class KlueDatasets(datasets.GeneratorBasedBuilder):
 
 
 if __name__ == "__main__":
-    for task in KlueDatasets.TASKS:
-        dataset = datasets.load_dataset(
-            "tasks_kogpt/datasets/klue_datasets.py",
-            task,
-            download_mode="force_redownload",
+    # force to reload json files in `subtask-dataset`
+    for task in KoDatasets.get_tasks("klue", fewshot=False):
+        dataset = KoDatasets.load_dataset(
+            task, fewshot=False, download_mode="force_redownload"
         )
         print(dataset)

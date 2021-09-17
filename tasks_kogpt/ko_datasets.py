@@ -2,13 +2,12 @@ import os
 import datasets
 import json
 import pandas as pd
-from tasks_kogpt.collect_metrics import kobest_tasks, klue_tasks, koglue_tasks
 
 
 class KoDatasets(object):
     @staticmethod
     def _load_dataset_on_slurm(
-        task: str, fewshot: bool, split: str = None
+        task: str, fewshot: bool, split: str
     ) -> datasets.Dataset:
         def load_from_jsonl_file(jsonl_filepath: str) -> pd.DataFrame:
             rows = []
@@ -45,9 +44,11 @@ class KoDatasets(object):
                     KoGlueDatasets as dataset_cls,
                 )
 
+        if not split:
+            raise Exception("split must not be empty. set 'train' or 'test' to split")
+
         dataset_obj = dataset_cls(name=task)
         info = dataset_obj._info()
-
         split2filepath_dict = dataset_obj.split2filepath_dict()
         df = load_from_jsonl_file(split2filepath_dict[split])
         return datasets.Dataset.from_pandas(df, info=info, split=split)
@@ -82,16 +83,23 @@ class KoDatasets(object):
     def load_dataset(
         task: str,
         fewshot: bool,
-        datapath: str,
+        split_or_datapath: str = None,
         n_examples: int = 0,
         download_mode="reuse_dataset_if_exists",
     ) -> datasets.Dataset:
-        _split = os.path.basename(datapath).replace(".jsonl", "")
-        if n_examples > 0:
-            n_half = n_examples // 2
-            split = f"{_split}[:{n_half}]+{_split}[-{n_half}:]"
+        if split_or_datapath:
+            if "/" in split_or_datapath:  # split_or_datapath is a filepath
+                _split = os.path.basename(split_or_datapath).replace(".jsonl", "")
+            else:  # "train" or "test" for finetuning, "test.k0", "test.k1"... for fewshot
+                _split = split_or_datapath
+
+            if n_examples > 0:
+                n_half = n_examples // 2
+                split = f"{_split}[:{n_half}]+{_split}[-{n_half}:]"
+            else:
+                split = _split
         else:
-            split = _split
+            split = None
 
         if os.getenv("SLURM_JOBID"):
             return KoDatasets._load_dataset_on_slurm(task, fewshot, split=split)
@@ -100,20 +108,36 @@ class KoDatasets(object):
                 task, fewshot, split=split, download_mode=download_mode
             )
 
+    @staticmethod
+    def get_tasks(dataset_name="kobest", fewshot=False):
+        if dataset_name not in ["kobest", "klue", "koglue"]:
+            raise Exception(
+                f"""dataset_name must be "kobest", "klue", "koglue". but dataset_name='{dataset_name}'"""
+            )
+        try:
+            postfix = "_fewshot" if fewshot else ""
+            return datasets.get_dataset_config_names(
+                f"tasks_kogpt/datasets/{dataset_name}{postfix}_datasets.py"
+            )
+        except:
+            return []
+
 
 if __name__ == "__main__":
-    n_examples = 10
-    for task in kobest_tasks + klue_tasks + koglue_tasks:
+    # force to reload json files in `subtask-dataset`
+    for dataset_name in ["kobest", "klue", "koglue"]:
         for fewshot in [False, True]:
-            datapath = "test.k0.jsonl" if fewshot else "test.jsonl"
-            print()
-            try:
-                print(
-                    f"task:{task}, fewshot:{fewshot}, datapath:{datapath}, n_examples:{n_examples}"
-                )
-                dataset = KoDatasets.load_dataset(
-                    task, fewshot, datapath, n_examples, download_mode="force_redownload"
-                )
-                print(dataset)
-            except Exception as e:
-                print(e)
+            for task in KoDatasets.get_tasks(dataset_name, fewshot):
+                print()
+                try:
+                    print(f"task: {task}, fewshot: {fewshot}")
+                    dataset = KoDatasets.load_dataset(
+                        task,
+                        fewshot,
+                        n_examples=0,
+                        download_mode="force_redownload",
+                    )
+                    print(dataset)
+                except Exception as e:
+                    print(e)
+                    exit()

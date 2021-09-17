@@ -5,11 +5,11 @@ import os
 import shutil
 import textwrap
 import glob
-
 import pandas as pd
 
 import datasets
 from datasets.utils.download_manager import DownloadManager
+from tasks_kogpt.ko_datasets import KoDatasets
 
 _CITATION = """\
 @inproceedings{,
@@ -241,6 +241,9 @@ class KoGlueFewshotDatasets(datasets.GeneratorBasedBuilder):
 
 
 if __name__ == "__main__":
-    for task in KoGlueFewshotDatasets.TASKS:
-        dataset = datasets.load_dataset("tasks_kogpt/datasets/koglue_fewshot_datasets.py", task, download_mode="force_redownload")
+    # force to reload json files in `subtask-dataset`
+    for task in KoDatasets.get_tasks("koglue", fewshot=True):
+        dataset = KoDatasets.load_dataset(
+            task, fewshot=True, download_mode="force_redownload"
+        )
         print(dataset)
