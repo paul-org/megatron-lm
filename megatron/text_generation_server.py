@@ -39,7 +39,6 @@ class MegatronGenerate(Resource):
         print("request IP: " + str(request.remote_addr))
         print(json.dumps(request.get_json()),flush=True)
         print("current time: ", datetime.datetime.now())
-
         sentences = request.get_json()["sentences"]
         if len(sentences) > 128:
             return "Maximum number of sentences is 128", 400
@@ -57,6 +56,12 @@ class MegatronGenerate(Resource):
             all_probs = request.get_json()["all_probs"]
             if not isinstance(all_probs, bool):
                 return "all_probs must be a boolean value"
+
+        add_BOS = False
+        if "add_BOS" in request.get_json():
+            add_BOS = request.get_json()["add_BOS"]
+            if not isinstance(add_BOS, bool):
+                return "add_BOS must be a boolean value"
 
         temperature = args.temperature
         if "temperature" in request.get_json():
