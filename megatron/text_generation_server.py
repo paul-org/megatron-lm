@@ -23,7 +23,7 @@ from megatron import mpu
 from megatron.text_generation_utils import generate
 
 GENERATE_NUM = 0
-sem = threading.Semaphore()
+lock = threading.Semaphore()
 
 class MegatronGenerate(Resource):
     def __init__(self, model):
@@ -71,8 +71,11 @@ class MegatronGenerate(Resource):
                0.0 < temperature <= 100.0:
                 return "temperature must be a positive float less than or equal to 100.0"
 
+        lock.acquire()  # Need to get lock to keep multiple threads from hitting code
         MegatronGenerate.send_do_generate()  # Tell other ranks we're doing generate
-        resp_sentences, resp_sentences_seg, output_logits, full_logits, tokens = generate(self.model, sentences, tokens_to_generate, all_probs, temperature)
+        resp_sentences, resp_sentences_seg, output_logits, full_logits, tokens = generate(self.model, sentences, tokens_to_generate, all_probs, temperature, add_BOS) 
+        lock.release()
+        
         if all_probs:
             return jsonify({"sentences": resp_sentences,
                 "segments": resp_sentences_seg,
