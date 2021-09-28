@@ -194,7 +194,7 @@ def _train(model, optimizer, lr_scheduler, forward_step,
     args = get_args()
     timers = get_timers()
 
-    MLFlowLogger.initialize('test', 'http://172.30.0.202:5000')
+    MLFlowLogger.initialize('GLM finetune')
     MLFlowLogger.log_hparams(args)
 
     # Turn on training mode which enables dropout.
