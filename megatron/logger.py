@@ -24,7 +24,7 @@ class MLFlowLogger():
                 hparams = vars(hparams)
 
             for key, value in hparams.items():
-                mlflow.log_param(key, value)
+                MLFlowLogger.log_hparam(key, value)
 
 
     @staticmethod
@@ -34,7 +34,7 @@ class MLFlowLogger():
                 raise AssertionError('You need to initialize, first.')
 
             for key, value in metrics.items():
-                mlflow.log_param(key, value)
+                MLFlowLogger.log_metric(key, value)
 
 
     @staticmethod
@@ -52,7 +52,7 @@ class MLFlowLogger():
             if mlflow.active_run() is None:
                 raise AssertionError('You need to initialize, first.')
 
-            mlflow.log_metric(key, value)
+            mlflow.log_metric(key, float(value))
 
 
     @staticmethod

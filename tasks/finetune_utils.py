@@ -235,7 +235,6 @@ def _train(model, optimizer, lr_scheduler, forward_step,
             iteration += 1
 
             MLFlowLogger.log_metrics(losses_dict)
-            MLFlowLogger.log_metric('outside_grad_norm', grad_norm)
 
             # Logging.
             params_norm = None
