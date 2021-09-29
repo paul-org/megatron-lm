@@ -3,9 +3,10 @@
 
 MODEL_SIZE=$1
 DATA_VERSION=$2
+TASK=$3
 PPL_DATA_VERSION=$DATA_VERSION
-if [ ! -z "$3" ] ; then
-    PPL_DATA_VERSION=$3
+if [ ! -z "$4" ] ; then
+    PPL_DATA_VERSION=$4
 fi
 
 CWD=$(pwd)
@@ -16,6 +17,11 @@ if [ $exit_code -ne 0 ]; then
     exit $exit_code
 fi
 
-for CORPUS in /t2slurm/dataset/${PPL_DATA_VERSION}/BIN/test/*idx ; do
+if [ "$TASK" == "" ] || [ "$TASK" == "all" ]; then
+    for CORPUS in /t2slurm/dataset/${PPL_DATA_VERSION}/BIN/test/*idx ; do
+        sbatch $CWD/tasks_kogpt/scripts_slurm/_ppl.gpus$EVAL_WORLD_SIZE.sh $MODEL_SIZE $DATA_VERSION ${CORPUS%.*}
+    done
+else
+    CORPUS=/t2slurm/dataset/${PPL_DATA_VERSION}/BIN/test/${TASK}.idx
     sbatch $CWD/tasks_kogpt/scripts_slurm/_ppl.gpus$EVAL_WORLD_SIZE.sh $MODEL_SIZE $DATA_VERSION ${CORPUS%.*}
-done
+fi
