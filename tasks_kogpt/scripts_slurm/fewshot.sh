@@ -43,12 +43,12 @@ if [ "$TASK" == "" ]; then
     for TASK in $FEWSHOT_TASKS; do
         fewshot_k_list $TASK
         for FEWSHOT_K in $FEWSHOT_K_LIST; do
-            sbatch $PWD/tasks_kogpt/scripts_slurm/_fewshot.gpus$EVAL_WORLD_SIZE.sh $MODEL_SIZE $DATA_VERSION $TASK $FEWSHOT_K $JOB_GROUP ${@:5}
+            sbatch -N $EVAL_NNODES --gpus-per-node=$EVAL_GPUS_PER_NODE --ntasks-per-node=$EVAL_GPUS_PER_NODE $PWD/tasks_kogpt/scripts_slurm/_fewshot.sh $MODEL_SIZE $DATA_VERSION $TASK $FEWSHOT_K $JOB_GROUP ${@:5}
         done
     done
 else
     fewshot_k_list $TASK
     for FEWSHOT_K in $FEWSHOT_K_LIST; do
-        sbatch $PWD/tasks_kogpt/scripts_slurm/_fewshot.gpus$EVAL_WORLD_SIZE.sh $MODEL_SIZE $DATA_VERSION $TASK $FEWSHOT_K $JOB_GROUP ${@:5}
+        sbatch -N $EVAL_NNODES --gpus-per-node=$EVAL_GPUS_PER_NODE --ntasks-per-node=$EVAL_GPUS_PER_NODE $PWD/tasks_kogpt/scripts_slurm/_fewshot.sh $MODEL_SIZE $DATA_VERSION $TASK $FEWSHOT_K $JOB_GROUP ${@:5}
     done
 fi

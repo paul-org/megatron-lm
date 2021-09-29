@@ -31,8 +31,8 @@ if [ "$TASK" == "" ]; then
     done
 
     for TASK in $FINETUNE_TASKS; do
-        sbatch $PWD/tasks_kogpt/scripts_slurm/_finetune.gpus$WORLD_SIZE.sh $MODEL_SIZE $DATA_VERSION $TASK $EPOCHS $JOB_GROUP $SAVE_LAST_EPOCH_ONLY ${@:6}
+        sbatch -N $NNODES --gpus-per-node=$GPUS_PER_NODE --ntasks-per-node=$GPUS_PER_NODE $PWD/tasks_kogpt/scripts_slurm/_finetune.sh $MODEL_SIZE $DATA_VERSION $TASK $EPOCHS $JOB_GROUP $SAVE_LAST_EPOCH_ONLY ${@:6}
     done
 else
-    sbatch $PWD/tasks_kogpt/scripts_slurm/_finetune.gpus$WORLD_SIZE.sh $MODEL_SIZE $DATA_VERSION $TASK $EPOCHS $JOB_GROUP $SAVE_LAST_EPOCH_ONLY ${@:6}
+    sbatch -N $NNODES --gpus-per-node=$GPUS_PER_NODE --ntasks-per-node=$GPUS_PER_NODE $PWD/tasks_kogpt/scripts_slurm/_finetune.sh $MODEL_SIZE $DATA_VERSION $TASK $EPOCHS $JOB_GROUP $SAVE_LAST_EPOCH_ONLY ${@:6}
 fi
