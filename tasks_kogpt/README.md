@@ -38,12 +38,13 @@
 
 :warning: Run all commmands on a docker container (`megatron:xxx` or `megatron-dev:xxx`)
 
-### Run scripts on a machine
+### Run scripts without slurm
 
 - Print the usage
 
   ```bash
-  # run a script w/ no arguments
+  # run the scripts w/o arguments
+  ./tasks_kogpt/scripts/ppl_eval.sh
   ./tasks_kogpt/scripts/finetune.sh
   ./tasks_kogpt/scripts/fewshot.sh
   ```
@@ -51,17 +52,20 @@
 - Run a task
 
   ```bash
-  # run a script w/ model size, dataset version, and task name
-  ./tasks_kogpt/scripts/finetune.sh 125M 2021.7.23 kobest_boolq
+  # run the scripts w/ model size, dataset version, and task name
+  ./tasks_kogpt/scripts/ppl_eval.sh 125M 2021.6.23 kobest_boolq
   ./tasks_kogpt/scripts/fewshot.sh 125M 2021.6.23 kobest_boolq
+  ./tasks_kogpt/scripts/finetune.sh 125M 2021.7.23 kobest_boolq
   ```
 
 - Run all tasks
 
   ```bash
-  # run a script w/ model size only
-  ./tasks_kogpt/scripts/finetune.sh 125M
+  # run the scripts w/ model size only
+  # the default dataset is 2021.7.23
+  ./tasks_kogpt/scripts/ppl_eval.sh 125M
   ./tasks_kogpt/scripts/fewshot.sh 125M
+  ./tasks_kogpt/scripts/finetune.sh 125M
   ```
 
 ### Run scripts on the `slurm` cluster
@@ -69,9 +73,27 @@
 - Run all tasks
 
   ```bash
-  # run a script w/ model size only
-  ./tasks_kogpt/scripts_slurm/finetune.sh 125M
+  # run the scripts w/ model size only
+  ./tasks_kogpt/scripts_slurm/ppl_eval.sh 125M
   ./tasks_kogpt/scripts_slurm/fewshot.sh 125M
+  ./tasks_kogpt/scripts_slurm/finetune.sh 125M
+  ```
+
+- Run a specific task
+
+  ```bash
+  # run the scripts script w/ model size, dataset version, and task name
+  ./tasks_kogpt/scripts/ppl_eval.sh 125M 2021.6.23 kobest_boolq
+  ./tasks_kogpt/scripts/fewshot.sh 125M 2021.6.23 kobest_boolq
+  ./tasks_kogpt/scripts/finetune.sh 125M 2021.7.23 kobest_boolq
+  ```
+
+- Customize parameters
+
+  ```bash
+  # the fourth and fifth arguments should be provided
+  # the last parameter is applied if there are the same parameters
+  ./tasks_kogpt/scripts_slurm/finetune.sh 18B 2021.6.23 kobest_boolq "" "Y" --lr 1e-7
   ```
 
 ### Debug codes and scripts on a machine
