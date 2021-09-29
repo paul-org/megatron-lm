@@ -68,3 +68,13 @@ class MLFlowLogger():
                 raise AssertionError('You need to initialize, first.')
 
             mlflow.end_run()
+
+
+    @staticmethod
+    def save_checkpoint(model, artifact_path):
+        if is_last_rank():
+            if mlflow.active_run() is None:
+                raise AssertionError('You need to initialize, first.')
+
+            for i, sub_model in enumerate(model):
+                mlflow.pytorch.log_model(sub_model.module, artifact_path + '-%d' % i)

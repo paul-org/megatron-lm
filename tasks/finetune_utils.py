@@ -274,6 +274,7 @@ def _train(model, optimizer, lr_scheduler, forward_step,
         if end_of_epoch_callback is not None:
             end_of_epoch_callback(model, epoch, output_predictions=output_predictions)
 
+    MLFlowLogger.save_checkpoint(model, 'Finetuned Model')
     MLFlowLogger.finalize()
 
 
