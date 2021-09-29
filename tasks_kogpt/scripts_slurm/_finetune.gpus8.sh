@@ -19,7 +19,6 @@ TASK=$3
 EPOCHS=$4
 JOB_GROUP=$5
 SAVE_LAST_EPOCH_ONLY=$6
-PWD=$(pwd)
 
 source "$PWD/tasks_kogpt/_args_gpt3.sh"
 exit_code=$?

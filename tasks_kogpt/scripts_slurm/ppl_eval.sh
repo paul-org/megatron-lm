@@ -9,9 +9,7 @@ if [ ! -z "$4" ] ; then
     PPL_DATA_VERSION=$4
 fi
 
-CWD=$(pwd)
-
-source "$CWD/tasks_kogpt/_args_gpt3.sh"
+source "$PWD/tasks_kogpt/_args_gpt3.sh"
 exit_code=$?
 if [ $exit_code -ne 0 ]; then
     exit $exit_code
@@ -19,9 +17,9 @@ fi
 
 if [ "$TASK" == "" ] || [ "$TASK" == "all" ]; then
     for CORPUS in /t2slurm/dataset/${PPL_DATA_VERSION}/BIN/test/*idx ; do
-        sbatch $CWD/tasks_kogpt/scripts_slurm/_ppl.gpus$EVAL_WORLD_SIZE.sh $MODEL_SIZE $DATA_VERSION ${CORPUS%.*}
+        sbatch $PWD/tasks_kogpt/scripts_slurm/_ppl.gpus$EVAL_WORLD_SIZE.sh $MODEL_SIZE $DATA_VERSION ${CORPUS%.*}
     done
 else
     CORPUS=/t2slurm/dataset/${PPL_DATA_VERSION}/BIN/test/${TASK}.idx
-    sbatch $CWD/tasks_kogpt/scripts_slurm/_ppl.gpus$EVAL_WORLD_SIZE.sh $MODEL_SIZE $DATA_VERSION ${CORPUS%.*}
+    sbatch $PWD/tasks_kogpt/scripts_slurm/_ppl.gpus$EVAL_WORLD_SIZE.sh $MODEL_SIZE $DATA_VERSION ${CORPUS%.*}
 fi

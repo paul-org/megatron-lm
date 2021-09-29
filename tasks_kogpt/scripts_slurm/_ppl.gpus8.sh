@@ -16,7 +16,6 @@ MODEL_SIZE=$1
 DATA_VERSION=$2
 TEST_CORPUS_PATH=$3
 
-DIR=`pwd`
 source "$PWD/tasks_kogpt/_args_gpt3.sh"
 export WORLD_SIZE=$EVAL_WORLD_SIZE
 

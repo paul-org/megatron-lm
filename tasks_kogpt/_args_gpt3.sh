@@ -1,7 +1,6 @@
 MODEL_SIZE=$1
 DATA_VERSION=$2
 TASK=$3
-PWD=$(pwd)
 
 FINETUNE_TASKS="kobest_boolq kobest_copa kobest_sau klue_mrc klue_re klue_nli klue_sts klue_ynat"
 FEWSHOT_TASKS="kobest_boolq kobest_copa kobest_hellaswag klue_re klue_nli klue_sts klue_ynat"

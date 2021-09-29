@@ -14,12 +14,11 @@ export NCCL_IB_GID_INDEX=3
 export NCCL_IB_HCA=mlx5_0,mlx5_2,mlx5_6,mlx5_8,mlx5_10,mlx5_12,mlx5_14,mlx5_16
 export NCCL_IB_SL=5
 
-DIR=`pwd`
-LOG_PATH=$DIR/logs
-ENROOT_IMAGE_PATH=$DIR/enroot_image
-CHECKPOINT_PATH=$DIR/checkpoints/gpt3_8B_2.5_new
-IDX_PATH=$DIR/idx
-TOK_PATH=$DIR/tools/kogpt2.5.0_tokenizer-51200.json
+LOG_PATH=$PWD/logs
+ENROOT_IMAGE_PATH=$PWD/enroot_image
+CHECKPOINT_PATH=$PWD/checkpoints/gpt3_8B_2.5_new
+IDX_PATH=$PWD/idx
+TOK_PATH=$PWD/tools/kogpt2.5.0_tokenizer-51200.json
 TENSORBOARD_PATH=$CHECKPOINT_PATH
 
 PREFIX=/t2slurm/dataset/megatron/BIN/2.5
@@ -69,7 +68,7 @@ options=" \
     --fp16 "
 
 
-run_cmd="python -u $DIR/pretrain_gpt.py $@ $options"
+run_cmd="python -u $PWD/pretrain_gpt.py $@ $options"
 
 echo MASTER_ADDR:$MASTER_ADDR
 echo MASTER_PORT:$MASTER_PORT
@@ -81,6 +80,6 @@ srun -l \
      --container-image="$ENROOT_IMAGE_PATH/megatron+0.2.sqsh" \
      --container-mounts="/t2slurm:/t2slurm,/tmp/enroot-data/user-$UID:/tmp" \
      --output=$LOG_PATH/%j.%x.log \
-     ${DIR}/slurm/bind.sh sh -c "$run_cmd"
+     ${PWD}/slurm/bind.sh sh -c "$run_cmd"
 set +x
 

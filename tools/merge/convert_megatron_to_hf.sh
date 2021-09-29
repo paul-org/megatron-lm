@@ -50,7 +50,7 @@ if command -v srun &> /dev/null; then
         --container-image="$ENROOT_IMAGE_PATH/megatron+21.05-py3.sqsh" \
         --container-mounts="/t2slurm:/t2slurm" \
         --output=$LOG_PATH/%j.convert.e$EPOCHS.log \
-        sh -c "$run_cmd"          
+        sh -c "$run_cmd"
 else
     bash -c "$run_cmd"
 fi

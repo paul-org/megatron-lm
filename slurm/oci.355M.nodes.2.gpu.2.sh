@@ -21,14 +21,13 @@ export NCCL_IB_HCA=mlx5_0,mlx5_2,mlx5_6,mlx5_8,mlx5_10,mlx5_12,mlx5_14,mlx5_16
 export NCCL_IB_SL=5
 #export NCCL_SOCKET_IFNAME=bond0
 
-DIR=`pwd`
-LOG_PATH=$DIR/logs
-ENROOT_IMAGE_PATH=$DIR/enroot_image
-CHECKPOINT_PATH=$DIR/checkpoint
-IDX_PATH=$DIR/idx
-TOK_PATH=$DIR/tokenizer/kogpt2.5.0_tokenizer-51200.json
+LOG_PATH=$PWD/logs
+ENROOT_IMAGE_PATH=$PWD/enroot_image
+CHECKPOINT_PATH=$PWD/checkpoint
+IDX_PATH=$PWD/idx
+TOK_PATH=$PWD/tokenizer/kogpt2.5.0_tokenizer-51200.json
 
-PREFIX=$DIR/dataset
+PREFIX=$PWD/dataset
 DATASET_0="$PREFIX/daum_100.train_text_document"
 DATASET_1="$PREFIX/everyone_corpus_spoken.train_text_document"
 DATASET_2="$PREFIX/everyone_corpus_web.train_text_document"
@@ -85,7 +84,7 @@ options=" \
     --fp16 "
 
 
-run_cmd="python -u $DIR/pretrain_gpt.py $@ $options"
+run_cmd="python -u $PWD/pretrain_gpt.py $@ $options"
 
 if [ ! -f $ENROOT_IMAGE_PATH/megatron+0.2.sqsh ]; then
 	echo "The enroot image does not exist."
@@ -102,5 +101,5 @@ srun -l \
      --container-image="$ENROOT_IMAGE_PATH/megatron+0.2.sqsh" \
 	 --container-mounts="/t2slurm:/t2slurm,/tmp/enroot-data/user-$UID:/tmp" \
      --output=$LOG_PATH/%j.%x.log \
-	 ${DIR}/slurm/bind.sh sh -c "$run_cmd"
+	 ${PWD}/slurm/bind.sh sh -c "$run_cmd"
 set +x

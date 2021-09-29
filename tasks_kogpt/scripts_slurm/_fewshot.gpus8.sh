@@ -18,7 +18,6 @@ DATA_VERSION=$2
 TASK=$3
 FEWSHOT_K=$4
 JOB_GROUP=$5
-PWD=$(pwd)
 
 source "$PWD/tasks_kogpt/_args_gpt3.sh"
 exit_code=$?

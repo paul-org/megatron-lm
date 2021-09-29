@@ -20,12 +20,11 @@ export NCCL_DEBUG=INFO
 export NCCL_IB_DISABLE=1
 #export NCCL_SOCKET_IFNAME=bond0
 
-DIR=`pwd`
-LOG_PATH=$DIR/logs
-ENROOT_IMAGE_PATH=$DIR/enroot_image
-CHECKPOINT_PATH=$DIR/checkpoint
+LOG_PATH=$PWD/logs
+ENROOT_IMAGE_PATH=$PWD/enroot_image
+CHECKPOINT_PATH=$PWD/checkpoint
 IDX_PATH=/fsx/idx
-TOK_PATH=$DIR/tokenizer/kogpt2.5.0_tokenizer-51200.json
+TOK_PATH=$PWD/tokenizer/kogpt2.5.0_tokenizer-51200.json
 
 PREFIX=/fsx/import/BIN/train
 DATASET_0="$PREFIX/daum_100.train_text_document"
@@ -84,7 +83,7 @@ options=" \
     --fp16 "
 
 
-run_cmd="python -u $DIR/pretrain_gpt.py $@ $options"
+run_cmd="python -u $PWD/pretrain_gpt.py $@ $options"
 
 if [ ! -f $ENROOT_IMAGE_PATH/megatron+0.2.sqsh ]; then
 	echo "The enroot image does not exist."

@@ -1,6 +1,5 @@
 #!/bin/bash
 # Please run this script at the project root
-PWD=$(pwd)
 MODEL_SIZE=18B
 
 if [ -f tasks_kogpt/_args_gpt3_${MODEL_SIZE}.sh ]; then
@@ -8,7 +7,7 @@ if [ -f tasks_kogpt/_args_gpt3_${MODEL_SIZE}.sh ]; then
 fi
 
 # Change PREFIX to ppl test dataset path
-PREFIX="/t2slurm/dataset/2021.7.23/BIN/test" 
+PREFIX="/t2slurm/dataset/2021.7.23/BIN/test"
 CORPUS=("ai_hub_en_ko_parallel"
     "brunch"
     "daum_100"

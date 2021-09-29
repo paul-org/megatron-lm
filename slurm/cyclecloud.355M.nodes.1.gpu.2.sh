@@ -18,14 +18,13 @@ export MASTER_PORT=`comm -23 <(seq 49152 65535 | sort) <(ss -Htan | awk '{print 
 export WORLD_SIZE=$((SLURM_JOB_NUM_NODES * SLURM_GPUS_PER_NODE))
 export NCCL_DEBUG=INFO
 
-DIR=`pwd`
-LOG_PATH=$DIR/logs
-ENROOT_IMAGE_PATH=$DIR/enroot_image
-CHECKPOINT_PATH=$DIR/checkpoint
-IDX_PATH=$DIR/idx
-TOK_PATH=$DIR/tokenizer/kogpt2.5.0_tokenizer-51200.json
+LOG_PATH=$PWD/logs
+ENROOT_IMAGE_PATH=$PWD/enroot_image
+CHECKPOINT_PATH=$PWD/checkpoint
+IDX_PATH=$PWD/idx
+TOK_PATH=$PWD/tokenizer/kogpt2.5.0_tokenizer-51200.json
 
-PREFIX=$DIR/dataset
+PREFIX=$PWD/dataset
 DATASET_0="$PREFIX/daum_100.train_text_document"
 DATASET_1="$PREFIX/everyone_corpus_spoken.train_text_document"
 DATASET_2="$PREFIX/everyone_corpus_web.train_text_document"
@@ -82,7 +81,7 @@ options=" \
     --fp16 "
 
 
-run_cmd="unset CXX; unset CC; python -u ${DIR}/pretrain_gpt.py $@ ${options}"
+run_cmd="unset CXX; unset CC; python -u ${PWD}/pretrain_gpt.py $@ ${options}"
 
 if [ ! -f $ENROOT_IMAGE_PATH/megatron+0.2.sqsh ]; then
 	echo "The enroot image does not exist."

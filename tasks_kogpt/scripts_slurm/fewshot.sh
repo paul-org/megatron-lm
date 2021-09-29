@@ -3,7 +3,6 @@ MODEL_SIZE=$1
 DATA_VERSION=$2
 TASK=$3
 JOB_GROUP=$4 # if $JOB_GROUP is empty, set to current date
-PWD=$(pwd)
 
 if [ -z "$DATA_VERSION" ]; then
     DATA_VERSION="2021.7.23"
