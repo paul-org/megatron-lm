@@ -1,3 +1,5 @@
+import os
+
 import mlflow
 import mlflow.pytorch
 
@@ -7,11 +9,15 @@ from megatron import is_last_rank
 class MLFlowLogger():
 
     @staticmethod
-    def initialize(exp_name, uri='http://172.30.0.202:5000'):
+    def initialize(exp_name, uri='http://172.30.0.76:5000'):
         if is_last_rank():
             mlflow.set_tracking_uri(uri)
             mlflow.set_experiment(exp_name)
             mlflow.start_run()
+
+            os.environ['AWS_ACCESS_KEY_ID'] = 'AKIAVFDHM6MZ5KFO2TVW'
+            os.environ['AWS_SECRET_ACCESS_KEY'] = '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'
+            os.environ['REGION_NAME'] = 'ap-northeast-2'
 
 
     @staticmethod
