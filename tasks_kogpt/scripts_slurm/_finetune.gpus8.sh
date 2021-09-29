@@ -39,7 +39,7 @@ TRAIN_DATA="$PWD/../subtask-dataset/$TASK/finetune/train.jsonl"
 VALID_DATA="$PWD/../subtask-dataset/$TASK/finetune/test.jsonl"
 VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/$JOB_GROUP/$TASK/$MODEL_SIZE.$DATA_VERSION.finetune.e$EPOCHS.predict.jsonl"
 VALID_METRIC_FILE="$PWD/tasks_kogpt/result/$JOB_GROUP/$TASK/$MODEL_SIZE.$DATA_VERSION.tsv"
-CHECKPOINT_PATH="$PWD/checkpoints/$TASK"
+CHECKPOINT_PATH="$PWD/checkpoints/$TASK.$SLURM_JOB_ID"
 
 options=" \
     --task $TASK \
@@ -56,8 +56,8 @@ options=" \
 
 run_cmd="HOME=/tmp PWD=$PWD python -u $PWD/tasks_kogpt/main.py $options ${@:7}"
 
-echo "WORLD_SIZE:$WORLD_SIZE"
-echo "$run_cmd"
+echo WORLD_SIZE:$WORLD_SIZE
+echo $run_cmd
 
 srun -l \
     --container-image="$ENROOT_IMAGE_PATH/megatron+21.05-py3.sqsh" \

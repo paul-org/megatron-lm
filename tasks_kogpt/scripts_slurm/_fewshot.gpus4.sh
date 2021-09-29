@@ -48,8 +48,8 @@ options=" \
 
 run_cmd="HOME=/tmp PWD=$PWD python -u $PWD/tasks_kogpt/main.py $options ${@:6}"
 
-echo "WORLD_SIZE:$WORLD_SIZE"
-echo "$run_cmd"
+echo WORLD_SIZE:$WORLD_SIZE
+echo $run_cmd
 
 srun -l \
     --container-image="$ENROOT_IMAGE_PATH/megatron+21.05-py3.sqsh" \
