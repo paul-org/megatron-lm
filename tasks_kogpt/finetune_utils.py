@@ -22,6 +22,7 @@ from megatron.utils import average_losses_across_data_parallel_group
 from megatron.utils import calc_params_l2_norm
 from megatron.utils import check_adlr_autoresume_termination
 from megatron.utils import get_ltor_masks_and_position_ids
+from megatron.logger import MLFlowLogger
 
 from pretrain_gpt import loss_func as pretrain_gpt_loss_func
 
@@ -236,6 +237,9 @@ def _train(
     args = get_args()
     timers = get_timers()
 
+    MLFlowLogger.initialize('GLM finetune')
+    MLFlowLogger.log_hparams(args)
+
     # Turn on training mode which enables dropout.
     for m in model:
         m.train()
@@ -272,6 +276,8 @@ def _train(
             out = train_step(forward_step, batch, model, optimizer, lr_scheduler)
             losses_dict, skipped_iter, grad_norm, num_zeros_in_grad = out
             iteration += 1
+
+            MLFlowLogger.log_metrics(losses_dict)
 
             # Logging.
             params_norm = None
@@ -323,6 +329,9 @@ def _train(
         ), "'output_predictions' is only possible when data parallel size is 1."
         if end_of_epoch_callback is not None:
             end_of_epoch_callback(model, epoch, output_predictions=True)
+
+    MLFlowLogger.save_checkpoint(model, 'Finetuned Model')
+    MLFlowLogger.finalize()
 
 
 def finetune(
