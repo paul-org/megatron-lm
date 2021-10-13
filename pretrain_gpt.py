@@ -131,7 +131,8 @@ def ppl_datasets_provider(num_samples):
         ppl_num_samples=num_samples,
         seq_length=args.seq_length,
         seed=args.seed,
-        skip_warmup=(not args.mmap_warmup))
+        skip_warmup=(not args.mmap_warmup),
+        idx_path=args.idx_path)
     print_rank_0("> finished creating evaluation ppl datasets ...")
 
     return ppl_ds_list
