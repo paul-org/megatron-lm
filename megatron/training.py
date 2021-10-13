@@ -183,6 +183,9 @@ def save_settings(args):
     import os
 
     settings_path = args.save_settings_path
+    if not settings_path:
+        return
+
     print(f" > save settings to: {settings_path}")
     os.makedirs(os.path.dirname(settings_path))
     with open(settings_path, "w") as f:
