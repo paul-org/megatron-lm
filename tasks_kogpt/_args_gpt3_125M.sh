@@ -42,7 +42,7 @@ MODEL_ARGS="\
     --num-attention-heads 12 \
     --seq-length 1024 \
     --max-position-embeddings 1024 \
-    --checkpoint-activations \
+    --activations-checkpoint-method uniform \
     --fp16"
 
 EVAL_MODEL_ARGS="\
@@ -56,7 +56,7 @@ EVAL_MODEL_ARGS="\
     --num-attention-heads 12 \
     --seq-length 1024 \
     --max-position-embeddings 1024 \
-    --checkpoint-activations \
+    --activations-checkpoint-method uniform \
     --no-load-optim \
     --no-load-rng \
     --fp16"

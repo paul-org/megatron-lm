@@ -41,7 +41,7 @@ python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks/main.py \
     --seq-length 512 \
     --max-position-embeddings 1024 \
     --micro-batch-size 1 \
-    --checkpoint-activations \
+    --activations-checkpoint-method uniform \
     --log-interval 10 \
     --fp16 \
     --load outputs

@@ -26,7 +26,7 @@ MODEL_ARGS="--seed 1234 \
     --max-position-embeddings 1024 \
     --micro-batch-size 4 \
     --global-batch-size 4 \
-    --checkpoint-activations \
+    --activations-checkpoint-method uniform \
     --fp16"
 
 LEARNING_RATE_ARGS="--lr 1.0e-7 \

@@ -60,7 +60,7 @@ options=" \
     --weight-decay 1e-2 \
     --clip-grad 1.0 \
     --lr-warmup-fraction 0.05 \
-    --checkpoint-activations \
+    --activations-checkpoint-method uniform \
     --log-interval 10 \
     --save-interval 1000 \
     --eval-interval 1000 \
