@@ -138,22 +138,7 @@ def parse_args(extra_args_provider=None, defaults={},
         else:
             setattr(args, key, defaults[key])
 
-    # Set input defaults.
-    for key in defaults:
-        # For default to be valid, it should not be provided in the
-        # arguments that are passed to the program. We check this by
-        # ensuring the arg is set to None.
-        if getattr(args, key) is not None:
-            if args.rank == 0:
-                print('WARNING: overriding default arguments for {key}:{v} \
-                       with {key}:{v2}'.format(key=key, v=defaults[key],
-                                               v2=getattr(args, key)),
-                                               flush=True)
-        else:
-            setattr(args, key, defaults[key])
-
     # Batch size.
-    print("args.micro_batch_size:", args.micro_batch_size)
     assert args.micro_batch_size is not None
     assert args.micro_batch_size > 0
     if args.global_batch_size is None:
@@ -263,6 +248,7 @@ def parse_args(extra_args_provider=None, defaults={},
     else:
         assert args.encoder_seq_length is not None
         args.seq_length = args.encoder_seq_length
+
     if args.seq_length is not None:
         assert args.max_position_embeddings >= args.seq_length
     if args.decoder_seq_length is not None:
@@ -460,8 +446,6 @@ def _add_training_args(parser):
     group.add_argument('--checkpoint-activations', action='store_true',
                        help='Checkpoint activation to allow for training '
                        'with larger models, sequences, and batch sizes.')
-    group.add_argument('--override-checkpoint-version', type=float, default=None,
-                       help='Override checkpoint version')
     group.add_argument('--distribute-checkpointed-activations',
                        action='store_true',
                        help='If set, distribute checkpointed activations '
@@ -610,9 +594,7 @@ def _add_checkpointing_args(parser):
                        help='Load model for evaluate. Do not load optimizer '
                        'or rng state from checkpoint and set epoch and iteration to 0. '
                        'Assumed when loading a release checkpoint.')
-    group.add_argument('--reset-consumed-samples', action='store_true',
-                       help='when loading checkpoints, '
-                       'reset the consumed train/valid samples to 0')
+
     return parser
 
 
@@ -781,8 +763,6 @@ def _add_data_args(parser):
                        'end-of-document token.')
     group.add_argument('--eod-mask-loss', action='store_true',
                        help='Mask loss for the end of document tokens.')
-    group.add_argument('--pad-mask-loss', action='store_true',
-                       help='Mask loss for a pad token.')
 
     return parser
 

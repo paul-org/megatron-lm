@@ -20,7 +20,7 @@ import math
 import torch
 
 from megatron import get_args
-from megatron import print_rank_0, is_last_rank, print_rank_last
+from megatron import print_rank_0, is_last_rank
 from megatron import get_tokenizer
 from megatron import mpu
 from megatron.checkpointing import load_checkpoint
@@ -137,9 +137,7 @@ def evaluate(data_loader, model, eval_metric):
         # For all the batches in the dataset.
         for iteration, batch in enumerate(data_loader):
             if iteration % args.log_interval == 0:
-                val_loss = total_output / (data_loader.dataset.num_tokenized_tokens - 1)
-                print_rank_last('> working on iteration: {}/{} | loss: {} | ppl: {}'.format(
-                    iteration, len(data_loader), val_loss, math.exp(min(20, val_loss))))
+                print_rank_0('> working on iteration: {}'.format(iteration))
             # Forward evaluation.
             output = forward_step(batch, model, eval_metric)
 

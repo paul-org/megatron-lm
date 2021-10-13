@@ -15,7 +15,6 @@
 
 """Zero-shot datasets."""
 
-import itertools
 import json
 import math
 
@@ -25,7 +24,6 @@ import torch
 from megatron import get_args
 from megatron import print_rank_0
 from megatron import get_tokenizer
-from megatron.data.indexed_dataset import make_dataset as make_indexed_dataset
 from .detokenizer import get_detokenizer
 
 

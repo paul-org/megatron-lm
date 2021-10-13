@@ -37,46 +37,6 @@ from .initialize import get_tensor_model_parallel_world_size
 _MODEL_PARALLEL_RNG_TRACKER_NAME = 'model-parallel-rng'
 
 
-# Whether apply model parallelsim to checkpointed hidden states.
-_CHECKPOINTED_ACTIVATIONS_MEMORY_BUFFER = None
-
-
-def init_checkpointed_activations_memory_buffer():
-    """Initializ the memory buffer for the checkpointed activations."""
-    args = get_args()
-
-    per_layer = args.micro_batch_size * args.max_position_embeddings * \
-                args.hidden_size // args.tensor_model_parallel_size
-    num_layers = args.num_layers // mpu.get_pipeline_model_parallel_world_size()
-    if args.virtual_pipeline_model_parallel_size is not None:
-        num_layers = num_layers // args.virtual_pipeline_model_parallel_size
-
-    if args.activations_checkpoint_method == 'uniform':
-        assert num_layers % args.activations_checkpoint_num_layers == 0, \
-            'total number of layers is not divisible by checkpoint-chunk_size'
-        num_checkpointer_layers = args.num_layers // args.activations_checkpoint_num_layers
-    elif args.activations_checkpoint_method == 'block':
-        assert args.activations_checkpoint_num_layers <= num_layers, \
-            'total number of layers is fewer than the number of layers to checkpoint'
-        num_checkpointer_layers = args.activations_checkpoint_num_layers
-    numel = per_layer * num_checkpointer_layers
-    dtype = torch.half
-    if not args.fp16:
-        dtype = torch.float
-
-    global _CHECKPOINTED_ACTIVATIONS_MEMORY_BUFFER
-    assert _CHECKPOINTED_ACTIVATIONS_MEMORY_BUFFER is None, \
-        'checkpointed activations memory buffer is already allocated.'
-    _CHECKPOINTED_ACTIVATIONS_MEMORY_BUFFER = allocate_mem_buff(
-        'checkpointed activations', numel, dtype, track_usage=False)
-
-
-def reset_checkpointed_activations_memory_buffer():
-    """Reset the memory used for checkpointing."""
-    if _CHECKPOINTED_ACTIVATIONS_MEMORY_BUFFER is not None:
-        _CHECKPOINTED_ACTIVATIONS_MEMORY_BUFFER.reset()
-
-
 def _set_cuda_rng_state(new_state, device=-1):
     """Sets the random number generator state of the current GPU.
 
@@ -124,7 +84,7 @@ def split_tensor_into_1d_equal_chunks(tensor, new_buffer=False):
     else:
         data = tensor.view(-1)[start_index:end_index]
     return data
-    
+
 
 def gather_split_1d_tensor(tensor):
     """Opposite of above function, gather values from model parallel ranks."""

@@ -752,9 +752,9 @@ def train(forward_step_func, model, optimizer, lr_scheduler,
 
         # Exiting based on iterations
         if args.exit_interval and iteration % args.exit_interval == 0:
-            #if not saved_checkpoint:
-            #    save_checkpoint_and_time(iteration, model, optimizer,
-            #                             lr_scheduler)
+            if not saved_checkpoint:
+                save_checkpoint_and_time(iteration, model, optimizer,
+                                         lr_scheduler)
             torch.distributed.barrier()
             print_datetime('exiting program at iteration {}'.format(iteration))
             sys.exit()
@@ -914,31 +914,6 @@ def cyclic_iter(iter):
     while True:
         for x in iter:
             yield x
-
-
-def build_ppl_data_iterator(build_ppl_datasets_provider):
-    args = get_args()
-    ppl_dataloader_list= []
-    print_rank_0('> building ppl datasets ...')
-
-    if mpu.get_tensor_model_parallel_rank() == 0:
-        ppl_iters = (args.train_iters // args.eval_interval + 1) * \
-                      args.eval_iters
-
-        # test_iters = args.eval_iters
-        ppl_num_samples= ppl_iters * args.global_batch_size
-
-        # Build the datasets.
-        ppl_ds_list = build_ppl_datasets_provider(ppl_num_samples)
-
-        # Build dataloders.
-        ppl_dataloader_list =[ (name, build_pretraining_data_loader(
-                                ppl_dataset, args.consumed_valid_samples)) for name, ppl_dataset in ppl_ds_list ]
-
-    # Build iterators.
-    ppl_dataloader_list=[(name, iter(data_loader)) for name, data_loader in ppl_dataloader_list]
-
-    return ppl_dataloader_list
 
 
 def build_train_valid_test_data_iterators(

@@ -120,6 +120,7 @@ def train_valid_test_datasets_provider(train_val_test_num_samples):
 
     return train_ds, valid_ds, test_ds
 
+
 def ppl_datasets_provider(num_samples):
     args = get_args()
 
@@ -135,21 +136,6 @@ def ppl_datasets_provider(num_samples):
 
     return ppl_ds_list
 
-def ppl_datasets_provider(num_samples):
-    args = get_args()
-
-    print_rank_0('> building ppl datasets for GPT ...')
-    ppl_ds_list = build_ppl_datasets(
-        data_prefix=args.ppl_data_path,
-        data_impl=args.data_impl,
-        ppl_num_samples=num_samples,
-        seq_length=args.seq_length,
-        seed=args.seed,
-        skip_warmup=(not args.mmap_warmup),
-        idx_path=args.idx_path)
-    print_rank_0("> finished creating evaluation ppl datasets ...")
-
-    return ppl_ds_list
 
 if __name__ == "__main__":
 

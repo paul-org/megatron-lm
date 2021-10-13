@@ -18,7 +18,6 @@
 import copy
 import json
 import os
-import pandas as pd
 import time
 
 import torch
@@ -180,7 +179,7 @@ def synced_generate(model, context_tokens_tensor, context_length_tensor, tokens_
     if tokens is not None:
         return tokens[:, :context_length], output_logits, full_logits
 
-def generate(model, sentences=None, tokens_to_generate=0, all_probs=False, temperature=1.0):
+def generate(model, sentences=None, tokens_to_generate=0, all_probs=False, temperature=1.0, add_BOS=False):
     model.eval()
     if torch.distributed.get_rank() == 0:
         context_tokens_tensor, context_length_tensor = tokenize_batch(sentences, tokens_to_generate, add_BOS)
@@ -286,9 +285,8 @@ def sample_sequence_batch(model, context_tokens, context_lengths,
         output_logits = None
 
         # Generate enough tokens for the longest sequence
-        maxlen = tokens_to_generate + context_lengths.max().item() 
-       
-        # TODO(rprenger) Need a better understanding of what args.seq_length vs args.out_seq_length (shouldn't be "args")
+        maxlen = tokens_to_generate + context_lengths.max().item()
+
         if maxlen > args.seq_length:
             maxlen = args.seq_length
 

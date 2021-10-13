@@ -22,53 +22,30 @@ import torch
 from megatron import get_args, get_num_microbatches
 from megatron import print_rank_0
 from megatron import get_timers
-from megatron import get_tokenizer
 from megatron import mpu
 from megatron.checkpointing import load_checkpoint
 from megatron.checkpointing import save_checkpoint
 from megatron.training import evaluate_and_print_results
-from megatron.training import get_model
 from megatron.training import setup_model_and_optimizer
 from megatron.training import train_step
 from megatron.training import training_log
 from megatron.utils import average_losses_across_data_parallel_group
 from megatron.utils import calc_params_l2_norm
 from megatron.utils import check_adlr_autoresume_termination
-from megatron.utils import get_ltor_masks_and_position_ids
 
 
 def process_batch(batch):
     """Process batch and produce inputs for the model."""
     args = get_args()
-    tokenizer = get_tokenizer()
 
-    # For BERT
-    if args.tokenizer_type in ['BertWordPieceLowerCase']:
-        tokens = batch['text'].long().cuda().contiguous()
-        types = batch['types'].long().cuda().contiguous()
-        labels = batch['label'].long().cuda().contiguous()
-        attention_mask = batch['padding_mask'].float().cuda().contiguous()
-        if args.fp16:
-            attention_mask = attention_mask.half()
+    tokens = batch['text'].long().cuda().contiguous()
+    types = batch['types'].long().cuda().contiguous()
+    labels = batch['label'].long().cuda().contiguous()
+    attention_mask = batch['padding_mask'].float().cuda().contiguous()
+    if args.fp16:
+        attention_mask = attention_mask.half()
 
-        return tokens, types, labels, attention_mask
-    # For GPT
-    elif args.tokenizer_type in ['GPT2BPETokenizer']:
-        tokens = batch['text'].long().cuda().contiguous()
-        labels = batch['label'].long().cuda().contiguous()
-        cls_index = batch['end_of_token_index'].long().cuda().contiguous()
-
-        # Get the masks and postition ids.
-        attention_mask, loss_mask, position_ids = get_ltor_masks_and_position_ids(
-            tokens,
-            tokenizer.eod,
-            args.reset_position_ids,
-            args.reset_attention_mask,
-            args.eod_mask_loss)
-        if args.fp16:
-            attention_mask = attention_mask.half()
-
-    return tokens, cls_index, labels, attention_mask, loss_mask, position_ids
+    return tokens, types, labels, attention_mask
 
 
 def cross_entropy_loss_func(labels, output_tensor):
@@ -77,19 +54,6 @@ def cross_entropy_loss_func(labels, output_tensor):
     # Cross-entropy loss.
     loss_func = torch.nn.CrossEntropyLoss()
     loss = loss_func(logits.contiguous().float(), labels)
-
-    # Reduce loss for logging.
-    averaged_loss = average_losses_across_data_parallel_group([loss])
-
-    return loss, {'lm loss': averaged_loss[0]}
-
-
-def mse_loss_func(labels, output_tensor):
-    logits = output_tensor
-
-    # MSE loss
-    loss_func = torch.nn.functional.mse_loss
-    loss = loss_func(logits.squeeze().contiguous().float(), labels.float())
 
     # Reduce loss for logging.
     averaged_loss = average_losses_across_data_parallel_group([loss])
@@ -107,16 +71,13 @@ def _cross_entropy_forward_step(batch, model):
         batch_ = next(batch)
     except BaseException:
         batch_ = batch
-    args = get_args()
     tokens, types, labels, attention_mask = process_batch(batch_)
     timers('batch-generator').stop()
 
     # Forward model.
     output_tensor = model(tokens, attention_mask, tokentype_ids=types)
 
-    loss_func = cross_entropy_loss_func
-
-    return output_tensor, partial(loss_func, labels)
+    return output_tensor, partial(cross_entropy_loss_func, labels)
 
 
 def build_data_loader(dataset, micro_batch_size, num_workers, drop_last,
@@ -234,6 +195,7 @@ def _train(model, optimizer, lr_scheduler, forward_step,
 
             # Train for one step.
             out = train_step(forward_step, batch, model, optimizer, lr_scheduler)
+
             losses_dict, skipped_iter, grad_norm, num_zeros_in_grad = out
             iteration += 1
 
@@ -257,8 +219,7 @@ def _train(model, optimizer, lr_scheduler, forward_step,
             # Checkpointing
             saved_checkpoint = False
             if args.save and args.save_interval and \
-               iteration % args.save_interval == 0 and \
-               not args.save_last_epoch_only:
+               iteration % args.save_interval == 0:
                 save_checkpoint(iteration, model, optimizer, lr_scheduler)
                 saved_checkpoint = True
 
@@ -278,12 +239,12 @@ def _train(model, optimizer, lr_scheduler, forward_step,
                 sys.exit()
 
         # Checkpointing at the end of each epoch.
-        if args.save and (not args.save_last_epoch_only or epoch + 1 == args.epochs):
+        if args.save:
             save_checkpoint(iteration, model, optimizer, lr_scheduler)
+
         # Callback at the end of each epoch.
-        output_predictions = mpu.get_data_parallel_world_size() == 1
         if end_of_epoch_callback is not None:
-            end_of_epoch_callback(model, epoch, output_predictions=output_predictions)
+            end_of_epoch_callback(model, epoch)
 
 
 def finetune(train_valid_datasets_provider, model_provider,
@@ -316,11 +277,7 @@ def finetune(train_valid_datasets_provider, model_provider,
 
     # Build model, optimizer and learning rate scheduler.
     timers('model and optimizer').start()
-    if args.epochs > 0:
-        model, optimizer, lr_scheduler = setup_model_and_optimizer(model_provider)
-    else:
-        model = get_model(model_provider)
-        args.iteration = 0
+    model, optimizer, lr_scheduler = setup_model_and_optimizer(model_provider)
     timers('model and optimizer').stop()
 
     # If pretrained checkpoint is provided and we have not trained for
@@ -337,8 +294,7 @@ def finetune(train_valid_datasets_provider, model_provider,
         args.no_load_rng = original_rng
         # This is critical when only model is loaded. We should make sure
         # main parameters are also updated.
-        if args.epochs > 0:
-            optimizer.reload_model_params()
+        optimizer.reload_model_params()
     timers('pretrained checkpoint').stop()
 
     # Print setup timing.
@@ -355,6 +311,5 @@ def finetune(train_valid_datasets_provider, model_provider,
     else:
         if end_of_epoch_callback is not None:
             print_rank_0('evaluation only mode, setting epoch to -1')
-            output_predictions = mpu.get_data_parallel_world_size() == 1
-            end_of_epoch_callback(model, epoch=-1, output_predictions=output_predictions)
+            end_of_epoch_callback(model, epoch=-1, output_predictions=True)
     print_rank_0('done :-)')

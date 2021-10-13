@@ -194,7 +194,7 @@ class ParallelAttention(MegatronModule):
             self.hidden_size_per_attention_head,
             dtype=self.params_dtype,
             device=torch.cuda.current_device())
-        
+
 
     def forward(self, hidden_states, attention_mask,
                 encoder_output=None,
@@ -225,7 +225,7 @@ class ParallelAttention(MegatronModule):
         if not inference_max_sequence_len:
             self.inference_key_memory = None
             self.inference_value_memory = None
-        
+
 
         # =====================
         # Query, Key, and Value
@@ -572,6 +572,7 @@ class ParallelTransformer(MegatronModule):
         # Store activation checkpoiting flag.
         self.activations_checkpoint_method = args.activations_checkpoint_method
         self.activations_checkpoint_num_layers = args.activations_checkpoint_num_layers
+        self.distribute_checkpointed_activations = args.distribute_checkpointed_activations
 
         # Number of layers.
         self.num_layers = mpu.get_num_layers(
@@ -639,7 +640,7 @@ class ParallelTransformer(MegatronModule):
                Parallel ranks if the `distribute-checkpointed-activations
                is on and either of the following conditions is met:
                  - it is not the first layer in the in the pipeline stage.
-                   The first layer is used in the pipeline parallelism 
+                   The first layer is used in the pipeline parallelism
                    and changing its shape throws error in the backward pass.
                  - we are at the first pipline stage so the input tensor is
                    not used in pipeline parallelism. Note that no pipeline
@@ -739,5 +740,5 @@ class ParallelTransformer(MegatronModule):
             output = self.final_layernorm(hidden_states)
         else:
             output = hidden_states
-        
+
         return output

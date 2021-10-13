@@ -38,8 +38,6 @@ def accuracy_func_provider(single_dataset_provider):
     dataloaders = []
     for datapath in datapaths:
         dataset = single_dataset_provider(datapath)
-        if not hasattr(args, 'orig_micro_batch_size'):
-            args.orig_micro_batch_size = args.micro_batch_size
         dataloader = build_data_loader(
             dataset, args.orig_micro_batch_size, num_workers=args.num_workers,
             drop_last=(mpu.get_data_parallel_world_size() > 1))
@@ -64,15 +62,14 @@ def accuracy_func_provider(single_dataset_provider):
                 names += '_' + name
             correct += correct_ans
             total += total_count
-            if is_last_rank():
-                percent = float(correct) * 100.0 / float(total)
-                print(' >> |epoch: {}| overall: correct / total = {} / {} = '
-                        '{:.4f} %'.format(epoch, correct, total, percent))
+        if is_last_rank():
+            percent = float(correct) * 100.0 / float(total)
+            print(' >> |epoch: {}| overall: correct / total = {} / {} = '
+                  '{:.4f} %'.format(epoch, correct, total, percent))
 
         if output_predictions and is_last_rank():
             assert args.load is not None
             filename = os.path.join(args.load, names + '.pt')
-            os.makedirs(os.path.dirname(filename), exist_ok=True)
             torch.save(named_predictions, filename)
 
     return metrics_func
@@ -100,9 +97,6 @@ def calculate_correct_answers(name, model, dataloader,
         sample_multiplier = ds.sample_multiplier
     else:
         sample_multiplier = 1
-    if not hasattr(args, 'orig_global_batch_size') or not hasattr(args, 'orig_micro_batch_size'):
-        args.orig_global_batch_size = args.global_batch_size
-        args.orig_micro_batch_size = args.micro_batch_size
     micro_batch_size_times_data_parallel = args.orig_micro_batch_size * args.data_parallel_size
     num_micro_batches = args.orig_global_batch_size // micro_batch_size_times_data_parallel
 
@@ -112,10 +106,11 @@ def calculate_correct_answers(name, model, dataloader,
         loss_dict = {}
         # Add output predictions.
         if output_predictions:
+            assert False
             loss_dict['softmaxes'] = torch.nn.Softmax(dim=-1)(
                 logits.float()).data.cpu().numpy().tolist()
             loss_dict['labels'] = labels.data.cpu().numpy().tolist()
-            loss_dict['ids'] = batch['id'].cpu().numpy().tolist()
+            loss_dict['ids'] = batch['uid'].cpu().numpy().tolist()
         # Compute the correct answers.
         predicted = torch.argmax(logits, dim=-1)
         corrects = (predicted == labels)
@@ -131,10 +126,10 @@ def calculate_correct_answers(name, model, dataloader,
             batch_ = next(batch)
         except BaseException:
             batch_ = batch
-
-        args = get_args()
         tokens, types, labels, attention_mask = process_batch(batch_)
+
         # Forward model.
+        args = get_args()
         output_tensor = model(tokens, attention_mask, tokentype_ids=types)
 
         return output_tensor, partial(loss_func, output_predictions, labels)
@@ -143,14 +138,12 @@ def calculate_correct_answers(name, model, dataloader,
         # For all the batches in the dataset.
         total = 0
         correct = 0
-
         if output_predictions:
             # This option is only possible when data parallel size is 1.
             assert mpu.get_data_parallel_world_size() == 1
             softmaxes = []
             labels = []
             ids = []
-
         for _, batch in enumerate(dataloader):
             # For evaluation only mode we use drop_last = False to get all the
             # samples, which means we might not have a full batch, so we
@@ -171,6 +164,7 @@ def calculate_correct_answers(name, model, dataloader,
                 total += loss_dict['total']
                 correct += loss_dict['correct']
 
+
     for m in model:
         m.train()
     args.micro_batch_size = saved_micro_batch_size
@@ -180,8 +174,10 @@ def calculate_correct_answers(name, model, dataloader,
     if mpu.is_pipeline_last_stage():
         unreduced = torch.cuda.LongTensor([correct, total])
         torch.distributed.all_reduce(unreduced,
-                                        group=mpu.get_data_parallel_group())
+                                     group=mpu.get_data_parallel_group())
+
         # Print on screen.
+
         correct_ans = unreduced[0].item()
         total_count = unreduced[1].item()
         percent = float(correct_ans) * 100.0 / float(total_count)
