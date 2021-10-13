@@ -1,5 +1,14 @@
 datasets
+kss
+nltk
+numpy
+pandas
+pybind11
+regex
 rouge
 scipy
+six
 sklearn
+tokenizers
+torch
 tqdm
