@@ -30,6 +30,7 @@ def build_dataset(task):
     """Helper function to select and build dataset."""
     return _build_kogpt_dataset()
 
+
 def _build_kogpt_dataset():
     """"""
     args = get_args()
