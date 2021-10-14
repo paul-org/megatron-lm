@@ -6,6 +6,7 @@ numpy
 pandas
 pybind11
 regex
+requests
 rouge
 scipy
 six

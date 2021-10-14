@@ -14,21 +14,16 @@
 # limitations under the License.
 import json
 import sys
-import urllib2
-class PutRequest(urllib2.Request):
-    '''class to handling putting with urllib2'''
+import requests
 
-    def get_method(self, *args, **kwargs):
-        return 'PUT'
 
 if __name__ == "__main__":
     url = sys.argv[1]
     while True:
-        sentence = raw_input("Enter prompt: ")
+        sentence = input("Enter prompt: ")
         max_len = int(input("Enter number tokens output: "))
-        data = json.dumps({"sentences": [sentence], "max_len":max_len})
-        req = PutRequest(url, data, {'Content-Type': 'application/json'})
-        response = urllib2.urlopen(req)
-        resp_sentences = json.load(response)
+        data = json.dumps({"sentences": [sentence], "max_len": max_len})
+        response = requests.put(url, data, headers={"Content-Type": "application/json"})
+        resp_sentences = response.json()
         print("Megatron Response: ")
         print(resp_sentences["sentences"][0])

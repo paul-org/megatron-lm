@@ -201,8 +201,11 @@ def generate(model, sentences=None, tokens_to_generate=0, all_probs=False, tempe
             resp_sentences.append(tokenizer.detokenize(decode_token))
             words = []
             for token in decode_token:
-                word = tokenizer.tokenizer.decoder[token]
-                word = bytearray([tokenizer.tokenizer.byte_decoder[c] for c in word]).decode('utf-8', errors='replace')
+                if tokenizer.name != "KoGPT CBPE":
+                    word = tokenizer.tokenizer.decoder[token]
+                    word = bytearray([tokenizer.tokenizer.byte_decoder[c] for c in word]).decode('utf-8', errors='replace')
+                else:
+                    word = tokenizer.inv_vocab[token]
                 words.append(word)
             resp_sentences_seg.append(words)
 
