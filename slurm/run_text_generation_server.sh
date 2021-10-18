@@ -1,10 +1,16 @@
 #!/bin/bash
 #SBATCH --job-name=serv_textgen
-#SBATCH --nodes=1
-#SBATCH --gpus-per-node=4
-#SBATCH --ntasks-per-node=1
+#SBATCH --nodes=<SLURM_NNODES>
+#SBATCH --gpus-per-node=<SLURM_GPUS_PER_NODE>
+#SBATCH --ntasks-per-node=<SLURM_TASKS_PER_NODE>
 #SBATCH --output=logs/%j.%x.info.log
 #SBATCH --error=logs/%j.%x.error.log
+
+export MASTER_ADDR=`hostname -i | cut -d' ' -f1`
+export MASTER_PORT=`comm -23 <(seq 49152 65535 | sort) <(ss -Htan | awk '{print $4}' | cut -d':' -f2 | sort -u) | shuf | head -n 1`
+export WORLD_SIZE=$((SLURM_JOB_NUM_NODES * SLURM_GPUS_PER_NODE))
+TP=<tensor parallel size>
+PP=<pipeline parallel size>
 
 CHECKPOINT_PATH=<checkpoint path>
 
@@ -12,19 +18,13 @@ LOG_PATH=$PWD/logs
 ENROOT_IMAGE_PATH=$PWD/enroot_image
 TOK_PATH=$PWD/tokenizer/kogpt2.5.0_tokenizer-51200.json
 
-DISTRIBUTED_ARGS="--nproc_per_node $SLURM_GPUS_PER_NODE \
-                  --nnodes 1 \
-                  --node_rank 0 \
-                  --master_addr localhost \
-                  --master_port 6000"
-
-run_cmd="python -m torch.distributed.launch $DISTRIBUTED_ARGS $PWD/tools/run_text_generation_server.py \
-       --tensor-model-parallel-size $SLURM_GPUS_PER_NODE \
-       --pipeline-model-parallel-size 1 \
-       --num-layers 40 \
-       --hidden-size 6144 \
+run_cmd="python $PWD/tools/run_text_generation_server.py \
+       --tensor-model-parallel-size $TP \
+       --pipeline-model-parallel-size $PP \
+       --num-layers <number of layers> \
+       --hidden-size <size of a hidden layer> \
        --load $CHECKPOINT_PATH \
-       --num-attention-heads 48 \
+       --num-attention-heads <number of attention heads> \
        --max-position-embeddings 1024 \
        --tokenizer-type KoGPTTokenizer \
        --fp16 \
