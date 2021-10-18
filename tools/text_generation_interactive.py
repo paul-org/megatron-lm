@@ -21,8 +21,7 @@ if __name__ == "__main__":
     url = sys.argv[1]
     while True:
         sentence = input("Enter prompt: ")
-        max_len = int(input("Enter number tokens output: "))
-        data = json.dumps({"sentences": [sentence], "max_len": max_len})
+        data = json.dumps({"sentences": [sentence]})
         response = requests.put(url, data, headers={"Content-Type": "application/json"})
         resp_sentences = response.json()
         print("Megatron Response: ")
