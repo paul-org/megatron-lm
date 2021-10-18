@@ -364,7 +364,7 @@ def get_learning_rate_scheduler(optimizer):
     return lr_scheduler
 
 
-def setup_model_and_optimizer(model_provider_func, model_type):
+def setup_model_and_optimizer(model_provider_func, model_type=ModelType.encoder_or_decoder):
     """Setup model and optimizer."""
     args = get_args()
 
