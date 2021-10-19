@@ -26,7 +26,7 @@ from functools import partial
 from megatron import get_args
 from megatron.arguments import add_parsers
 from megatron.initialize import initialize_megatron
-from tools.generate_samples_gpt import add_text_generate_args
+from tools.run_text_generation_server import add_text_generate_args
 from collect_metrics import kobest_tasks, klue_tasks, koglue_tasks
 from tasks_kogpt.utils.file_util import FileUtil
 
