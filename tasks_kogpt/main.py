@@ -99,6 +99,20 @@ def get_tasks_args(parser):
         action="store_true",
         help="Evaluate a model based on text generation",
     )
+
+    group.add_argument(
+        "--sample-output-file",
+        type=str,
+        default=None,
+        help="Output file got from --sample-input-file",
+    )
+    group.add_argument(
+        "--fewshot-k",
+        type=int,
+        help="Number of k samples for fewshot generation. "
+        "-1 means traditional evaluation w/o in context learning.",
+    )
+
     # Retriever args
     group.add_argument(
         "--qa-data-dev", type=str, default=None, help="Path to the QA dataset dev file."

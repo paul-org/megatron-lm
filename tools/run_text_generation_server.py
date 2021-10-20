@@ -51,11 +51,6 @@ def add_text_generate_args(parser):
                        help='Top k sampling.')
     group.add_argument("--out-seq-length", type=int, default=1024,
                        help='Size of the output generated text.')
-    group.add_argument("--sample-output-file", type=str, default=None,
-                       help='Output file got from --sample-input-file')
-    group.add_argument("--fewshot-k", type=int,
-                       help='Number of k samples for fewshot generation. '
-                       '-1 means traditional evaluation w/o in context learning.')
     return parser
 
 
