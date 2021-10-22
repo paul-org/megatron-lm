@@ -1,6 +1,7 @@
 datasets
 flask-restful
 kss
+ninja
 nltk
 numpy
 pandas
