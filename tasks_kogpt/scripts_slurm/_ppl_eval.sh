@@ -38,7 +38,7 @@ echo $run_cmd
 
 srun -l \
     --container-image="$ENROOT_IMAGE_PATH/megatron+21.05-py3.sqsh" \
-    --container-mounts="/t2slurm:/t2slurm" \
+    --container-mounts="/t2slurm:/t2slurm,/tmp/enroot-data/user-$UID:/tmp" \
     --output=$PPL_LOG_PATH/%j.%x.log \
     sh -c "$run_cmd"
 set +x

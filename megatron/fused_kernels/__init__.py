@@ -39,7 +39,10 @@ def load(args):
 
     # Build path
     srcpath = pathlib.Path(__file__).parent.absolute()
-    buildpath = '/tmp/megatron/build'
+    if os.getuid() == 0:
+        buildpath = "/tmp/megatron/build"
+    else:
+        buildpath = f"/tmp/enroot-data/user-{os.getuid()}/megatron/build"
     _create_build_dir(buildpath)
 
     # Helper function to build the kernels.
