@@ -1,6 +1,7 @@
 #!/bin/bash
 MODEL_SIZE=$1
-TASK=$2
+DATA_VERSION=$2
+TASK=$3
 
 source "$PWD/tasks_kogpt/_args_gpt3.sh"
 exit_code=$?
@@ -12,7 +13,7 @@ EPOCHS="10"
 if [ "$TASK" == "" ]; then
     for TASK in $FINETUNE_TASKS; do
         echo
-        echo "MODEL_SIZE: $MODEL_SIZE, TASK: $TASK, EPOCHS: $EPOCHS"
+        echo "MODEL_SIZE: $MODEL_SIZE, DATA_VERSION: $DATA_VERSION, TASK: $TASK, EPOCHS: $EPOCHS"
         TRAIN_DATA="$PWD/../subtask-dataset/$TASK/finetune/train.jsonl"
         VALID_DATA="$PWD/../subtask-dataset/$TASK/finetune/test.jsonl"
         VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/full/$TASK/$MODEL_SIZE.$DATA_VERSION.finetune.e$EPOCHS.predict.jsonl"
@@ -37,7 +38,7 @@ if [ "$TASK" == "" ]; then
     done
 else
     echo
-    echo "MODEL_SIZE: $MODEL_SIZE, TASK: $TASK, EPOCHS: $EPOCHS"
+    echo "MODEL_SIZE: $MODEL_SIZE, DATA_VERSION: $DATA_VERSION, TASK: $TASK, EPOCHS: $EPOCHS"
     TRAIN_DATA="$PWD/../subtask-dataset/$TASK/finetune/train.jsonl"
     VALID_DATA="$PWD/../subtask-dataset/$TASK/finetune/test.jsonl"
     VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/full/$TASK/$MODEL_SIZE.$DATA_VERSION.finetune.e$EPOCHS.predict.jsonl"
