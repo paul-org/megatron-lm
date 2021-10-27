@@ -21,7 +21,7 @@ from megatron import mpu
 from tasks_kogpt.ko_datasets import KoDatasets
 from tasks_kogpt.finetune_utils import build_data_loader
 from tasks_kogpt.utils.metric_file import MetricFile
-from megatron.text_generation_utils import get_token_stream
+from megatron.text_generation_utils import generate
 
 
 class TextGenerationDataset(Dataset):
@@ -90,6 +90,7 @@ class TextGenerationDataset(Dataset):
                 "id": int(row["id"]),
                 "text": np.array(text_ids, dtype=np.int64),  # context + label
                 "context": str(context_text),  # context only
+                "context_len": int(len(context_tokens)),
                 "label_text": str(label_text),  # label only
                 "label_tokens_len": int(len(label_tokens)),
                 "end_of_token_index": int(end_of_token_index),
@@ -166,69 +167,19 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
             _id = row["id"]
             label = row["label_text"]
             context = row["context"]
+            context_len = row["context_len"]
+
+            _, _, _, _, decode_tokens = generate(model, [context], args.out_seq_length)
 
             if (
                 mpu.get_tensor_model_parallel_rank() == 0
                 and mpu.is_pipeline_first_stage()
             ):
-                context_tokens = tokenizer.tokenize(context)
-                context_tokens_length = len(context_tokens)
-
-                if context_tokens_length > args.seq_length:
-                    print(
-                        "\nContext length",
-                        context_tokens_length,
-                        "\nPlease give smaller context. the context is longer than sequence length",
-                        flush=True,
-                    )
-                    continue
-            else:
-                context_tokens = tokenizer.tokenize("EMPTY TEXT")
-                context_tokens_length = 0
-
-            input_info = [context_tokens_length]
-            input_info_tensor = torch.cuda.LongTensor(input_info)
-            torch.distributed.all_reduce(
-                input_info_tensor, group=mpu.get_model_parallel_group()
-            )
-            context_tokens_length = input_info_tensor[0].item()
-
-            # For pipeline parallel we send context tokens to other stages
-            # so they get the lengths correct
-            if (
-                mpu.get_tensor_model_parallel_rank() == 0
-                and args.pipeline_model_parallel_size > 1
-            ):
-                if mpu.is_pipeline_first_stage():
-                    src = mpu.get_pipeline_model_parallel_first_rank()
-                    group = mpu.get_pipeline_model_parallel_group()
-                    context_tokens_tensor = torch.cuda.LongTensor(context_tokens)
-                    torch.distributed.broadcast(context_tokens_tensor, src, group)
-                else:
-                    src = mpu.get_pipeline_model_parallel_first_rank()
-                    group = mpu.get_pipeline_model_parallel_group()
-                    context_tokens_tensor = torch.empty(
-                        context_tokens_length,
-                        dtype=torch.int64,
-                        device=torch.device("cuda"),
-                    )
-                    torch.distributed.broadcast(context_tokens_tensor, src, group)
-                    context_tokens = context_tokens_tensor.cpu().numpy().tolist()
-
-            token_stream = get_token_stream(model, [context_tokens])
-            for _, decode_tokens in enumerate(token_stream):  # generate text
-                pass
-
-            if (
-                mpu.get_tensor_model_parallel_rank() == 0
-                and mpu.is_pipeline_first_stage()
-            ):
-                decode_tokens, _ = decode_tokens
-                decode_tokens = decode_tokens[0].cpu().numpy().tolist()
+                decode_tokens = decode_tokens[0]
                 decode_tokens = [
                     t for t in decode_tokens if t not in [tokenizer.eod, tokenizer.pad]
                 ]
-                predict = tokenizer.detokenize(decode_tokens[context_tokens_length:])
+                predict = tokenizer.detokenize(decode_tokens[context_len:])
 
                 if predict == "":  # predict string must not be empty.
                     predict = "없음"
