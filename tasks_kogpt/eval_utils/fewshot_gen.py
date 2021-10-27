@@ -20,7 +20,7 @@ from tasks_kogpt.ko_datasets import KoDatasets
 from tasks_kogpt.eval_utils.utils import get_ltor_masks_and_position_ids_and_pad_loss
 from tasks_kogpt.finetune_utils import build_data_loader
 from tasks_kogpt.utils.metric_file import MetricFile
-from megatron.text_generation_utils import get_token_stream
+from megatron.text_generation_utils import generate
 
 
 class FewshotGenDataset(Dataset):
@@ -224,7 +224,6 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
     model.eval()
     with torch.no_grad():
         while context_count < (len(ds) // 2):
-            terminate_runs = 0
             raw_text_len = 0
 
             if (
@@ -250,44 +249,11 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
                 context_tokens = tokenizer.tokenize("EMPTY TEXT")
                 context_length = 0
 
-            input_info = [terminate_runs, raw_text_len, context_length]
-            input_info_tensor = torch.cuda.LongTensor(input_info)
-            torch.distributed.all_reduce(
-                input_info_tensor, group=mpu.get_model_parallel_group()
-            )
-            terminate_runs = input_info_tensor[0].item()
-            raw_text_len = input_info_tensor[1].item()
-            context_length = input_info_tensor[2].item()
-
-            # For pipeline parallel we send context tokens to other stages
-            # so they get the lengths correct
-            if (
-                mpu.get_tensor_model_parallel_rank() == 0
-                and args.pipeline_model_parallel_size > 1
-            ):
-                if mpu.is_pipeline_first_stage():
-                    src = mpu.get_pipeline_model_parallel_first_rank()
-                    group = mpu.get_pipeline_model_parallel_group()
-                    context_tokens_tensor = torch.cuda.LongTensor(context_tokens)
-                    torch.distributed.broadcast(context_tokens_tensor, src, group)
-                else:
-                    src = mpu.get_pipeline_model_parallel_first_rank()
-                    group = mpu.get_pipeline_model_parallel_group()
-                    context_tokens_tensor = torch.empty(
-                        context_length, dtype=torch.int64, device=torch.device("cuda")
-                    )
-                    torch.distributed.broadcast(context_tokens_tensor, src, group)
-                    context_tokens = context_tokens_tensor.cpu().numpy().tolist()
-
-            token_stream = get_token_stream(model, [context_tokens])
-            for _, decode_tokens in enumerate(token_stream):
-                pass
+            _, _, _, _, decode_tokens = generate(model, [raw_text], max_label_token_len)
 
             if mpu.get_tensor_model_parallel_rank() == 0:
                 if mpu.is_pipeline_first_stage():
-
-                    decode_tokens, _ = decode_tokens
-                    decode_tokens = decode_tokens[0].cpu().numpy().tolist()
+                    decode_tokens = decode_tokens[0]
                     trim_decode_tokens = tokenizer.detokenize(decode_tokens)[
                         raw_text_len:
                     ]
