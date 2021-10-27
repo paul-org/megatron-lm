@@ -168,7 +168,7 @@ if __name__ == "__main__":
             )
 
     if args.task.lower() in ["klue_mrc"]:
-        # `get_token_stream` doesn't support `checkpoint activations`
+        # `generate` on text generation doesn't support `checkpoint activations`
         args.activations_checkpoint_method = None
 
     if args.fewshot:
