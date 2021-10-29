@@ -132,27 +132,25 @@ def accuracy_func_provider(single_dataset_provider):
             names = "predictions"
         for name, dataloader in dataloaders:
             output = calculate_correct_answers(
-                name, model, dataloader, epoch, output_predictions
+                name, model, dataloader, epoch
             )
 
     return metrics_func
 
 
-def calculate_correct_answers(name, model, dataloader, epoch, output_predictions):
+def calculate_correct_answers(name, model, dataloader, epoch):
     """Calculate correct over total answers and return prediction if the
     `output_predictions` is true."""
     args = get_args()
     tokenizer = get_tokenizer()
 
-    org_out_seq_length = args.out_seq_length
+    # args setting for text generation
     org_micro_batch_size = args.micro_batch_size
+    args.micro_batch_size = 1  # micro batch size should be 1 for text generation
 
     # dataloader
     ds = dataloader.dataset
-
-    # args setting for text generation
-    args.out_seq_length = max([_data["label_tokens_len"] for _data in ds])
-    args.micro_batch_size = 1  # micro batch size should be 1 for text generation
+    out_seq_length = max([_data["label_tokens_len"] for _data in ds])
 
     model = model[0]
     model.eval()
@@ -169,19 +167,29 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
             context = row["context"]
             context_len = row["context_len"]
 
-            _, _, _, _, decode_tokens = generate(model, [context], args.out_seq_length)
+            if context_len >= args.seq_length:
+                print(
+                    "\nContext length",
+                    context_len,
+                    "\nPlease give smaller context. the context is longer than sequence length",
+                    flush=True,
+                )
+                continue
+
+            generated = generate(model, [context], out_seq_length)
 
             if (
                 mpu.get_tensor_model_parallel_rank() == 0
                 and mpu.is_pipeline_first_stage()
             ):
+                _, _, _, _, decode_tokens = generated
                 decode_tokens = decode_tokens[0]
                 decode_tokens = [
                     t for t in decode_tokens if t not in [tokenizer.eod, tokenizer.pad]
                 ]
                 predict = tokenizer.detokenize(decode_tokens[context_len:])
 
-                if predict == "":  # predict string must not be empty.
+                if not predict:  # predict string must not be empty.
                     predict = "없음"
 
                 try:
@@ -200,7 +208,6 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
                 f1s.append(f1)
 
     model.train()  # ready for next epoch
-    args.out_seq_length = org_out_seq_length  # ready for next epoch
     args.micro_batch_size = org_micro_batch_size  # ready for next epoch
 
     if mpu.get_tensor_model_parallel_rank() == 0 and mpu.is_pipeline_first_stage():
