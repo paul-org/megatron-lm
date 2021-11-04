@@ -9,7 +9,7 @@ from megatron import is_last_rank
 class MLFlowLogger():
 
     @staticmethod
-    def initialize(exp_name, uri='http://172.30.0.76:5000'):
+    def initialize(exp_name, uri='http://172.30.0.67:5000'):
         if is_last_rank():
             try:
                 mlflow.set_tracking_uri(uri)
