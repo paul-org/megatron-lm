@@ -16,8 +16,8 @@ class MLFlowLogger():
                 mlflow.set_experiment(exp_name)
                 mlflow.start_run()
 
-                os.environ['AWS_ACCESS_KEY_ID'] = 'AKIAVFDHM6MZ5KFO2TVW'
-                os.environ['AWS_SECRET_ACCESS_KEY'] = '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'
+                os.environ['AWS_ACCESS_KEY_ID'] = 'AKIAVFDHM6MZSL3HQO3W'
+                os.environ['AWS_SECRET_ACCESS_KEY'] = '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'
                 os.environ['REGION_NAME'] = 'ap-northeast-2'
             except mlflow.exceptions.MlflowException:
                 print('MLFlowLogger initialization failed. Please check your MLFlow server.')
@@ -69,4 +69,3 @@ class MLFlowLogger():
             if mlflow.active_run():
                 for i, sub_model in enumerate(model):
                     mlflow.pytorch.log_model(sub_model.module, artifact_path + '-%d' % i)
-
