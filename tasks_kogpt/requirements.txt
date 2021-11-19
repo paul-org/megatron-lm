@@ -11,7 +11,8 @@ requests
 rouge
 scipy
 six
-sklearn
+scikit-learn
 tokenizers
 torch
 tqdm
+mlflow
