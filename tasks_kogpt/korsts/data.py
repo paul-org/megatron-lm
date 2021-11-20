@@ -1,27 +1,20 @@
 from typing import List
 from tasks_kogpt.eval_utils.text_similarity import TextSimilarityDataset
+from tasks_kogpt.ko_datasets import KoDatasets
 
 
 class KorSTSDataset(TextSimilarityDataset):
-    num_classes = 1
+    num_classes = KoDatasets.num_classes("korsts")
 
-    def __init__(
-        self,
-        dataset_name,
-        datapath,
-        tokenizer,
-        max_seq_length,
-        is_train
-    ):
+    def __init__(self, dataset_name, datapath, tokenizer, max_seq_length, is_train):
         super().__init__(
             dataset_name,
             datapath,
             tokenizer,
             max_seq_length=max_seq_length,
             num_classes=KorSTSDataset.num_classes,
-            is_train=is_train
+            is_train=is_train,
         )
-
 
     def template_func(self, row: dict) -> List[str]:
         if self.is_train:
@@ -42,3 +35,7 @@ class KorSTSDataset(TextSimilarityDataset):
                 + self.tokenizer.tokenize(row["text2"])
                 + self.tokenizer.tokenize("<unused1>"),
             ]
+
+
+if __name__ == "__main__":
+    print(KorSTSDataset.num_classes)

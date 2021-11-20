@@ -1,9 +1,10 @@
 from typing import List
 from tasks_kogpt.eval_utils.question_answering import QuestionAnsweringDataset
+from tasks_kogpt.ko_datasets import KoDatasets
 
 
 class KoBestBoolQDataset(QuestionAnsweringDataset):
-    num_classes = 2
+    num_classes = KoDatasets.num_classes("kobest_boolq")
 
     def __init__(
         self,
@@ -27,3 +28,7 @@ class KoBestBoolQDataset(QuestionAnsweringDataset):
             + self.tokenizer.tokenize(row["text2"])
             + self.tokenizer.tokenize("<unused1>")
         ]
+
+
+if __name__ == "__main__":
+    print(KoBestBoolQDataset.num_classes)

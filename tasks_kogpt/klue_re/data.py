@@ -1,9 +1,10 @@
 from typing import List
 from tasks_kogpt.eval_utils.text_classification import TextClassificationDataset
+from tasks_kogpt.ko_datasets import KoDatasets
 
 
 class KlueReDataset(TextClassificationDataset):
-    num_classes = 30
+    num_classes = KoDatasets.num_classes("klue_re")
 
     def __init__(
         self,
@@ -29,3 +30,7 @@ class KlueReDataset(TextClassificationDataset):
             + self.tokenizer.tokenize(row["text3"])
             + self.tokenizer.tokenize("<unused2>")
         ]
+
+
+if __name__ == "__main__":
+    print(KlueReDataset.num_classes)

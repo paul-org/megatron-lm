@@ -1,9 +1,10 @@
 from typing import List
 from tasks_kogpt.eval_utils.text_classification import TextClassificationDataset
+from tasks_kogpt.ko_datasets import KoDatasets
 
 
 class KoBestNsmcDataset(TextClassificationDataset):
-    num_classes = 2
+    num_classes = KoDatasets.num_classes("kobest_nsmc")
 
     def __init__(
         self,
@@ -24,3 +25,7 @@ class KoBestNsmcDataset(TextClassificationDataset):
         return [
             self.tokenizer.tokenize(row["text"]) + self.tokenizer.tokenize("<unused0>")
         ]
+
+
+if __name__ == "__main__":
+    print(KoBestNsmcDataset.num_classes)

@@ -91,7 +91,14 @@ class KoDatasets(object):
             if "/" in split_or_datapath:  # split_or_datapath is a filepath
                 _split = os.path.basename(split_or_datapath).replace(".jsonl", "")
             else:  # "train" or "test" for finetuning, "test.k0", "test.k1"... for fewshot
-                _split = split_or_datapath
+                if split_or_datapath.startswith(
+                    "train"
+                ) or split_or_datapath.startswith("test"):
+                    _split = split_or_datapath
+                else:
+                    raise Exception(
+                        "split_or_datapath is invalid. split_or_datapath must be a file path or one of 'train', 'test', 'test.k0', 'test,k1', ..."
+                    )
 
             if n_examples > 0:
                 n_half = n_examples // 2
@@ -121,6 +128,21 @@ class KoDatasets(object):
             )
         except:
             return []
+
+    @staticmethod
+    def num_classes(task: str, fewshot: bool = False):
+        if fewshot:
+            split = "test.k0"
+        else:
+            split = "test"
+        ds = KoDatasets.load_dataset(task, fewshot, split_or_datapath=split)
+        try:
+            return len(ds.features["label"].names)  # classification
+        except:
+            if ds.features["label"].dtype == "string":  # generation
+                return 0
+            else:  # regression
+                return 1
 
 
 if __name__ == "__main__":

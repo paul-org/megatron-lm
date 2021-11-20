@@ -1,9 +1,10 @@
 from typing import List
 from tasks_kogpt.eval_utils.text_classification import TextClassificationDataset
+from tasks_kogpt.ko_datasets import KoDatasets
 
 
 class QPairsDataset(TextClassificationDataset):
-    num_classes = 2
+    num_classes = KoDatasets.num_classes("qpairs")
 
     def __init__(
         self,
@@ -27,3 +28,7 @@ class QPairsDataset(TextClassificationDataset):
             + self.tokenizer.tokenize(row["text2"])
             + self.tokenizer.tokenize("<unused1>")
         ]
+
+
+if __name__ == "__main__":
+    print(QPairsDataset.num_classes)

@@ -1,8 +1,11 @@
 from typing import Tuple
 from tasks_kogpt.eval_utils.text_generation import TextGenerationDataset
+from tasks_kogpt.ko_datasets import KoDatasets
 
 
 class KlueMrcQDataset(TextGenerationDataset):
+    num_classes = KoDatasets.num_classes("klue_mrc")
+
     def __init__(
         self,
         dataset_name,
@@ -22,3 +25,7 @@ class KlueMrcQDataset(TextGenerationDataset):
         label = row["label"]
         label_start_idx = len(context)
         return (context + label, label_start_idx)
+
+
+if __name__ == "__main__":
+    print(KlueMrcQDataset.num_classes)
