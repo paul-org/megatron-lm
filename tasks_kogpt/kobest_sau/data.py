@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-
 from typing import List
 from tasks_kogpt.eval_utils.text_classification import TextClassificationDataset
 from tasks_kogpt.ko_datasets import KoDatasets

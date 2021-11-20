@@ -1,7 +1,3 @@
-# coding=utf-8
-
-"""Question & Answering utilities."""
-
 import os
 import time
 import re

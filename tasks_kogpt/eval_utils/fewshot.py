@@ -1,7 +1,3 @@
-# coding=utf-8
-
-"""Fewshot utilities."""
-
 import os
 import time
 import torch

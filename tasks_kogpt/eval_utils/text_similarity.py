@@ -1,7 +1,3 @@
-# coding=utf-8
-
-"""Text Similarity utilities."""
-
 import os
 import time
 import re

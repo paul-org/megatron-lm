@@ -1,5 +1,3 @@
-# coding=utf-8
-
 import json
 import os
 import shutil
@@ -190,9 +188,8 @@ class KlueDatasets(datasets.GeneratorBasedBuilder):
         else:
             if "sts" in self.config.name:  # regression task
                 features["label"] = datasets.Value("float32")
-            else:
+            else:  # generation task
                 features["label"] = datasets.Value("string")
-
         return datasets.DatasetInfo(
             description=_DESCRIPTION,
             features=datasets.Features(features),

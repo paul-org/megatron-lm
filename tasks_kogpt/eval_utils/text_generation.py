@@ -1,7 +1,3 @@
-# coding=utf-8
-
-"""Span Prediction utilities."""
-
 import os
 import re
 import torch
@@ -131,9 +127,7 @@ def accuracy_func_provider(single_dataset_provider):
             named_predictions = []
             names = "predictions"
         for name, dataloader in dataloaders:
-            output = calculate_correct_answers(
-                name, model, dataloader, epoch
-            )
+            output = calculate_correct_answers(name, model, dataloader, epoch)
 
     return metrics_func
 

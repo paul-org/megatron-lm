@@ -1,7 +1,3 @@
-# coding=utf-8
-
-"""Text Classification utilities."""
-
 import os
 import time
 import re
