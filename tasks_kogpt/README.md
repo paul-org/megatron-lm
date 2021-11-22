@@ -139,7 +139,6 @@
 - `eval_utils/`: The substitute of `tasks/eval_utils.py`
   - `fewshot_gen.py`: A common class of few-shot evaluation based on text generation
   - `fewshot.py`: A common class of few-shot evaluation based on next token prediction
-  - `question_answering.py`: A common class of 'QA', 'NLI' tasks
   - `text_classification.py`: A common class of 'classification' tasks
   - `text_similarity.py`: A common class of 'regression' tasks
 - `scripts/`: Run tasks w/ full dataset

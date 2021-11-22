@@ -1,9 +1,9 @@
 from typing import List
-from tasks_kogpt.eval_utils.question_answering import QuestionAnsweringDataset
+from tasks_kogpt.eval_utils.text_classification import TextClassificationDataset
 from tasks_kogpt.ko_datasets import KoDatasets
 
 
-class KoBestCOPADataset(QuestionAnsweringDataset):
+class KoBestCOPADataset(TextClassificationDataset):
     num_classes = KoDatasets.num_classes("kobest_copa")
 
     def __init__(
