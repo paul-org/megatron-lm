@@ -1,10 +1,10 @@
-import logging
 import os
 import pandas as pd
 import numpy as np
 import datasets
-from tasks_kogpt.ko_datasets import KoDatasets
 from collections import Counter
+
+from tasks_kogpt.ko_datasets import KoDatasets
 
 
 def get_classes_rate(dataset):

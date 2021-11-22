@@ -2,46 +2,30 @@ import datetime
 import os
 import glob
 import argparse
-from typing import List, Tuple
-
 import pandas as pd
+from typing import Tuple
 
-kobest_tasks = [
-    "kobest_boolq",
-    "kobest_nsmc",
-    "kobest_copa",
-    "kobest_hellaswag",
-    "kobest_sau",
-    "kobest_wic",
-]
-klue_tasks = [
-    "klue_mrc",
-    "klue_nli",
-    "klue_re",
-    "klue_sts",
-    "klue_ynat",
-]
-koglue_tasks = [
-    "cola",
-    "kornli",
-    "korsts",
-    "nsmc",
-    "paws",
-    "qpairs",
-    "dacon_sum",
-    "sk_marketing_mms",
-]
-MODEL_LIST = ["125M", "1B", "8B", "18B"]
+from tasks_kogpt.common import MODEL_SIZE_LIST, DATSET2TASKS, CATEGORY2TASKS
 
 
-def task2metric(task: str) -> Tuple[str, str]:
-    if task in ["korsts", "klue_sts"]:
-        column, display_name = "pearson", "Pearon's r"
-    elif task in ["klue_mrc"]:
-        column, display_name = "f1", "F1"  # ROUGE F1
-    else:
-        column, display_name = "accuracy", "Acc."
-    return column, display_name
+def task2metric(task: str, task_type: str = "finetune") -> Tuple[str, str]:
+    if task_type == "finetune":
+        for category, column, display_name in [
+            ("text_similarity", "pearson", "Pearon's r"),
+            ("text_generation", "f1", "F1"),
+            ("text_classification", "accuracy", "Acc."),
+        ]:
+            if task in CATEGORY2TASKS[category]:
+                return column, display_name
+    elif task_type in ["fewshot", "fewshot_gen"]:
+        for category, column, display_name in [
+            ("fewshot", "accuracy", "Acc."),
+            ("fewshot_gen", "accuracy", "Acc."),
+        ]:
+            if task in CATEGORY2TASKS[category]:
+                return column, display_name
+
+    raise Exception(f"metric for task '{task}' isn't defined.")
 
 
 def pick_best(
@@ -67,7 +51,7 @@ def pick_best(
                     for column in ["fewshot-k", "epoch"]:
                         sub_df = sub_df.rename(columns={column: epoch_col})
 
-                    column, _ = task2metric(task)
+                    column, _ = task2metric(task, task_type)
                     sub_df = sub_df.rename(columns={column: score_col})
 
                     best_epoch_df = sub_df.sort_values(
@@ -78,7 +62,7 @@ def pick_best(
 
 
 def group_by_model(
-    df: pd.DataFrame, score_col="score", model_list=MODEL_LIST
+    df: pd.DataFrame, score_col="score", model_list=MODEL_SIZE_LIST
 ) -> pd.DataFrame:
     def sorter(column):
         mapper = {name: order for order, name in enumerate(model_list)}
@@ -113,14 +97,10 @@ def group_by_model(
 
 
 def df2leaderboard(df: pd.DataFrame, prefix: str) -> pd.DataFrame:
-    for task_group, tasks in [
-        ("kobest", kobest_tasks),
-        ("klue", klue_tasks),
-        ("koglue", koglue_tasks),
-    ]:
+    for dataset, tasks in DATSET2TASKS.items():
         for task_type in ["finetune", "fewshot"]:
             out_filepath = os.path.join(
-                dir, "result", f"{prefix}.{task_group}.{task_type}.tsv"
+                dir, "result", f"{prefix}.{dataset}.{task_type}.tsv"
             )
             sub_df = df[(df.task.isin(tasks)) & (df.task_type == task_type)]
             sub_df = sub_df.drop("task_type", axis=1)

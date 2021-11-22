@@ -26,6 +26,8 @@ from megatron.logger import MLFlowLogger
 
 from pretrain_gpt import loss_func as pretrain_gpt_loss_func
 
+from tasks_kogpt.common import CATEGORY2TASKS
+
 
 def process_batch(batch):
     """Process batch and produce inputs for the model."""
@@ -44,17 +46,20 @@ def process_batch(batch):
         return tokens, types, labels, attention_mask
     # For GPT
     elif args.tokenizer_type in ["KoGPTTokenizer"]:
-        if args.task.lower() in ["klue_mrc"]:  # text generation
+        if args.task.lower() in CATEGORY2TASKS["text_generation"]:  # text generation
             text = batch["text"]  # context + label, [bs, seq]
             tokens = text[:, :-1].long().cuda().contiguous()  # prev text, [bs, seq]
             labels = text[:, 1:].long().cuda().contiguous()  # next text, [bs, seq]
+        elif args.task.lower() in CATEGORY2TASKS["text_similarity"]:  # text regression
+            tokens = batch["text"].long().cuda().contiguous()
+            labels = batch["label"].float().cuda().contiguous()  # similarity score
+        elif (
+            args.task.lower() in CATEGORY2TASKS["text_classification"]
+        ):  # text classification
+            tokens = batch["text"].long().cuda().contiguous()
+            labels = batch["label"].long().cuda().contiguous()  # class id
         else:
-            if args.task.lower() in ["korsts", "klue_sts"]:  # regression
-                tokens = batch["text"].long().cuda().contiguous()
-                labels = batch["label"].float().cuda().contiguous()  # similarity score
-            else:  # classification
-                tokens = batch["text"].long().cuda().contiguous()
-                labels = batch["label"].long().cuda().contiguous()  # class id
+            raise Exception(f"task '{args.task.lower()}' isn't defined for finetuning.")
 
         # loss eod mask
         attention_mask, loss_mask, position_ids = get_ltor_masks_and_position_ids(
@@ -113,21 +118,35 @@ def _cross_entropy_forward_step(batch, model):
     except BaseException:
         batch_ = batch
 
-    if args.task.lower() in ["klue_mrc"]:  # text generation (predict next token)
+    if (
+        args.task.lower() in CATEGORY2TASKS["text_generation"]
+    ):  # text generation (predict next token)
         tokens, _, labels, attention_mask, loss_mask, position_ids = process_batch(
             batch_
         )
-    else: # classification or regression
+    elif (
+        args.task.lower() in CATEGORY2TASKS["text_similarity"]
+        or args.task.lower() in CATEGORY2TASKS["text_classification"]
+    ):  # regression or classification
         tokens, cls_index, labels, attention_mask, _, _ = process_batch(batch_)
+    else:
+        raise Exception(f"task '{args.task.lower()}' isn't defined for finetuning.")
     timers("batch-generator").stop()
 
     # Forward model.
-    if args.task.lower() in ["klue_mrc"]:   # text generation (predict next token)
+    if (
+        args.task.lower() in CATEGORY2TASKS["text_generation"]
+    ):  # text generation (predict next token)
         output_tensor = model(tokens, position_ids, attention_mask, labels=labels)
         return output_tensor, partial(pretrain_gpt_loss_func, loss_mask)
-    else: # classification or regression
+    elif (
+        args.task.lower() in CATEGORY2TASKS["text_similarity"]
+        or args.task.lower() in CATEGORY2TASKS["text_classification"]
+    ):  # regression or classification
         output_tensor = model(tokens, attention_mask, cls_index=cls_index)
         return output_tensor, partial(cross_entropy_loss_func, labels)
+    else:
+        raise Exception(f"task '{args.task.lower()}' isn't defined for finetuning.")
 
 
 def _mse_forward_step(batch, model):
@@ -237,7 +256,7 @@ def _train(
     args = get_args()
     timers = get_timers()
 
-    MLFlowLogger.initialize('GLM finetune')
+    MLFlowLogger.initialize("GLM finetune")
     MLFlowLogger.log_hparams(args)
 
     # Turn on training mode which enables dropout.
@@ -330,7 +349,7 @@ def _train(
         if end_of_epoch_callback is not None:
             end_of_epoch_callback(model, epoch, output_predictions=True)
 
-    MLFlowLogger.save_checkpoint(model, 'Finetuned Model')
+    MLFlowLogger.save_checkpoint(model, "Finetuned Model")
     MLFlowLogger.finalize()
 
 

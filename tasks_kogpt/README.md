@@ -112,7 +112,7 @@
 
 1. Add a new dataset into `subtask-dataset` repository
 
-1. Append the task name to task list in `collect_metrics.py` and `_args_gpt3.sh`
+1. Append the task name to task list in `common.py` and `_args_gpt3.sh` :exclamation:
 
 1. Make the task directory and code `data.py`, `fewshot.py`, `finetune.py`
 
@@ -150,7 +150,8 @@
   - `tokenizer_util.py`: An utility class of the tokenzer
 - `_args_gpt3_${MODEL_SIZE}.sh`: specific configurations
 - `_args_pretrain_data_${DATA_VERSION}.sh`: Set pretraining and PPL datasets for `pretrain` and `ppl` evaluation
-- `_args_gpt3.sh`: Check arguments and set common configurations like task list
+- `_args_gpt3.sh`: Check arguments and set common configurations :exclamation:
+- `common.py`: Set common configurations :exclamation:
 - `collect_metrics.py`: Collect metrics from multiple metric files and convert them to a 'leaderboard' format. Output `tsv` files are located in `result/` directory
 - `finetune_utils.py`: The substitute of `tasks/finetune_utils.py`
 - `ko_datasets.py`: A utility class to load `KoBEST`, `KLUE` and `KoGLUE` datasets on local and slurm

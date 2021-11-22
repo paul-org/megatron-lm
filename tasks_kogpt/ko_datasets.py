@@ -2,6 +2,7 @@ import os
 import datasets
 import json
 import pandas as pd
+from tasks_kogpt.common import DATSET2TASKS
 
 
 class KoDatasets(object):
@@ -16,7 +17,7 @@ class KoDatasets(object):
                     rows.append(json.loads(line))
             return pd.DataFrame(rows)
 
-        if task.startswith("kobest_"):
+        if task in DATSET2TASKS["kobest"]:
             if fewshot:
                 from tasks_kogpt.datasets.kobest_fewshot_datasets import (
                     KoBestFewshotDatasets as dataset_cls,
@@ -25,7 +26,7 @@ class KoDatasets(object):
                 from tasks_kogpt.datasets.kobest_datasets import (
                     KoBestDatasets as dataset_cls,
                 )
-        elif task.startswith("klue_"):
+        elif task in DATSET2TASKS["klue"]:
             if fewshot:
                 from tasks_kogpt.datasets.klue_fewshot_datasets import (
                     KlueFewshotDatasets as dataset_cls,
@@ -34,7 +35,7 @@ class KoDatasets(object):
                 from tasks_kogpt.datasets.klue_datasets import (
                     KlueDatasets as dataset_cls,
                 )
-        else:
+        elif task in DATSET2TASKS["koglue"]:
             if fewshot:
                 from tasks_kogpt.datasets.koglue_fewshot_datasets import (
                     KoGlueFewshotDatasets as dataset_cls,
@@ -43,6 +44,12 @@ class KoDatasets(object):
                 from tasks_kogpt.datasets.koglue_datasets import (
                     KoGlueDatasets as dataset_cls,
                 )
+        elif task in DATSET2TASKS["custom"]:
+            raise Exception(f"task '{task}' is not implemented.")
+        else:
+            raise Exception(
+                f"task '{task}' is not defined. please add the task into 'tasks_kogpt/common.py'."
+            )
 
         if not split:
             raise Exception("split must not be empty. set 'train' or 'test' to split")
@@ -60,21 +67,27 @@ class KoDatasets(object):
         split: str = None,
         download_mode="reuse_dataset_if_exists",
     ) -> datasets.Dataset:
-        if task.startswith("kobest_"):
+        if task in DATSET2TASKS["kobest"]:
             if fewshot:
                 loader_path = f"tasks_kogpt/datasets/kobest_fewshot_datasets.py"
             else:
                 loader_path = f"tasks_kogpt/datasets/kobest_datasets.py"
-        elif task.startswith("klue_"):
+        elif task in DATSET2TASKS["klue"]:
             if fewshot:
                 loader_path = f"tasks_kogpt/datasets/klue_fewshot_datasets.py"
             else:
                 loader_path = f"tasks_kogpt/datasets/klue_datasets.py"
-        else:
+        elif task in DATSET2TASKS["koglue"]:
             if fewshot:
                 loader_path = f"tasks_kogpt/datasets/koglue_fewshot_datasets.py"
             else:
                 loader_path = f"tasks_kogpt/datasets/koglue_datasets.py"
+        elif task in DATSET2TASKS["custom"]:
+            raise Exception(f"task '{task}' is not implemented.")
+        else:
+            raise Exception(
+                f"task '{task}' is not defined. please add the task into 'tasks_kogpt/common.py'."
+            )
         return datasets.load_dataset(
             loader_path, task, split=split, download_mode=download_mode
         )

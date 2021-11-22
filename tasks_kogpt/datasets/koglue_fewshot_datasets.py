@@ -69,7 +69,6 @@ class KoGlueFewshotConfig(datasets.BuilderConfig):
 class KoGlueFewshotDatasets(datasets.GeneratorBasedBuilder):
     """KoGLUE"""
 
-    TASKS = ["cola", "kornli", "korsts", "nsmc", "paws", "qpairs"]
     if os.getenv("SLURM_JOB_ID"):
         SUBTASK_DATASET_DIR = os.path.join(os.getenv("PWD"), "../subtask-dataset")
     else:
