@@ -2,6 +2,7 @@ import os
 import time
 import re
 import torch
+import json
 from torch.utils.data import Dataset
 import numpy as np
 from typing import List
@@ -281,8 +282,7 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
             ]
             with open(args.valid_predict_file, "w") as f:
                 for line in sorted(predict_dict, key=lambda x: x["id"]):
-                    f.write(str(line))
-                    f.write("\n")
+                    f.write(json.dumps(line) + "\n")
 
     for m in model:
         m.train()

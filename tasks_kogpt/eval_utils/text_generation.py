@@ -1,6 +1,7 @@
 import os
 import re
 import torch
+import json
 from torch.utils.data import Dataset
 import numpy as np
 from tqdm import tqdm
@@ -227,8 +228,7 @@ def calculate_correct_answers(name, model, dataloader, epoch):
             ]
             with open(args.valid_predict_file, "w") as f:
                 for line in sorted(predict_dict, key=lambda x: x["id"]):
-                    f.write(str(line))
-                    f.write("\n")
+                    f.write(json.dumps(line) + "\n")
 
         accuracy = accuracy_score(predicts, labels)
         scores = rouge.get_scores(predicts, labels, avg=True)["rouge-l"]

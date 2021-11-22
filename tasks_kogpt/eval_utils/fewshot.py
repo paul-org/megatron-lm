@@ -1,6 +1,7 @@
 import os
 import time
 import torch
+import json
 from torch.utils.data import Dataset
 import numpy as np
 from typing import List
@@ -233,16 +234,25 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
         args.orig_global_batch_size // micro_batch_size_times_data_parallel
     )
 
-    def loss_func(output_predictions, labels, tokens, loss_pad_mask, target_label_mask, output_tensor):
+    def loss_func(
+        output_predictions,
+        labels,
+        tokens,
+        loss_pad_mask,
+        target_label_mask,
+        output_tensor,
+    ):
         tokenizer_util = TokenizerUtil(get_tokenizer())
         if args.debug_print:
             print(tokenizer_util.detokenize_wo_pad(tokens, sep="\n\n"))
 
         # Compute the correct answers.(apply target-label mask)
-        loss_tensor = (
-            output_tensor.float() * target_label_mask.to(device='cuda')
+        loss_tensor = output_tensor.float() * target_label_mask.to(
+            device="cuda"
         )  # [bs, seq] target label = 1, else= 0
-        loss_wo_pad = torch.sum(loss_tensor, -1) / torch.sum(target_label_mask.to(device='cuda'), 1)  # normalize loss
+        loss_wo_pad = torch.sum(loss_tensor, -1) / torch.sum(
+            target_label_mask.to(device="cuda"), 1
+        )  # normalize loss
         assert list(loss_wo_pad.shape) == [output_tensor.shape[0]]  # [bs]
 
         loss_dict = {}
@@ -379,8 +389,7 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
             ]
             with open(args.valid_predict_file, "w") as f:
                 for line in sorted(predict_dict, key=lambda x: x["id"]):
-                    f.write(str(line))
-                    f.write("\n")
+                    f.write(json.dumps(line) + "\n")
 
         total = len(corrects)
         correct = sum(corrects)
