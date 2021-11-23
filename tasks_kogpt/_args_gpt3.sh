@@ -6,7 +6,7 @@ FINETUNE_TASKS="kobest_boolq kobest_copa kobest_sau klue_mrc klue_re klue_nli kl
 FEWSHOT_TASKS="kobest_boolq kobest_copa kobest_hellaswag klue_re klue_nli klue_sts klue_ynat"
 FEWSHOT_GEN_TASKS="kobest_boolq kobest_nsmc"
 
-DATA_VERSION_LIST="2021.6.23 2021.6.28 2021.7.23 2021.8.6"
+DATA_VERSION_LIST="2021.6.23 2021.6.28 2021.7.23 2021.8.6 2021.11.18"
 
 mkdir -p $PWD/tasks_kogpt/logs
 mkdir -p $PWD/tasks_kogpt/result
