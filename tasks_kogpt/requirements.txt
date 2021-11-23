@@ -1,6 +1,7 @@
 datasets
 flask-restful
 kss
+mlflow
 ninja
 nltk
 numpy
@@ -9,10 +10,9 @@ pybind11
 regex
 requests
 rouge
+scikit-learn
 scipy
 six
-scikit-learn
 tokenizers
 torch
 tqdm
-mlflow
