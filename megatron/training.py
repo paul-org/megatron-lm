@@ -179,8 +179,8 @@ def pretrain(train_valid_test_dataset_provider,
         # Run on test data.
         prefix = 'the end of training for test data'
         evaluate_and_print_results(prefix, forward_step_func,
-                                test_data_iterator, model,
-                                0, True)
+                                   test_data_iterator, model,
+                                   0, True)
 
     MLFlowLogger.finalize()
 
@@ -390,8 +390,6 @@ def setup_model_and_optimizer(model_provider_func, model_type=ModelType.encoder_
         torch.distributed.barrier()
         timers('load-checkpoint').start()
         args.iteration = load_checkpoint(model, optimizer, lr_scheduler)
-        # need to set train_samples to None
-        args.train_samples = None
         torch.distributed.barrier()
         timers('load-checkpoint').stop()
         timers.log(['load-checkpoint'])
@@ -714,7 +712,6 @@ def train(forward_step_func, model, optimizer, lr_scheduler,
     iteration = args.iteration
 
     timers('interval-time').start()
-
     print_datetime('before the start of training step')
     report_memory_flag = True
     while iteration < args.train_iters:
@@ -994,7 +991,7 @@ def build_train_valid_test_data_iterators(
         else:
             train_samples = args.train_iters * args.global_batch_size
         eval_iters = (args.train_iters // args.eval_interval + 1) * \
-                    args.eval_iters
+                     args.eval_iters
         test_iters = args.eval_iters
         train_val_test_num_samples = [train_samples,
                                     eval_iters * args.global_batch_size,
