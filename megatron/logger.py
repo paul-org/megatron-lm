@@ -3,6 +3,7 @@ import os
 import mlflow
 import mlflow.pytorch
 
+from typing import Any, Dict, Optional
 from megatron import is_last_rank
 
 
@@ -35,25 +36,25 @@ class MLFlowLogger():
 
 
     @staticmethod
-    def log_metrics(metrics):
+    def log_metrics(metrics: Dict[str, float], step: Optional[int] = None):
         if is_last_rank():
             if mlflow.active_run():
                 for key, value in metrics.items():
-                    MLFlowLogger.log_metric(key, value)
+                    MLFlowLogger.log_metric(key, value, step)
 
 
     @staticmethod
-    def log_hparam(key, value):
+    def log_hparam(key: str, value: Any):
         if is_last_rank():
             if mlflow.active_run():
                 mlflow.log_param(key, value)
 
 
     @staticmethod
-    def log_metric(key, value):
+    def log_metric(key: str, value: float, step: Optional[int] = None):
         if is_last_rank():
             if mlflow.active_run():
-                mlflow.log_metric(key, float(value))
+                mlflow.log_metric(key, float(value), step)
 
 
     @staticmethod

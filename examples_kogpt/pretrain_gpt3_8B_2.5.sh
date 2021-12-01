@@ -18,7 +18,7 @@ LOG_PATH=$PWD/logs
 ENROOT_IMAGE_PATH=$PWD/enroot_image
 CHECKPOINT_PATH=$PWD/checkpoints/gpt3_8B_2.5_new
 IDX_PATH=$PWD/idx
-TOK_PATH=$PWD/tools/kogpt2.5.0_tokenizer-51200.json
+TOK_PATH=$PWD/tokenizer/kogpt2.5.0_tokenizer-51200.json
 TENSORBOARD_PATH=$CHECKPOINT_PATH
 
 PREFIX=/t2slurm/dataset/megatron/BIN/2.5

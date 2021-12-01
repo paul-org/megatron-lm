@@ -37,6 +37,7 @@ from megatron import print_rank_0
 from megatron import print_rank_last
 from megatron.checkpointing import load_checkpoint
 from megatron.checkpointing import save_checkpoint
+from megatron.logger import MLFlowLogger
 from megatron.model import Float16Module
 from megatron.model import ModelType
 from megatron.optimizer import get_megatron_optimizer
@@ -146,6 +147,9 @@ def pretrain(train_valid_test_dataset_provider,
         timers('ppl data iterators').stop()
         print_datetime('after ppl dataloaders are built')
 
+    # Initialize MLFlow
+    MLFlowLogger.initialize(f"GLM pretrain")
+    MLFlowLogger.log_hparams(args)
     if is_last_rank():
         save_settings(args)
 
@@ -169,6 +173,7 @@ def pretrain(train_valid_test_dataset_provider,
 
     if args.save and iteration != 0:
         save_checkpoint(iteration, model, optimizer, lr_scheduler)
+        MLFlowLogger.save_checkpoint(model, "Pretrain Model")
 
     if args.do_test:
         # Run on test data.
@@ -176,6 +181,8 @@ def pretrain(train_valid_test_dataset_provider,
         evaluate_and_print_results(prefix, forward_step_func,
                                    test_data_iterator, model,
                                    0, True)
+
+    MLFlowLogger.finalize()
 
 
 def save_settings(args):
@@ -650,6 +657,8 @@ def training_log(loss_dict, total_loss_dict, learning_rate, iteration,
             report_memory_flag = False
         timers.log(timers_to_log, normalizer=args.log_interval)
 
+    MLFlowLogger.log_metrics(loss_dict, args.consumed_train_samples)
+
     return report_memory_flag
 
 
@@ -809,6 +818,9 @@ def evaluate(forward_step_func, data_iterator, model, verbose=False):
 
     for key in total_loss_dict:
         total_loss_dict[key] /= args.eval_iters * get_num_microbatches()
+
+    for k, v in total_loss_dict.items():
+        MLFlowLogger.log_metric('valid %s' % k, v)
 
     return total_loss_dict
 
