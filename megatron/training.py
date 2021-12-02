@@ -55,6 +55,7 @@ from megatron.schedules import get_forward_backward_func
 from megatron.utils import report_memory
 
 
+
 def print_datetime(string):
     """Note that this call will sync across all ranks."""
     torch.distributed.barrier()
