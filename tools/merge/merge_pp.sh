@@ -6,14 +6,15 @@
 #SBATCH --output=logs/%j.%x.info.log
 #SBATCH --error=logs/%j.%x.error.log
 
-if [ $# -eq 0 ]; then
-    MODEL_SIZE=125M
-    POST_FIX=0.1.6
-else
-    MODEL_SIZE=$1
-    POST_FIX=$2
+if (( $# < 1 )); then
+    echo "Usage: tools/merge/merge_pp.sh <model size> <data version>"
+    exit 1
 fi
-MODEL_PATH=$PWD/checkpoints/gpt3_${MODEL_SIZE}_${POST_FIX}
+
+MODEL_SIZE=$1
+DATA_VERSION=$2
+
+MODEL_PATH=$PWD/checkpoints/gpt3_${MODEL_SIZE}_${DATA_VERSION}
 ITER_NUM=`cat ${MODEL_PATH}/latest_checkpointed_iteration.txt`
 printf -v ITER "%07d" $ITER_NUM
 LOG_PATH=$PWD/logs
@@ -69,7 +70,7 @@ else
 
         run_cmd="mkdir -p ${MODEL_PATH}/pp_merged/iter_${ITER}/mp_rank_0${mp_idx}/ &&
             echo ${ITER} > ${MODEL_PATH}/pp_merged/latest_checkpointed_iteration.txt &&
-            python -u $PWD/tools/merge/merge_pp_partitions.py \
+            PYTHONPATH=$PWD python -u $PWD/tools/merge/merge_pp_partitions.py \
             --num-layers $NUM_LAYER \
             --pipeline-model-parallel-size $PP_SIZE \
             --pipeline-model-paths $PP_MODEL_PATH \
