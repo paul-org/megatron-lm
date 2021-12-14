@@ -16,13 +16,19 @@ import json
 import sys
 import requests
 
+TOKENS_TO_GENERATE = 64  # default
+
 
 if __name__ == "__main__":
-    url = sys.argv[1]
+    ip = sys.argv[1]
+    url = f"http://{ip}:5000/api"
     while True:
-        sentence = input("Enter prompt: ")
-        data = json.dumps({"sentences": [sentence]})
+        prompt = input("Enter prompt (type \"quit\" to quit): ")
+        if prompt.strip() == "quit":
+            sys.exit(0)
+
+        data = json.dumps({"prompts": [prompt], "tokens_to_generate": TOKENS_TO_GENERATE})
         response = requests.put(url, data, headers={"Content-Type": "application/json"})
-        resp_sentences = response.json()
-        print("Megatron Response: ")
-        print(resp_sentences["sentences"][0])
+        resp_json = response.json()
+        print("Megatron-LM: ")
+        print(resp_json["text"][0])
