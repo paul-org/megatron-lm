@@ -303,6 +303,7 @@ class _KoGPTTokenizer(AbstractTokenizer):
         self.eod_id = self.tokenizer.token_to_id('</d>')
         self.eos_id = self.tokenizer.token_to_id('</s>')
         self.pad_id = self.tokenizer.token_to_id('<pad>')
+        self._inv_vocab = {v: k for k, v in self.vocab.items()}
 
         self._inv_vocab = {v: k for k, v in self.vocab.items()}
 
