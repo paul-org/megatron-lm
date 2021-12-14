@@ -55,3 +55,4 @@ def main():
     args = get_args()
 
     evaluate_f1(args.guess_file, args.answer_file)
+
