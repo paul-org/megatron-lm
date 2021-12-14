@@ -66,7 +66,7 @@ def _cross_entropy_forward_step(batch, model):
 
    # Forward model.
     output_tensor = model(images)
-
+  
     return output_tensor, partial(cross_entropy_loss_func, labels)
 
 

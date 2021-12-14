@@ -140,20 +140,6 @@ def parse_args(extra_args_provider=None, defaults={},
         else:
             setattr(args, key, defaults[key])
 
-    # Set input defaults.
-    for key in defaults:
-        # For default to be valid, it should not be provided in the
-        # arguments that are passed to the program. We check this by
-        # ensuring the arg is set to None.
-        if getattr(args, key) is not None:
-            if args.rank == 0:
-                print('WARNING: overriding default arguments for {key}:{v} \
-                       with {key}:{v2}'.format(key=key, v=defaults[key],
-                                               v2=getattr(args, key)),
-                                               flush=True)
-        else:
-            setattr(args, key, defaults[key])
-
     # Batch size.
     assert args.micro_batch_size is not None
     assert args.micro_batch_size > 0
@@ -305,13 +291,6 @@ def parse_args(extra_args_provider=None, defaults={},
 
     _print_args(args)
     return args
-
-
-def add_parsers(parser, argument_list):
-    """Add multiple parsers"""
-    for arg in argument_list:
-        parser = arg(parser)
-    return parser
 
 
 def _print_args(args):

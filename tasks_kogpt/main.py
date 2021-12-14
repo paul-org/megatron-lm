@@ -25,7 +25,6 @@ sys.path.append(
 
 from functools import partial
 from megatron import get_args
-from megatron.arguments import add_parsers
 from megatron.initialize import initialize_megatron
 from tools.run_text_generation_server import add_text_generate_args
 from tasks_kogpt.common import TASKS, CATEGORY2TASKS
@@ -145,6 +144,13 @@ def get_tasks_args(parser):
         help="Number of blocks to use as top-k during retrieval",
     )
 
+    return parser
+
+
+def add_parsers(parser, argument_list):
+    """Add multiple parsers"""
+    for arg in argument_list:
+        parser = arg(parser)
     return parser
 
 
