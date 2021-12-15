@@ -18,6 +18,10 @@ MODEL_PATH=$PWD/checkpoints/gpt3_${MODEL_SIZE}_${POST_FIX}
 TOK_MODEL=$PWD/tokenizer/kogpt2.5.0_tokenizer-51200.json
 CHECKPOINT_PATH=${MODEL_PATH}/pp_merged
 
+ITER_NUM=`cat ${MODEL_PATH}/latest_checkpointed_iteration.txt`
+# printf -v ITER "%07d" $ITER_NUM
+ITER=${ITER_NUM}
+
 if [ -f tools/merge/args_models.sh ]; then
     source tools/merge/args_models.sh
 else
@@ -29,8 +33,8 @@ NUM_LAYER=$(eval "echo $((LAYER_NUM_${MODEL_SIZE}))")
 HIDDEN_SIZE=$(eval "echo $((HIDDEN_SIZE_${MODEL_SIZE}))")
 NUM_ATTENTION_HEADS=$(eval "echo $((NUM_ATTENTION_HEADS_${MODEL_SIZE}))")
 
-TOTAL_SIZE=$(find ${MODEL_PATH}/iter_*/*/model_optim_rng.pt | wc -l)
-PP_SIZE=$(find ${MODEL_PATH}/iter_*/*/model_optim_rng.pt | grep mp_rank_00 | wc -l)
+TOTAL_SIZE=$(find ${MODEL_PATH}/iter_${ITER}/*/model_optim_rng.pt | wc -l)
+PP_SIZE=$(find ${MODEL_PATH}/iter_${ITER}/*/model_optim_rng.pt | grep mp_rank_00 | wc -l)
 TP_SIZE=$((TOTAL_SIZE/PP_SIZE))
 
 echo "${MODEL_SIZE} NUM_LAYER: $NUM_LAYER"

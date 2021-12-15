@@ -16,7 +16,8 @@ DATA_VERSION=$2
 
 MODEL_PATH=$PWD/checkpoints/gpt3_${MODEL_SIZE}_${DATA_VERSION}
 ITER_NUM=`cat ${MODEL_PATH}/latest_checkpointed_iteration.txt`
-printf -v ITER "%07d" $ITER_NUM
+# printf -v ITER "%07d" ${ITER_NUM}
+ITER=${ITER_NUM}
 LOG_PATH=$PWD/logs
 ENROOT_IMAGE_PATH=$PWD/enroot_image
 
