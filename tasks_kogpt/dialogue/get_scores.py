@@ -175,6 +175,7 @@ def calculate_metric_scores(name, model, dataset, epoch, output_predictions):
             os.makedirs(os.path.dirname(args.sample_output_file), exist_ok=True)
             fname_out = open(args.sample_output_file, "w+")
 
+    context_list = []
     pred_tokens_list, label_tokens_list = [], []
     pred_list, label_list = [], []
 
@@ -254,6 +255,7 @@ def calculate_metric_scores(name, model, dataset, epoch, output_predictions):
 
                     prediction = tokenizer.detokenize(decode_tokens[context_length:sep_idx])
 
+                    context_list += [raw_text]
                     label_tokens_list += [tokenizer.tokenize(dataset[data_idx]['label'])]
                     pred_tokens_list += [decode_tokens]
                     label_list += [dataset[data_idx]['label']]
@@ -282,8 +284,9 @@ def calculate_metric_scores(name, model, dataset, epoch, output_predictions):
             total_bleu = corpus_bleu(refs, hyps)
 
             results = []
-            for label, pred, bleu in zip(label_list, pred_list, bleu_scores):
+            for context, label, pred, bleu in zip(context_list, label_list, pred_list, bleu_scores):
                 results += [{
+                    'CONTEXT': context,
                     'REF': label,
                     'HYP': pred,
                     'BLEU': bleu,
@@ -295,4 +298,8 @@ def calculate_metric_scores(name, model, dataset, epoch, output_predictions):
             print('TOTAL BLEU: %.6f' % total_bleu)
 
             with open(args.save + '/test_result.json', 'w') as f:
-                f.write(json.dumps(results, ensure_ascii=False))
+                f.write(json.dumps(
+                    results,
+                    indent=4,
+                    ensure_ascii=False,
+                ))
