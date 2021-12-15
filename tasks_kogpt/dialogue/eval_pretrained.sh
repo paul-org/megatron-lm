@@ -1,11 +1,11 @@
 #!/bin/bash
 
+TASK="dialogue"
+CHECKPOINT_PATH=checkpoints/${TASK}
 source "tasks_kogpt/_args_gpt3_125M.sh"
 
-TASK="dialogue"
 TRAIN_DATA="../subtask-dataset/dialogue/train.jsonl"
 VALID_DATA="../subtask-dataset/dialogue/test.jsonl"
-CHECKPOINT_PATH=checkpoints/$TASK
 
 python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks_kogpt/main.py \
     --task $TASK \
