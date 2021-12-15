@@ -304,6 +304,8 @@ class _KoGPTTokenizer(AbstractTokenizer):
         self.eos_id = self.tokenizer.token_to_id('</s>')
         self.pad_id = self.tokenizer.token_to_id('<pad>')
 
+        self._inv_vocab = {v: k for k, v in self.vocab.items()}
+
 
     @property
     def vocab_size(self):
@@ -315,7 +317,7 @@ class _KoGPTTokenizer(AbstractTokenizer):
 
     @property
     def inv_vocab(self):
-        return {v: k for k, v in self.vocab.items()}
+        return self._inv_vocab
 
     def tokenize(self, text, **kwargs):
         return self.tokenizer.encode(text, **kwargs).ids
