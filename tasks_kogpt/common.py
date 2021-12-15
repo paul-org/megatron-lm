@@ -27,6 +27,7 @@ DATSET2TASKS = {
         "qpairs",
     ],
     "custom": [
+        "dialogue"
         # "dacon_sum",  # not implemented
         # "sk_marketing_mms",  # not implemented
     ],
