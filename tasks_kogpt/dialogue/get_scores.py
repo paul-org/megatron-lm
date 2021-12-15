@@ -2,6 +2,9 @@ import os
 import json
 from collections import OrderedDict
 
+from nltk.translate.bleu_score import sentence_bleu
+from nltk.translate.bleu_score import corpus_bleu
+
 import numpy as np
 from sklearn.metrics import precision_recall_fscore_support, accuracy_score
 import torch
@@ -263,13 +266,33 @@ def calculate_metric_scores(name, model, dataset, epoch, output_predictions):
             raw_text = None
 
         if mpu.get_tensor_model_parallel_rank() == 0 and mpu.is_pipeline_first_stage():
-            accuracy = accuracy_score(prediction_list, label_list)
-            precision, recall, f1, support = precision_recall_fscore_support(
-                y_true=np.array(prediction_list),
-                y_pred=np.array(label_list),
-                average="weighted",
-                beta=1.0,
-                zero_division=0,
-            )
-            if args.valid_metric_file:
-                pass
+            # >>> list_of_references = [[ref1a, ref1b, ref1c], [ref2a]]
+            # >>> hypotheses = [hyp1, hyp2]
+            # >>> corpus_bleu(list_of_references, hypotheses) 
+            # 0.5920...
+            refs, hyps = [], []
+            bleu_scores = []
+            for idx, (label_tokens, pred_tokens) in enumerate(zip(label_tokens_list, pred_tokens_list)):
+                ref = [list(map(str, label_tokens))]
+                hyp = list(map(str, pred_tokens))
+
+                refs +=[ref]
+                hyps += [hyp]
+                bleu_scores += [sentence_bleu(ref, hyp)]
+            total_bleu = corpus_bleu(refs, hyps)
+
+            results = []
+            for label, pred, bleu in zip(label_list, pred_list, bleu_scores):
+                results += [{
+                    'REF': label,
+                    'HYP': pred,
+                    'BLEU': bleu,
+                }]
+            results = {
+                'RESULT': results,
+                'TOTAL_BLEU': total_bleu,
+            }
+            print('TOTAL BLEU: %.6f' % total_bleu)
+
+            with open(args.save + '/test_result.json', 'w') as f:
+                f.write(json.dumps(results))
