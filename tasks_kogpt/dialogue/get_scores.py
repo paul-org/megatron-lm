@@ -80,7 +80,7 @@ def process_single_datapath(
         # Each utterence from 2nd speaker becomes label.
         for j in range(1, len(session), 2):
             context = sep.join(session[:j]) + sep + session[j][:len(human_speaker_id.strip())]
-            label = session[j][len(human_speaker_id.strip()):]
+            label = session[j][len(human_speaker_id):]
             
             context_ids = tokenizer.tokenize(context)
             label_ids = tokenizer.tokenize(label)
