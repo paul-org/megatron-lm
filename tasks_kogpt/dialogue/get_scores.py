@@ -267,31 +267,4 @@ def calculate_metric_scores(name, model, dataset, epoch, output_predictions):
                 zero_division=0,
             )
             if args.valid_metric_file:
-                metric_file = MetricFile(args.valid_metric_file)
-                dataset = args.valid_dataset if args.task == "ppl" else args.task
-                row = OrderedDict(
-                    {
-                        "model": metric_file.model_name,
-                        "task": args.task,
-                        "task_type": MetricFile.get_task_type(args),
-                        "dataset": dataset,  # for ppl evaluation
-                        "epoch": epoch + 1,  # finetune>0, else=0
-                        "fewshot-k": args.fewshot_k,  # fewshot>=0, else=None
-                        "total": len(prediction_list),
-                        "correct": int(len(prediction_list) * accuracy),
-                        "accuracy": accuracy * 100,
-                        "precision": precision * 100,
-                        "recall": recall * 100,
-                        "f1": f1 * 100,
-                    }
-                )
-                metric_file.append_to_tsv(row)
-
-                fewshot_info = f"k={args.fewshot_k}" if args.fewshot_k else ""
-            print(
-                f" > |epoch: {epoch}| metrics for {name} {fewshot_info}"
-                f" | accuracy = {accuracy*100:.2f} %"
-                f" | precision = {precision*100:.2f} %"
-                f" | recall = {recall*100:.2f} %"
-                f" | f1 = {f1*100:.2f} %"
-            )
+                pass
