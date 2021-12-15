@@ -1,6 +1,7 @@
 #!/bin/bash
 MODEL_SIZE=$1
-TASK=$2
+DATA_VERSION=$2
+TASK=$3
 
 source "$PWD/tasks_kogpt/_args_gpt3.sh"
 exit_code=$?
@@ -40,7 +41,6 @@ if [ "$TASK" == "" ]; then
                 --micro-batch-size $MICRO_BATCH_SIZE \
                 --greedy \
                 --gen-based-eval \
-                --recompute \
                 $MODEL_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
             exit_code=$?
             if [ $exit_code -ne 0 ]; then
@@ -66,7 +66,6 @@ else
             --micro-batch-size $MICRO_BATCH_SIZE \
             --greedy \
             --gen-based-eval \
-            --recompute \
            $MODEL_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
         exit_code=$?
         if [ $exit_code -ne 0 ]; then
