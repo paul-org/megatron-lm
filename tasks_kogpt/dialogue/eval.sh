@@ -5,7 +5,6 @@ SLURM_JOB_ID=$2
 
 TASK="dialogue"
 CHECKPOINT_PATH=checkpoints/${TASK}
-DATA_VERSION=0.1.6
 
 source "tasks_kogpt/_args_gpt3_${MODEL_SIZE}.sh"
 
@@ -21,4 +20,7 @@ python -m torch.distributed.launch $EVAL_DISTRIBUTED_ARGS tasks_kogpt/main.py \
     --valid-data $VALID_DATA \
     --micro-batch-size $MICRO_BATCH_SIZE \
     $EVAL_MODEL_ARGS \
-    --pretrained-checkpoint $EVAL_PRETRAINED_CHECKPOINT
+    --pretrained-checkpoint $EVAL_PRETRAINED_CHECKPOINT \
+    --top_p 0.9 \
+    --top_k 8 \
+    --temperature 1.0
