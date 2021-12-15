@@ -1,14 +1,17 @@
 #!/bin/bash
 
+MODEL_SIZE=$1
+SLURM_JOB_ID=$2
+
 TASK="dialogue"
 CHECKPOINT_PATH=checkpoints/${TASK}
 DATA_VERSION=0.1.6
 
-source "tasks_kogpt/_args_gpt3_18B.sh"
+source "tasks_kogpt/_args_gpt3_${MODEL_SIZE}.sh"
 
 VALID_DATA="../subtask-dataset/dialogue/fewshot/test.k0.jsonl"
 
-PRETRAINED_CHECKPOINT="$PWD/checkpoints/dialogue_18B.1404"
+PRETRAINED_CHECKPOINT="$PWD/checkpoints/dialogue_${MODEL_SIZE}.${SLURM_JOB_ID}"
 EVAL_PRETRAINED_CHECKPOINT="$PRETRAINED_CHECKPOINT/pp_merged"
 
 python -m torch.distributed.launch $EVAL_DISTRIBUTED_ARGS tasks_kogpt/main.py \
