@@ -66,7 +66,7 @@ def model_provider(pre_process=True, post_process=True):
     print_rank_0('building multichoice model for dialogue ...')
     model = GPTModel(
         num_tokentypes=0,
-        parallel_output=True,
+        parallel_output=False,
         pre_process=pre_process,
         post_process=post_process,
     )
@@ -197,9 +197,26 @@ def evaluate_and_print_results_for_ppl(
             f.write('\n'.join(log))
 
 
+def metrics_func_provider2():
+    """Privde metrics callback function."""
+    args = get_args()
+    tokenizer = get_tokenizer()
+
+    def single_dataset_provider(datapath):
+        return DialogueEvaluationDataset(
+            'dialogue_valid_metric',
+            args.valid_data[0],
+            tokenizer,
+            args.seq_length,
+        )
+
+    return dialogue_eval_func_provider(single_dataset_provider)
+
+
 def main():
     args = get_args()
     args.epochs = 1
+    args.activations_checkpoint_method = None
 
     finetune(
         train_valid_datasets_provider,
@@ -208,20 +225,12 @@ def main():
         end_of_epoch_callback_provider=metrics_func_provider,
     )
 
-    train_dataset, valid_dataset = train_valid_datasets_provider()
-    train_dataloader, valid_dataloader = _build_train_valid_dataloaders(
-        train_dataset,
-        valid_dataset,
-    )
-    model, _, _ = setup_model_and_optimizer(model_provider)
-
-    evaluate_and_print_results_for_ppl(
-        prefix='END',
-        forward_step_func=_cross_entropy_forward_step,
-        data_iterator_list=[(
-            valid_dataset.dataset_name,
-            valid_dataloader,
-        )],
-        model=model,
-        iteration=0,
+    args.epochs = 0
+    args.consumed_train_samples = 0
+    args.consumed_valid_samples = 0
+    finetune(
+        train_valid_datasets_provider,
+        model_provider,
+        forward_step=_cross_entropy_forward_step,
+        end_of_epoch_callback_provider=metrics_func_provider2,
     )

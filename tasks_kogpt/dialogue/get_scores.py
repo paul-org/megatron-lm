@@ -7,18 +7,16 @@ from nltk.translate.bleu_score import sentence_bleu
 from nltk.translate.bleu_score import corpus_bleu
 
 import numpy as np
-from sklearn.metrics import precision_recall_fscore_support, accuracy_score
 import torch
 from torch.utils.data import Dataset
 
 from megatron import get_args
 from megatron import print_rank_0
-from megatron import print_rank_last
 from megatron import get_tokenizer
 from megatron import mpu
 
 from tasks_kogpt.utils.metric_file import MetricFile
-from megatron.text_generation_utils import get_token_stream
+from megatron.text_generation_utils import generate
 
 
 def build_gpt_subtask_sample(
@@ -32,11 +30,11 @@ def build_gpt_subtask_sample(
     label_ids = np.array(label_ids, dtype=np.int64)
 
     sample = {
+        'uid': int(unique_id),
         'context': context,
         'context_ids': context_ids,
         'label': label,
         'label_ids': label_ids,
-        'uid': int(unique_id),
     }
 
     return sample
@@ -170,16 +168,14 @@ def calculate_metric_scores(name, model, dataset, epoch, output_predictions):
     args = get_args()
     tokenizer = get_tokenizer()
 
-    max_label_token_len = max([len(_data['label']) for _data in dataset])
+    max_label_token_len = max([len(_data['label_ids']) for _data in dataset])
 
     # args setting for text generation
-    args.out_seq_length = max_label_token_len
     args.micro_batch_size = 1  # micro batch size should be 1 for text generation
 
     model = model[0]
 
     if mpu.is_pipeline_first_stage() and mpu.get_tensor_model_parallel_rank() == 0:
-        input_pos = 0
         if args.sample_output_file:
             os.makedirs(os.path.dirname(args.sample_output_file), exist_ok=True)
             fname_out = open(args.sample_output_file, "w+")
@@ -191,18 +187,12 @@ def calculate_metric_scores(name, model, dataset, epoch, output_predictions):
     model.eval()
     with torch.no_grad():
         for data_idx in range(len(dataset)):
-            terminate_runs = 0
-            raw_text_len = 0
-
             if (
                 mpu.is_pipeline_first_stage()
                 and mpu.get_tensor_model_parallel_rank() == 0
             ):
                 raw_text = dataset[data_idx]["context"]
-                input_pos += 1
-                raw_text_len = len(raw_text)
-                context_tokens = tokenizer.tokenize(raw_text)
-                context_length = len(context_tokens)
+                context_length = len(dataset[data_idx]["context_ids"])
 
                 if context_length >= args.seq_length:
                     print(
@@ -213,73 +203,38 @@ def calculate_metric_scores(name, model, dataset, epoch, output_predictions):
                     )
                     continue
             else:
-                context_tokens = tokenizer.tokenize("EMPTY TEXT")
+                raw_text = ""
                 context_length = 0
 
-            input_info = [terminate_runs, raw_text_len, context_length]
-            input_info_tensor = torch.cuda.LongTensor(input_info)
-            torch.distributed.all_reduce(
-                input_info_tensor, group=mpu.get_model_parallel_group()
-            )
-            terminate_runs = input_info_tensor[0].item()
-            raw_text_len = input_info_tensor[1].item()
-            context_length = input_info_tensor[2].item()
-
-            # For pipeline parallel we send context tokens to other stages
-            # so they get the lengths correct
-            if (
-                mpu.get_tensor_model_parallel_rank() == 0
-                and args.pipeline_model_parallel_size > 1
-            ):
-                if mpu.is_pipeline_first_stage():
-                    src = mpu.get_pipeline_model_parallel_first_rank()
-                    group = mpu.get_pipeline_model_parallel_group()
-                    context_tokens_tensor = torch.cuda.LongTensor(context_tokens)
-                    torch.distributed.broadcast(context_tokens_tensor, src, group)
-                else:
-                    src = mpu.get_pipeline_model_parallel_first_rank()
-                    group = mpu.get_pipeline_model_parallel_group()
-                    context_tokens_tensor = torch.empty(
-                        context_length,
-                        dtype=torch.int64,
-                        device=torch.device("cuda"),
-                    )
-                    torch.distributed.broadcast(context_tokens_tensor, src, group)
-                    context_tokens = context_tokens_tensor.cpu().numpy().tolist()
-
-            token_stream = get_token_stream(model, [context_tokens])
-            for _, decode_tokens in enumerate(token_stream):
-                pass
+            _, _, _, _, decode_tokens = generate(model, [raw_text], max_label_token_len)
+            decode_token = decode_tokens[0]
 
             sep_id = tokenizer.tokenize('<unused0>')[0]
             if mpu.get_tensor_model_parallel_rank() == 0:
                 if mpu.is_pipeline_first_stage():
-                    decode_tokens, _ = decode_tokens
-                    decode_tokens = decode_tokens[0].cpu().numpy().tolist()
-                    sep_idx = len(decode_tokens)
-                    for i in range(context_length, len(decode_tokens), 1):
-                        if decode_tokens[i] == sep_id:
-                            sep_idx = i
-                            break
+                    try:
+                        sep_idx = context_length + decode_token[context_length:].index(sep_id)
+                    except ValueError:
+                        sep_idx = len(decode_token)
 
-                    prediction = tokenizer.detokenize(decode_tokens[context_length:sep_idx])
+                    prediction = tokenizer.detokenize(decode_token[context_length:sep_idx])
 
                     context_list += [raw_text]
                     label_tokens_list += [tokenizer.tokenize(dataset[data_idx]['label'])]
-                    pred_tokens_list += [decode_tokens]
+                    pred_tokens_list += [decode_token[context_length:sep_idx]]
                     label_list += [dataset[data_idx]['label']]
                     pred_list += [prediction.strip()]
 
-                    # print('CONTEXT:', raw_text.strip())
-                    # print('REF:', dataset[data_idx]['label'].strip())
-                    # print('HYP:', prediction.strip())
+                    print('CONTEXT:', raw_text.strip())
+                    print('REF:', dataset[data_idx]['label'].strip())
+                    print('HYP:', prediction.strip())
 
             raw_text = None
 
         if mpu.get_tensor_model_parallel_rank() == 0 and mpu.is_pipeline_first_stage():
             # >>> list_of_references = [[ref1a, ref1b, ref1c], [ref2a]]
             # >>> hypotheses = [hyp1, hyp2]
-            # >>> corpus_bleu(list_of_references, hypotheses) 
+            # >>> corpus_bleu(list_of_references, hypotheses)
             # 0.5920...
             refs, hyps = [], []
             bleu_scores = []
@@ -287,7 +242,7 @@ def calculate_metric_scores(name, model, dataset, epoch, output_predictions):
                 ref = [list(map(str, label_tokens))]
                 hyp = list(map(str, pred_tokens))
 
-                refs +=[ref]
+                refs += [ref]
                 hyps += [hyp]
                 bleu_scores += [sentence_bleu(ref, hyp)]
             total_bleu = corpus_bleu(refs, hyps)
