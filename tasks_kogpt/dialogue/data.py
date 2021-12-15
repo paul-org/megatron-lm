@@ -61,9 +61,8 @@ def process_single_datapath(
             input_ids += tokenizer.tokenize(utter)
             loss_mask += [0 if idx % 2 == 0 else 1] * len(tokenizer.tokenize(utter))
 
-            if idx < len(session) - 1:
-                input_ids += tokenizer.tokenize(sep)
-                loss_mask += [0 if idx % 2 == 0 else 1]
+            input_ids += tokenizer.tokenize(sep)
+            loss_mask += [0 if idx % 2 == 0 else 1]
 
         # add a single <EOD> without loss masking.
         input_ids += [ignore_idx]
