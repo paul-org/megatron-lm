@@ -296,7 +296,7 @@ def _train(
             losses_dict, skipped_iter, grad_norm, num_zeros_in_grad = out
             iteration += 1
 
-            MLFlowLogger.log_metrics(losses_dict)
+            MLFlowLogger.log_metrics(losses_dict, step=iteration_)
 
             # Logging.
             params_norm = None

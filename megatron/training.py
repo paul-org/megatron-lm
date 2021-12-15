@@ -821,9 +821,6 @@ def evaluate(forward_step_func, data_iterator, model, verbose=False):
     for key in total_loss_dict:
         total_loss_dict[key] /= args.eval_iters * get_num_microbatches()
 
-    for k, v in total_loss_dict.items():
-        MLFlowLogger.log_metric('valid %s' % k, v)
-
     return total_loss_dict
 
 
@@ -896,6 +893,12 @@ def evaluate_and_print_results(prefix, forward_step_func,
                                   iteration)
                 writer.add_scalar('{} validation ppl vs samples'.format(key),
                                   ppl, args.consumed_train_samples)
+
+        MLFlowLogger.log_metric(
+            'valid %s' % key,
+            total_loss_dict[key].item(),
+            step=iteration,
+        )
 
     length = len(string) + 1
     print_rank_last('-' * length)
