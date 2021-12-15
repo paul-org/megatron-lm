@@ -1,7 +1,6 @@
 import os
 import json
 import re
-from collections import OrderedDict
 
 # from nltk.translate.bleu_score import sentence_bleu
 # from nltk.translate.bleu_score import corpus_bleu
@@ -179,16 +178,62 @@ def dialogue_eval_func_provider(single_dataset_provider):
     return metrics_func
 
 
+def _batch_generator(dataset):
+    args = get_args()
+    batch = []
+    for sample in dataset:
+        if (
+                mpu.is_pipeline_first_stage()
+                and mpu.get_tensor_model_parallel_rank() == 0
+        ):
+            context_length, context, label = len(sample["context_ids"]), sample['context'], sample['label']
+        else:
+            context_length, context, label = len(sample["context_ids"]), "", ""
+
+        if context_length >= args.seq_length:
+            # check this for all rank for prevent starvation
+            print_rank_0(
+                f"\nContext length {context_length}"
+                "\nPlease give smaller context. the context is longer than sequence length"
+            )
+            continue
+
+        context = context.strip()
+        label = label.strip()
+        batch.append((context_length, context, label))
+        if len(batch) >= args.micro_batch_size:
+            context_length_list, context_list, label_list = zip(*batch)
+            yield list(context_length_list), list(context_list), list(label_list)
+            batch = []
+
+    if batch:
+        # yield last batch
+        context_length_list, context_list, label_list = zip(*batch)
+        yield list(context_length_list), list(context_list), list(label_list)
+
+
 def calculate_metric_scores(name, model, dataset, epoch, output_predictions):
     """Calculate correct over total answers and return prediction if the
     `output_predictions` is true."""
     args = get_args()
     tokenizer = get_tokenizer()
 
-    max_label_token_len = max([len(_data['label_ids']) for _data in dataset])
+    sep_id = tokenizer.tokenize('<unused0>')[0]
+    args.eos_id = sep_id
+
+    #max_label_token_len = max([len(_data['label_ids']) for _data in dataset])
 
     # args setting for text generation
-    args.micro_batch_size = 1  # micro batch size should be 1 for text generation
+    # fix : batch processing is work well,
+    # for test this,
+    # run args.micro_batch_size = 1 vs args.micro_batch_size = 16
+    # with '--greedy' option (if batch enabled, sampling random state will changed)
+    # and get diff of two result.
+
+    #args.micro_batch_size = 1  # micro batch size should be 1 for text generation
+
+    origin_batch_size = args.micro_batch_size
+    args.micro_batch_size *= 4  # maybe work, GPU memory will OK because this processing has no gradients. 
 
     model = model[0]
 
@@ -203,50 +248,47 @@ def calculate_metric_scores(name, model, dataset, epoch, output_predictions):
 
     model.eval()
     with torch.no_grad():
-        for data_idx in range(len(dataset)):
+        all_length = len(dataset)
+        proceed = 0
+
+        for iter_idx, batch in enumerate(_batch_generator(dataset)):
+            context_length_arr, raw_text_arr, label_arr = batch
+            decode_tokens_arr = generate(model, raw_text_arr, args.seq_length)
+
             if (
-                mpu.is_pipeline_first_stage()
-                and mpu.get_tensor_model_parallel_rank() == 0
+                mpu.get_tensor_model_parallel_rank() == 0
+                and mpu.is_pipeline_first_stage()
             ):
-                raw_text = dataset[data_idx]["context"]
-                context_length = len(dataset[data_idx]["context_ids"])
+                assert decode_tokens_arr is not None
+                decode_tokens_arr = decode_tokens_arr[-1]
+                assert len(decode_tokens_arr) == len(raw_text_arr)
 
-                if context_length >= args.seq_length:
-                    print(
-                        "\nContext length",
-                        context_length,
-                        "\nPlease give smaller context. the context is longer than sequence length",
-                        flush=True,
-                    )
-                    continue
-            else:
-                raw_text = ""
-                context_length = 0
-
-            _, _, _, _, decode_tokens = generate(model, [raw_text], max_label_token_len)
-            decode_token = decode_tokens[0]
-
-            sep_id = tokenizer.tokenize('<unused0>')[0]
-            if mpu.get_tensor_model_parallel_rank() == 0:
-                if mpu.is_pipeline_first_stage():
+                for decode_token, context_length, raw_text, label in zip(decode_tokens_arr,
+                                                                         context_length_arr,
+                                                                         raw_text_arr,
+                                                                         label_arr):
                     try:
                         sep_idx = context_length + decode_token[context_length:].index(sep_id)
                     except ValueError:
                         sep_idx = len(decode_token)
 
-                    prediction = tokenizer.detokenize(decode_token[context_length:sep_idx])
+                    decode_token = decode_token[context_length:sep_idx]
+                    prediction = tokenizer.detokenize(decode_token).strip()
 
                     context_list += [raw_text]
-                    label_tokens_list += [tokenizer.tokenize(dataset[data_idx]['label'])]
-                    pred_tokens_list += [decode_token[context_length:sep_idx]]
-                    label_list += [dataset[data_idx]['label']]
-                    pred_list += [prediction.strip()]
+                    label_tokens_list += [tokenizer.tokenize(label)]
+                    pred_tokens_list += [decode_token]
+                    label_list += [label]
+                    pred_list += [prediction]
 
-                    print('CONTEXT:', raw_text.strip())
-                    print('REF:', dataset[data_idx]['label'].strip())
-                    print('HYP:', prediction.strip())
+                    print('CONTEXT:', raw_text)
+                    print('REF:', label)
+                    print('HYP:', prediction)
 
-            raw_text = None
+                proceed += len(raw_text_arr)
+                progress = proceed / all_length
+
+        args.micro_batch_size = origin_batch_size
 
         if mpu.get_tensor_model_parallel_rank() == 0 and mpu.is_pipeline_first_stage():
             refs, hyps = [], []
