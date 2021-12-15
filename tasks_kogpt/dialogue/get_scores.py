@@ -295,4 +295,4 @@ def calculate_metric_scores(name, model, dataset, epoch, output_predictions):
             print('TOTAL BLEU: %.6f' % total_bleu)
 
             with open(args.save + '/test_result.json', 'w') as f:
-                f.write(json.dumps(results))
+                f.write(json.dumps(results, ensure_ascii=False))
