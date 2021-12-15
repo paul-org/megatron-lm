@@ -3,8 +3,8 @@ import json
 import re
 from collections import OrderedDict
 
-from nltk.translate.bleu_score import sentence_bleu
-from nltk.translate.bleu_score import corpus_bleu
+# from nltk.translate.bleu_score import sentence_bleu
+# from nltk.translate.bleu_score import corpus_bleu
 
 import numpy as np
 import torch
@@ -249,34 +249,24 @@ def calculate_metric_scores(name, model, dataset, epoch, output_predictions):
             raw_text = None
 
         if mpu.get_tensor_model_parallel_rank() == 0 and mpu.is_pipeline_first_stage():
-            # >>> list_of_references = [[ref1a, ref1b, ref1c], [ref2a]]
-            # >>> hypotheses = [hyp1, hyp2]
-            # >>> corpus_bleu(list_of_references, hypotheses)
-            # 0.5920...
             refs, hyps = [], []
-            bleu_scores = []
             for idx, (label_tokens, pred_tokens) in enumerate(zip(label_tokens_list, pred_tokens_list)):
                 ref = [list(map(str, label_tokens))]
                 hyp = list(map(str, pred_tokens))
 
                 refs += [ref]
                 hyps += [hyp]
-                bleu_scores += [sentence_bleu(ref, hyp)]
-            total_bleu = corpus_bleu(refs, hyps)
 
             results = []
-            for context, label, pred, bleu in zip(context_list, label_list, pred_list, bleu_scores):
+            for context, label, pred in zip(context_list, label_list, pred_list):
                 results += [{
                     'CONTEXT': context,
                     'REF': label,
                     'HYP': pred,
-                    'BLEU': bleu,
                 }]
             results = {
                 'RESULT': results,
-                'TOTAL_BLEU': total_bleu,
             }
-            print('TOTAL BLEU: %.6f' % total_bleu)
 
             dir_path = args.save if args.save is not None else '.'
             with open(dir_path + '/test_result.json', 'w') as f:
