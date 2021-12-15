@@ -3,7 +3,7 @@ from tasks_kogpt.eval_utils.text_classification import TextClassificationDataset
 
 
 class SemiAutoEvalDataset(TextClassificationDataset):
-    num_classes = 2
+    num_classes = 8 # == |label_classes|
 
     def __init__(
         self,

@@ -187,7 +187,7 @@ class KoGlueFewshotDatasets(datasets.GeneratorBasedBuilder):
                 """
             ),
             text_features={"text": "text"},
-            label_classes=[0, 1], #[0, 1, 2, 3],
+            label_classes=[0, 1, 2, 3, 4, 5, 6, 7],
             label_column="label",
             data_dir=os.path.join(SUBTASK_DATASET_DIR, "semi_auto_eval", "fewshot"),
             citation=textwrap.dedent(""""""),
