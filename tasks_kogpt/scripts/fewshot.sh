@@ -1,6 +1,7 @@
 #!/bin/bash
 MODEL_SIZE=$1
-TASK=$2
+DATA_VERSION=$2
+TASK=$3
 
 source "$PWD/tasks_kogpt/_args_gpt3.sh"
 exit_code=$?
