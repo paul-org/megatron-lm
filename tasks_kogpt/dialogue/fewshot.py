@@ -1,12 +1,26 @@
 from megatron import get_args
+from megatron import print_rank_0
+from megatron.model.gpt_model import GPTModel
 from tasks_kogpt.finetune_utils import finetune
 
 from .finetune import (
     train_valid_datasets_provider,
-    model_provider,
     _cross_entropy_forward_step,
     valid_bleu_metrics_func_provider,
 )
+
+
+def model_provider(pre_process=True, post_process=True):
+    """Build the model."""
+    print_rank_0('building multichoice model for dialogue ...')
+    model = GPTModel(
+        num_tokentypes=0,
+        parallel_output=False,
+        pre_process=pre_process,
+        post_process=post_process,
+    )
+    return model
+
 
 def main():
     args = get_args()
