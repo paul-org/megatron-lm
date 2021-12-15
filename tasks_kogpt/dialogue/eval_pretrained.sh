@@ -1,6 +1,6 @@
 #!/bin/bash
 
-source "tasks_kogpt/_args_gpt3_1B.sh"
+source "tasks_kogpt/_args_gpt3_125M.sh"
 
 TASK="dialogue"
 TRAIN_DATA="../subtask-dataset/dialogue/train.jsonl"
