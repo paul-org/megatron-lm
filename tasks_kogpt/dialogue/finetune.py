@@ -135,11 +135,22 @@ def _cross_entropy_forward_step(batch, model):
 
 def main():
     args = get_args()
-    args.checkpoint_activations = False
+    
+    if args.epochs > 0:
+        finetune(
+            train_valid_datasets_provider,
+            model_provider,
+            forward_step=_cross_entropy_forward_step,
+            end_of_epoch_callback_provider=None,
+        )
+    else:
+        args.checkpoint_activations = False
+        args.no_load_optim = True
+        args.no_load_rng = True
 
-    finetune(
-        train_valid_datasets_provider,
-        model_provider,
-        forward_step=_cross_entropy_forward_step,
-        end_of_epoch_callback_provider=metrics_func_provider,
-    )
+        finetune(
+            train_valid_datasets_provider,
+            model_provider,
+            forward_step=_cross_entropy_forward_step,
+            end_of_epoch_callback_provider=metrics_func_provider,
+        )
