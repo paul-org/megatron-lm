@@ -31,7 +31,7 @@ from megatron.model.gpt_model import GPTModel
 from megatron.utils import average_losses_across_data_parallel_group
 from megatron.utils import get_ltor_masks_and_position_ids
 from pretrain_gpt import loss_func
-from tasks.finetune_utils import (
+from tasks_kogpt.finetune_utils import (
     _build_train_valid_dataloaders,
     finetune,
 )
