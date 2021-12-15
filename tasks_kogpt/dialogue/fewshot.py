@@ -6,8 +6,8 @@ from tasks_kogpt.finetune_utils import finetune
 from .finetune import (
     train_valid_datasets_provider,
     _cross_entropy_forward_step,
-    valid_bleu_metrics_func_provider,
 )
+from .get_scores import valid_bleu_metrics_func_provider
 
 
 def model_provider(pre_process=True, post_process=True):
