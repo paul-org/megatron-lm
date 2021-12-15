@@ -58,6 +58,7 @@ def parse_args(extra_args_provider=None, defaults={},
     parser = _add_biencoder_args(parser)
     parser = _add_vit_args(parser)
     parser = _add_logging_args(parser)
+    parser = _add_dialogue_args(parser)
 
     # Custom arguments.
     if extra_args_provider is not None:
@@ -847,5 +848,18 @@ def _add_vit_args(parser):
                        help='Number of channels in input image data')
     group.add_argument('--patch-dim', type=int, default=16,
                        help='patch dimension used in vit')
+
+    return parser
+
+
+def _add_dialogue_args(parser):
+    group = parser.add_argument_group(title="dialogue")
+
+    group.add_argument("--speaker-id1", type=str, default="화자1: ",
+                       help="Default='화자1: '")
+    group.add_argument("--speaker-id2", type=str, default="화자2: ",
+                       help="Default='화자2: '")
+    group.add_argument('--num-data-load-workers', type=int, default=8,
+                       help="Number of workers for loading data.")
 
     return parser

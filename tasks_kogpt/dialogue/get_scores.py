@@ -109,6 +109,10 @@ class DialogueEvaluationDataset(Dataset):
         tokenizer,
         max_seq_length=1024,
         pad_token='<pad>',
+        target_speaker_id=[
+            "화자1: ",
+            "화자2: ",
+        ],
     ):
         self.dataset_name = dataset_name
         self.tokenizer = tokenizer
@@ -120,10 +124,7 @@ class DialogueEvaluationDataset(Dataset):
             tokenizer,
             max_seq_length,
             pad_id,
-            # target_speaker_id=[
-            #     "<unused1>",
-            #     "<unused2>",
-            # ],
+            target_speaker_id=target_speaker_id,
         )
 
         print_rank_0('  >> total number of samples: {}'.format(
@@ -147,6 +148,10 @@ def valid_bleu_metrics_func_provider():
             args.valid_data[0],
             tokenizer,
             args.seq_length,
+            target_speaker_id=[
+                args.speaker_id1,
+                args.speaker_id2,
+            ],
         )
 
     return dialogue_eval_func_provider(single_dataset_provider)

@@ -18,4 +18,5 @@ python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks_kogpt/main.py \
     --valid-data $VALID_DATA \
     --save $CHECKPOINT_PATH \
     --tensorboard-dir $CHECKPOINT_PATH \
-    $MODEL_ARGS $FINETUNE_LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
+    $MODEL_ARGS $FINETUNE_LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS \
+    --num-data-load-workers 64

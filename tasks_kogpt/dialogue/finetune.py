@@ -35,7 +35,6 @@ from tasks_kogpt.finetune_utils import (
 )
 
 from .data import DialogueDataset
-from .get_scores import valid_bleu_metrics_func_provider
 
 
 def train_valid_datasets_provider():
@@ -47,12 +46,22 @@ def train_valid_datasets_provider():
         args.train_data[0],
         tokenizer,
         args.seq_length,
+        target_speaker_id=[
+            args.speaker_id1,
+            args.speaker_id2,
+        ],
+        num_workers=args.num_data_load_workers,
     )
     valid_dataset = DialogueDataset(
         'dialogue_valid',
         args.valid_data[0],
         tokenizer,
         args.seq_length,
+        target_speaker_id=[
+            args.speaker_id1,
+            args.speaker_id2,
+        ],
+        num_workers=args.num_data_load_workers,
     )
 
     return train_dataset, valid_dataset
