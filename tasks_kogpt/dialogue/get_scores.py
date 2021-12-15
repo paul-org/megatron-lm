@@ -72,7 +72,6 @@ def process_single_datapath(
         for idx in range(len(session)):
             for regex in speaker_id_regex:
                 session[idx] = re.sub(regex, '<unused%d>' % ((idx % 2) + 1), session[idx])
-                # session[idx] = re.sub(regex, '<user>' if idx % 2 == 0 else '<agent>', session[idx])
 
         # Each utterence from 2nd speaker becomes label.
         for j in range(1, len(session), 2):

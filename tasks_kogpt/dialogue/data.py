@@ -30,7 +30,8 @@ def process_single_datapath(
     sep='<unused0>',
     speaker_id_regex=[
         '화자[0-9]:\s',
-        '[1-9]0대\s(남|여)성:\s'
+        '[0-9]0대\s(남|여)성:\s',
+        '챗봇:\s'
     ],
 ):
     ignore_idx = tokenizer.eod_id
@@ -49,12 +50,13 @@ def process_single_datapath(
     for i, doc in enumerate(docs):
         session = doc['text'].split('\n')
 
-        # tmp_input_ids = tokenizer.tokenize(sep.join(session))
+        tmp_input_ids = tokenizer.tokenize(sep.join(session))
         input_ids = []
         loss_mask = []
         for idx, utter in enumerate(session):
             for regex in speaker_id_regex:
                 utter = re.sub(regex, '<unused%d>' % ((idx % 2) + 1), utter)
+                # utter = re.sub(regex, '화자%d: ' % ((idx % 2) + 1), utter)
 
             input_ids += tokenizer.tokenize(utter)
             loss_mask += [0 if idx % 2 == 0 else 1] * len(tokenizer.tokenize(utter))
