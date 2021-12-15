@@ -26,6 +26,7 @@ def model_provider(pre_process=True, post_process=True):
     print_rank_0(f"building fewshot model for {task_name} ...")
     model = GPTModel(
         num_tokentypes=0,
+        parallel_output=True,
         pre_process=pre_process,
         post_process=post_process,
     )
