@@ -13,6 +13,8 @@ from megatron import get_tokenizer
 from megatron import mpu
 from megatron.checkpointing import load_checkpoint
 from megatron.checkpointing import save_checkpoint
+from megatron.logger import MLFlowLogger
+from megatron.model import ModelType
 from megatron.training import evaluate_and_print_results
 from megatron.training import get_model
 from megatron.training import setup_model_and_optimizer
@@ -22,7 +24,6 @@ from megatron.utils import average_losses_across_data_parallel_group
 from megatron.utils import calc_params_l2_norm
 from megatron.utils import check_adlr_autoresume_termination
 from megatron.utils import get_ltor_masks_and_position_ids
-from megatron.logger import MLFlowLogger
 
 from pretrain_gpt import loss_func as pretrain_gpt_loss_func
 
@@ -256,8 +257,9 @@ def _train(
     args = get_args()
     timers = get_timers()
 
-    MLFlowLogger.initialize("GLM finetune")
-    MLFlowLogger.log_hparams(args)
+    MLFlowLogger.initialize(f"GLM finetune {args.task}")
+    if args.iteration == 0:
+        MLFlowLogger.log_hparams(args)
 
     # Turn on training mode which enables dropout.
     for m in model:
@@ -342,10 +344,8 @@ def _train(
         # Checkpointing at the end of each epoch.
         if args.save and (not args.save_last_epoch_only or epoch + 1 == args.epochs):
             save_checkpoint(iteration, model, optimizer, lr_scheduler)
+
         # Callback at the end of each epoch.
-        assert (
-            mpu.get_data_parallel_world_size() == 1
-        ), "'output_predictions' is only possible when data parallel size is 1."
         if end_of_epoch_callback is not None:
             end_of_epoch_callback(model, epoch, output_predictions=True)
 
@@ -388,7 +388,9 @@ def finetune(
     # Build model, optimizer and learning rate scheduler.
     timers("model and optimizer").start()
     if args.epochs > 0:
-        model, optimizer, lr_scheduler = setup_model_and_optimizer(model_provider)
+        args.finetune = False
+        model, optimizer, lr_scheduler = setup_model_and_optimizer(model_provider, ModelType.encoder_or_decoder)
+        args.finetune = True
     else:
         model = get_model(model_provider)
         args.iteration = 0
@@ -436,8 +438,5 @@ def finetune(
     else:
         if end_of_epoch_callback is not None:
             print_rank_0("evaluation only mode, setting epoch to -1")
-            assert (
-                mpu.get_data_parallel_world_size() == 1
-            ), "'output_predictions' is only possible when data parallel size is 1."
             end_of_epoch_callback(model, epoch=-1, output_predictions=True)
     print_rank_0("done :-)")
