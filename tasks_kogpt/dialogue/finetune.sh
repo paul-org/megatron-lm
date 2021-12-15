@@ -10,9 +10,9 @@ CHECKPOINT_PATH=checkpoints/$TASK
 
 python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks_kogpt/main.py \
     --task $TASK \
-    --micro-batch-size 10 \
+    --micro-batch-size 16 \
     --finetune \
-    --epochs 5 \
+    --epochs 1 \
     --train-data $TRAIN_DATA \
     --valid-data $VALID_DATA \
     --save $CHECKPOINT_PATH \
