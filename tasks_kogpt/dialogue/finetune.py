@@ -13,21 +13,26 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""summarization."""
+import math
 
 from functools import partial
 
 from megatron import get_args
+from megatron import is_last_rank
 from megatron import print_rank_0
+from megatron import print_rank_last
 from megatron import get_timers
 from megatron import get_tokenizer
 from megatron import mpu
+
+from megatron.training import evaluate
+from megatron.training import setup_model_and_optimizer
 from megatron.model.gpt_model import GPTModel
 from megatron.utils import average_losses_across_data_parallel_group
 from megatron.utils import get_ltor_masks_and_position_ids
 from pretrain_gpt import loss_func
 from tasks.finetune_utils import (
-    build_data_loader,
+    _build_train_valid_dataloaders,
     finetune,
 )
 
@@ -133,28 +138,50 @@ def _cross_entropy_forward_step(batch, model):
     return output_tensor, partial(loss_func, loss_mask)
 
 
-def main():
+def evaluate_and_print_results_for_ppl(
+    prefix,
+    forward_step_func,
+    data_iterator_list,
+    model,
+    iteration,
+    ppl_cross_entropy_max=20,
+    verbose=False
+):
     args = get_args()
-    
-    # if args.epochs > 0:
-    #     finetune(
-    #         train_valid_datasets_provider,
-    #         model_provider,
-    #         forward_step=_cross_entropy_forward_step,
-    #         end_of_epoch_callback_provider=None,
-    #     )
-    # else:
-    #     args.checkpoint_activations = False
-    #     args.no_load_optim = True
-    #     args.no_load_rng = True
+    log = []
+    length = 0
 
-    #     finetune(
-    #         train_valid_datasets_provider,
-    #         model_provider,
-    #         forward_step=_cross_entropy_forward_step,
-    #         end_of_epoch_callback_provider=metrics_func_provider,
-    #     )
+    for ppl_ds_name, data_iterator in data_iterator_list:
+        total_loss_dict = evaluate(forward_step_func, data_iterator, model, verbose)
+        string = ' {} : validation loss at {} | '.format(ppl_ds_name, prefix)
+        for key in total_loss_dict:
+            string += '{} value: {:.6E} | '.format(key, total_loss_dict[key].item())
+            ppl = math.exp(min(ppl_cross_entropy_max, total_loss_dict[key].item()))
+            string += '{} PPL: {:.6E} | '.format(key, ppl)
+            # if is_last_rank():
+            #     writer.add_scalar('PPL Corpus/{}| {} value-validation'.format(ppl_ds_name, key),
+            #                       total_loss_dict[key].item(),
+            #                       iteration)
+            #     writer.add_scalar('PPL Corpus/{}| {} ppl-validation'.format(ppl_ds_name, key), ppl, iteration)
+            #     writer.add_scalar('PPL Corpus/{}| {} value-validation vs samples'.format(ppl_ds_name, key),
+            #                       total_loss_dict[key].item(),
+            #                       args.consumed_train_samples)
+            #     writer.add_scalar('PPL Corpus/{}| {} ppl-validation vs samples'.format(ppl_ds_name, key), ppl,
+            #                       args.consumed_train_samples)
+        log.append(string)
+        length = max(length, len(string))
 
+    print_rank_last('-' * (length + 1))
+    print_rank_last('[PPL Dataset Evaluation]'+'\n')
+    print_rank_last('\n'.join(log))
+    print_rank_last('-' * (length + 1))
+
+    if is_last_rank():
+        with open(args.save + '/ppl.txt', 'w') as f:
+            f.write('\n'.join(log))
+
+
+def main():
     args = get_args()
     args.checkpoint_activations = False
     args.epochs = 1
@@ -164,4 +191,22 @@ def main():
         model_provider,
         forward_step=_cross_entropy_forward_step,
         end_of_epoch_callback_provider=metrics_func_provider,
+    )
+
+    train_dataset, valid_dataset = train_valid_datasets_provider()
+    train_dataloader, valid_dataloader = _build_train_valid_dataloaders(
+        train_dataset,
+        valid_dataset,
+    )
+    model, _, _ = setup_model_and_optimizer(model_provider)
+
+    evaluate_and_print_results_for_ppl(
+        prefix='END',
+        forward_step_func=_cross_entropy_forward_step,
+        data_iterator_list=[(
+            valid_dataset.dataset_name,
+            valid_dataloader,
+        )],
+        model=model,
+        iteration=0,
     )
