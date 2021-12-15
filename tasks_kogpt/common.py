@@ -25,10 +25,10 @@ DATSET2TASKS = {
         "nsmc",
         "paws",
         "qpairs",
+        "semi_auto_eval",
     ],
     "dialogue": [
         "dialogue",
-        "semi_auto_eval",
     ],
     "custom": [
         # "dacon_sum",  # not implemented
