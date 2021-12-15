@@ -121,6 +121,7 @@ class DialogueEvaluationDataset(Dataset):
             tokenizer,
             max_seq_length,
             pad_id,
+            speaker_id_regex=[],
         )
 
         print_rank_0('  >> total number of samples: {}'.format(
