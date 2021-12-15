@@ -20,7 +20,6 @@ import math
 import sys
 import time
 
-from megatron.logger import MLFlowLogger
 # The earliest we can measure the start time.
 _TRAIN_START_TIME = time.time()
 
