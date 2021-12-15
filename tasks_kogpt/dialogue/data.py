@@ -33,7 +33,7 @@ def read_json(fn, target_key='text', remove_target='화자3'):
     return texts
 
 
-def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, task_type):
+def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id):
     ignore_idx = tokenizer.eod_id
     max_seq_length += 1
 
@@ -87,14 +87,13 @@ def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, task_ty
 
 class DialogueDataset(Dataset):
 
-    def __init__(self, dataset_name, datapath, tokenizer, max_seq_length=1024, pad_token = '<pad>', task_type=None):
+    def __init__(self, dataset_name, datapath, tokenizer, max_seq_length=1024, pad_token='<pad>'):
         self.dataset_name = dataset_name
         self.tokenizer = tokenizer
         self.max_seq_length = max_seq_length
-        self.task_type = task_type
         pad_id = self.tokenizer.tokenizer.token_to_id(pad_token)
 
-        self.samples = process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, task_type)
+        self.samples = process_single_datapath(datapath, tokenizer, max_seq_length, pad_id)
 
         print_rank_0('  >> total number of samples: {}'.format(
             len(self.samples)))

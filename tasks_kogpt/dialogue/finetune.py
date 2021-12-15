@@ -80,11 +80,10 @@ def metrics_func_provider():
     """Privde metrics callback function."""
     args = get_args()
     tokenizer = get_tokenizer()
-    task_type = 'abstractive'
 
     def single_dataset_provider(datapath):
-        return DialogueDataset('summary_metric', args.valid_data[0],
-                              tokenizer, args.seq_length, task_type=task_type)
+        return DialogueDataset('dialogue_metric', args.valid_data[0],
+                              tokenizer, args.seq_length)
 
     return ppl_func_provider(single_dataset_provider)
 
