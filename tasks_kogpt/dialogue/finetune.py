@@ -32,6 +32,10 @@ from tasks.finetune_utils import (
 )
 
 from .data import DialogueDataset
+from .get_scores import (
+    DialogueEvaluationDataset,
+    dialogue_eval_func_provider,
+)
 
 
 def train_valid_datasets_provider():
@@ -66,43 +70,20 @@ def model_provider(pre_process=True, post_process=True):
     return model
 
 
-def ppl_func_provider(single_dataset_provider):
-    """Provide function that calculates ppl"""
-    args = get_args()
-
-    # Build dataloaders.
-    datapaths = args.valid_data
-    dataloaders = []
-    for datapath in datapaths:
-        dataset = single_dataset_provider(datapath)
-        dataloader = build_data_loader(
-            dataset,
-            args.micro_batch_size,
-            num_workers=args.num_workers,
-            drop_last=(mpu.get_data_parallel_world_size() > 1),
-        )
-        dataloaders.append((dataset.dataset_name, dataloader))
-
-    def metrics_func(model, epoch, output_predictions=False):
-        print_rank_0('calculating metrics ...')
-
-    return metrics_func
-
-
 def metrics_func_provider():
     """Privde metrics callback function."""
     args = get_args()
     tokenizer = get_tokenizer()
 
     def single_dataset_provider(datapath):
-        return DialogueDataset(
+        return DialogueEvaluationDataset(
             'dialogue_valid_metric',
             args.valid_data[0],
             tokenizer,
             args.seq_length,
         )
 
-    return ppl_func_provider(single_dataset_provider)
+    return dialogue_eval_func_provider(single_dataset_provider)
 
 
 def process_batch(batch):
@@ -153,6 +134,9 @@ def _cross_entropy_forward_step(batch, model):
 
 
 def main():
+    args = get_args()
+    args.checkpoint_activations = False
+
     finetune(
         train_valid_datasets_provider,
         model_provider,
