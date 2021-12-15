@@ -26,8 +26,11 @@ DATSET2TASKS = {
         "paws",
         "qpairs",
     ],
+    "dialogue": [
+        "dialogue",
+        "semi_auto_eval",
+    ],
     "custom": [
-        "dialogue"
         # "dacon_sum",  # not implemented
         # "sk_marketing_mms",  # not implemented
     ],
