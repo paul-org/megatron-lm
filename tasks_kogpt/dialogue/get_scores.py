@@ -172,7 +172,8 @@ def calculate_metric_scores(name, model, dataset, epoch, output_predictions):
             os.makedirs(os.path.dirname(args.sample_output_file), exist_ok=True)
             fname_out = open(args.sample_output_file, "w+")
 
-    prediction_list, label_list = [], []
+    pred_tokens_list, label_tokens_list = [], []
+    pred_list, label_list = [], []
 
     model.eval()
     with torch.no_grad():
@@ -237,23 +238,27 @@ def calculate_metric_scores(name, model, dataset, epoch, output_predictions):
             for _, decode_tokens in enumerate(token_stream):
                 pass
 
+            sep_id = tokenizer.tokenize('<unused0>')[0]
             if mpu.get_tensor_model_parallel_rank() == 0:
                 if mpu.is_pipeline_first_stage():
                     decode_tokens, _ = decode_tokens
                     decode_tokens = decode_tokens[0].cpu().numpy().tolist()
-                    trim_decode_tokens = tokenizer.detokenize(decode_tokens)[raw_text_len:]
+                    sep_idx = len(decode_tokens)
+                    for i in range(context_length, len(decode_tokens), 1):
+                        if decode_tokens[i] == sep_id:
+                            sep_idx = i
+                            break
 
-                    prediction_list += [trim_decode_tokens.strip()]
+                    prediction = tokenizer.detokenize(decode_tokens[context_length:sep_idx])
+
+                    label_tokens_list += [tokenizer.tokenize(dataset[data_idx]['label'])]
+                    pred_tokens_list += [decode_tokens]
                     label_list += [dataset[data_idx]['label']]
+                    pred_list += [prediction.strip()]
 
-                    # generation debug and write result to a file
-                    os.system("clear")
-                    print(f"\nContext:\n{raw_text}")
-                    print(f"\nMegatron-LM: {trim_decode_tokens}")
-                    # fname_out.write("\nContext:\n")
-                    # fname_out.write(raw_text)
-                    # fname_out.write("\n\nMegatron-LM:")
-                    # fname_out.write(trim_decode_tokens + "\n")
+                    # print('CONTEXT:', raw_text.strip())
+                    # print('REF:', dataset[data_idx]['label'].strip())
+                    # print('HYP:', prediction.strip())
 
             raw_text = None
 
