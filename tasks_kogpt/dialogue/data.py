@@ -31,9 +31,15 @@ def process_single_datapath(
     speaker_id_regex=[
         '^화자[0-9]:\s',
         '^[0-9]0대\s(남|여)성:\s',
-        '^챗봇:\s'
+        '^챗봇:\s',
+    ],
+    target_speaker_id=[
+        "화자1: ",
+        "화자2: ",
     ],
 ):
+    assert len(target_speaker_id) == 2, "You need to specify proper target speaker ID."
+
     ignore_idx = tokenizer.eod_id
     max_seq_length += 1
 
@@ -55,8 +61,7 @@ def process_single_datapath(
         loss_mask = []
         for idx, utter in enumerate(session):
             for regex in speaker_id_regex:
-                utter = re.sub(regex, '<unused%d>' % ((idx % 2) + 1), utter)
-                # utter = re.sub(regex, '화자%d: ' % ((idx % 2) + 1), utter)
+                utter = re.sub(regex, target_speaker_id[idx % 2], utter)
 
             input_ids += tokenizer.tokenize(utter)
             loss_mask += [0 if idx % 2 == 0 else 1] * len(tokenizer.tokenize(utter))
@@ -112,7 +117,10 @@ class DialogueDataset(Dataset):
             tokenizer,
             max_seq_length,
             pad_id,
-            speaker_id_regex=[],
+            # target_speaker_id=[
+            #     "<unused1>",
+            #     "<unused2>",
+            # ],
         )
 
         print_rank_0('  >> total number of samples: {}'.format(

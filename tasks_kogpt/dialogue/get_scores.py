@@ -47,7 +47,12 @@ def process_single_datapath(
     sep='<unused0>',
     speaker_id_regex=[
         '^화자[0-9]:\s',
-        '^[1-9]0대\s(남|여)성:\s'
+        '^[0-9]0대\s(남|여)성:\s',
+        '^챗봇:\s',
+    ],
+    target_speaker_id=[
+        "화자1: ",
+        "화자2: ",
     ],
 ):
     ignore_idx = tokenizer.eod_id
@@ -62,31 +67,26 @@ def process_single_datapath(
 
     samples = []
     cnt = 0
+    human_speaker_id = target_speaker_id[0]
 
     for i, doc in enumerate(docs):
         session = doc['text'].split('\n')
 
-        for idx in range(len(session)):
+        for idx, utter in enumerate(session):
             for regex in speaker_id_regex:
-                session[idx] = re.sub(regex, '<unused%d>' % ((idx % 2) + 1), session[idx])
+                # session[idx] = re.sub(regex, '<unused%d>' % ((idx % 2) + 1), session[idx])
+                utter = re.sub(regex, target_speaker_id[idx % 2], utter)
 
         # Each utterence from 2nd speaker becomes label.
         for j in range(1, len(session), 2):
-            context = sep.join(session[:j]) + sep
-            label = session[j]
+            context = sep.join(session[:j]) + sep + session[j][:len(human_speaker_id.strip())]
+            label = session[j][len(human_speaker_id.strip()):]
             
             context_ids = tokenizer.tokenize(context)
             label_ids = tokenizer.tokenize(label)
 
             end_of_token_index = min(len(context_ids), max_seq_length) - 1
             assert end_of_token_index > 0
-
-            # This data cannot be collated, because we commentized below lines.
-            #
-            # if len(context_ids) < max_seq_length:
-            #     context_ids.extend([ignore_idx] * (max_seq_length - len(context_ids)))
-            # else:
-            #     context_ids = context_ids[:max_seq_length]
 
             samples += [build_gpt_subtask_sample(
                 context,
@@ -120,7 +120,10 @@ class DialogueEvaluationDataset(Dataset):
             tokenizer,
             max_seq_length,
             pad_id,
-            speaker_id_regex=[],
+            # target_speaker_id=[
+            #     "<unused1>",
+            #     "<unused2>",
+            # ],
         )
 
         print_rank_0('  >> total number of samples: {}'.format(
