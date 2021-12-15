@@ -215,7 +215,6 @@ def metrics_func_provider2():
 
 def main():
     args = get_args()
-    args.epochs = 1
     args.activations_checkpoint_method = None
 
     finetune(
