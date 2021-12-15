@@ -64,6 +64,10 @@ def process_single_datapath(
             if idx < len(session) - 1:
                 input_ids += tokenizer.tokenize(sep)
                 loss_mask += [0 if idx % 2 == 0 else 1]
+
+        # add a single <EOD> without loss masking.
+        input_ids += [ignore_idx]
+        loss_mask += [1]
         
         # assert tmp_input_ids == input_ids
         assert len(input_ids) == len(loss_mask), '%d != %d' % (len(input_ids), len(loss_mask))
@@ -73,7 +77,7 @@ def process_single_datapath(
 
         if len(input_ids) < max_seq_length:
             input_ids.extend([ignore_idx] * (max_seq_length - len(input_ids)))
-            loss_mask.extend([1] * (max_seq_length - len(loss_mask)))
+            loss_mask.extend([0] * (max_seq_length - len(loss_mask)))
         else:
             input_ids = input_ids[:max_seq_length]
             loss_mask = loss_mask[:max_seq_length]
