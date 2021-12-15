@@ -26,9 +26,7 @@ from megatron import get_tokenizer
 from megatron import mpu
 
 from megatron.training import evaluate
-from megatron.training import setup_model_and_optimizer
 from megatron.model.gpt_model import GPTModel
-from megatron.utils import average_losses_across_data_parallel_group
 from megatron.utils import get_ltor_masks_and_position_ids
 from pretrain_gpt import loss_func
 from tasks_kogpt.finetune_utils import (
@@ -77,18 +75,36 @@ def model_provider(pre_process=True, post_process=True):
 
 def metrics_func_provider():
     """Privde metrics callback function."""
-    args = get_args()
-    tokenizer = get_tokenizer()
+    train_dataset, valid_dataset = train_valid_datasets_provider()
+    train_dataloader, valid_dataloader = _build_train_valid_dataloaders(
+        train_dataset,
+        valid_dataset,
+    )    
 
-    def single_dataset_provider(datapath):
-        return DialogueEvaluationDataset(
-            'dialogue_valid_metric',
-            args.valid_data[0],
-            tokenizer,
-            args.seq_length,
+    def metrics_func(model, epoch, output_predictions=False):
+        total_loss_dict = evaluate(
+            _cross_entropy_forward_step,
+            valid_dataloader,
+            model,
+            verbose=False,
         )
+        if is_last_rank():
+            log = []
+            length = 0
+            string = ' validation loss at epoch {} | '.format(epoch)
+            for key in total_loss_dict:
+                string += '{} value: {:.6E} | '.format(key, total_loss_dict[key].item())
+                ppl = math.exp(min(20, total_loss_dict[key].item()))
+                string += '{} PPL: {:.6E} | '.format(key, ppl)
+            log.append(string)
+            length = max(length, len(string))
 
-    return dialogue_eval_func_provider(single_dataset_provider)
+            print_rank_last('-' * (length + 1))
+            print_rank_last('[PPL Dataset Evaluation]'+'\n')
+            print_rank_last('\n'.join(log))
+            print_rank_last('-' * (length + 1))
+
+    return metrics_func
 
 
 def process_batch(batch):
@@ -183,7 +199,6 @@ def evaluate_and_print_results_for_ppl(
 
 def main():
     args = get_args()
-    args.checkpoint_activations = False
     args.epochs = 1
 
     finetune(

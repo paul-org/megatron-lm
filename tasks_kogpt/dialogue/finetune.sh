@@ -2,6 +2,8 @@
 
 TASK="dialogue"
 CHECKPOINT_PATH=checkpoints/${TASK}
+DATA_VERSION=0.1.6
+
 source "tasks_kogpt/_args_gpt3_125M.sh"
 
 TRAIN_DATA="../subtask-dataset/dialogue/train.jsonl"
