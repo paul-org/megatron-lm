@@ -1,5 +1,6 @@
 import json
 import numpy as np
+import re
 
 from torch.utils.data import Dataset
 
@@ -27,6 +28,10 @@ def process_single_datapath(
     max_seq_length,
     pad_id,
     sep='<unused0>',
+    speaker_id_regex=[
+        '화자[0-9]:\s',
+        '[1-9]0대\s(남|여)성:\s'
+    ],
 ):
     ignore_idx = tokenizer.eod_id
     max_seq_length += 1
@@ -43,10 +48,14 @@ def process_single_datapath(
 
     for i, doc in enumerate(docs):
         session = doc['text'].split('\n')
-        tmp_input_ids = tokenizer.tokenize(sep.join(session))
+
+        # tmp_input_ids = tokenizer.tokenize(sep.join(session))
         input_ids = []
         loss_mask = []
         for idx, utter in enumerate(session):
+            for regex in speaker_id_regex:
+                utter = re.sub(regex, '<unused%d>' % ((idx % 2) + 1), utter)
+
             input_ids += tokenizer.tokenize(utter)
             loss_mask += [0 if idx % 2 == 0 else 1] * len(tokenizer.tokenize(utter))
 
@@ -54,7 +63,7 @@ def process_single_datapath(
                 input_ids += tokenizer.tokenize(sep)
                 loss_mask += [0 if idx % 2 == 0 else 1]
         
-        assert tmp_input_ids == input_ids
+        # assert tmp_input_ids == input_ids
         assert len(input_ids) == len(loss_mask), '%d != %d' % (len(input_ids), len(loss_mask))
 
         end_of_token_index = min(len(input_ids), max_seq_length) - 1

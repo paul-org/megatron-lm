@@ -1,5 +1,6 @@
 import os
 import json
+import re
 from collections import OrderedDict
 
 from nltk.translate.bleu_score import sentence_bleu
@@ -47,6 +48,10 @@ def process_single_datapath(
     max_seq_length,
     pad_id,
     sep='<unused0>',
+    speaker_id_regex=[
+        '화자[0-9]:\s',
+        '[1-9]0대\s(남|여)성:\s'
+    ],
 ):
     ignore_idx = tokenizer.eod_id
     max_seq_length += 1
@@ -63,6 +68,11 @@ def process_single_datapath(
 
     for i, doc in enumerate(docs):
         session = doc['text'].split('\n')
+
+        for idx in range(len(session)):
+            for regex in speaker_id_regex:
+                session[idx] = re.sub(regex, '<unused%d>' % ((idx % 2) + 1), session[idx])
+                # session[idx] = re.sub(regex, '<user>' if idx % 2 == 0 else '<agent>', session[idx])
 
         # Each utterence from 2nd speaker becomes label.
         for j in range(1, len(session), 2):
