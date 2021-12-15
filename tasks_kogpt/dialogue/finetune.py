@@ -37,13 +37,13 @@ def train_valid_datasets_provider():
     args = get_args()
     tokenizer = get_tokenizer()
     train_dataset = DialogueDataset(
-        'summary_train',
+        'dialogue_train',
         args.train_data[0],
         tokenizer,
         args.seq_length,
     )
     valid_dataset = DialogueDataset(
-        'summary_test',
+        'dialogue_valid',
         args.valid_data[0],
         tokenizer,
         args.seq_length,
@@ -94,7 +94,7 @@ def metrics_func_provider():
 
     def single_dataset_provider(datapath):
         return DialogueDataset(
-            'dialogue_metric',
+            'dialogue_valid_metric',
             args.valid_data[0],
             tokenizer,
             args.seq_length,
