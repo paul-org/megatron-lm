@@ -35,10 +35,7 @@ from tasks_kogpt.finetune_utils import (
 )
 
 from .data import DialogueDataset
-from .get_scores import (
-    DialogueEvaluationDataset,
-    dialogue_eval_func_provider,
-)
+from .get_scores import valid_bleu_metrics_func_provider
 
 
 def train_valid_datasets_provider():
@@ -73,7 +70,7 @@ def model_provider(pre_process=True, post_process=True):
     return model
 
 
-def metrics_func_provider():
+def valid_ppl_metrics_func_provider():
     """Privde metrics callback function."""
     train_dataset, valid_dataset = train_valid_datasets_provider()
     train_dataloader, valid_dataloader = _build_train_valid_dataloaders(
@@ -154,65 +151,6 @@ def _cross_entropy_forward_step(batch, model):
     return output_tensor, partial(loss_func, loss_mask)
 
 
-def evaluate_and_print_results_for_ppl(
-    prefix,
-    forward_step_func,
-    data_iterator_list,
-    model,
-    iteration,
-    ppl_cross_entropy_max=20,
-    verbose=False
-):
-    args = get_args()
-    log = []
-    length = 0
-
-    for ppl_ds_name, data_iterator in data_iterator_list:
-        total_loss_dict = evaluate(forward_step_func, data_iterator, model, verbose)
-        string = ' {} : validation loss at {} | '.format(ppl_ds_name, prefix)
-        for key in total_loss_dict:
-            string += '{} value: {:.6E} | '.format(key, total_loss_dict[key].item())
-            ppl = math.exp(min(ppl_cross_entropy_max, total_loss_dict[key].item()))
-            string += '{} PPL: {:.6E} | '.format(key, ppl)
-            # if is_last_rank():
-            #     writer.add_scalar('PPL Corpus/{}| {} value-validation'.format(ppl_ds_name, key),
-            #                       total_loss_dict[key].item(),
-            #                       iteration)
-            #     writer.add_scalar('PPL Corpus/{}| {} ppl-validation'.format(ppl_ds_name, key), ppl, iteration)
-            #     writer.add_scalar('PPL Corpus/{}| {} value-validation vs samples'.format(ppl_ds_name, key),
-            #                       total_loss_dict[key].item(),
-            #                       args.consumed_train_samples)
-            #     writer.add_scalar('PPL Corpus/{}| {} ppl-validation vs samples'.format(ppl_ds_name, key), ppl,
-            #                       args.consumed_train_samples)
-        log.append(string)
-        length = max(length, len(string))
-
-    print_rank_last('-' * (length + 1))
-    print_rank_last('[PPL Dataset Evaluation]'+'\n')
-    print_rank_last('\n'.join(log))
-    print_rank_last('-' * (length + 1))
-
-    if is_last_rank():
-        with open(args.save + '/ppl.txt', 'w') as f:
-            f.write('\n'.join(log))
-
-
-def metrics_func_provider2():
-    """Privde metrics callback function."""
-    args = get_args()
-    tokenizer = get_tokenizer()
-
-    def single_dataset_provider(datapath):
-        return DialogueEvaluationDataset(
-            'dialogue_valid_metric',
-            args.valid_data[0],
-            tokenizer,
-            args.seq_length,
-        )
-
-    return dialogue_eval_func_provider(single_dataset_provider)
-
-
 def main():
     args = get_args()
     args.activations_checkpoint_method = None
@@ -221,7 +159,7 @@ def main():
         train_valid_datasets_provider,
         model_provider,
         forward_step=_cross_entropy_forward_step,
-        end_of_epoch_callback_provider=metrics_func_provider,
+        end_of_epoch_callback_provider=valid_ppl_metrics_func_provider,
     )
 
     args.epochs = 0
@@ -231,5 +169,5 @@ def main():
         train_valid_datasets_provider,
         model_provider,
         forward_step=_cross_entropy_forward_step,
-        end_of_epoch_callback_provider=metrics_func_provider2,
+        end_of_epoch_callback_provider=valid_bleu_metrics_func_provider,
     )

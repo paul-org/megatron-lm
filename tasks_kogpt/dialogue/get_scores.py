@@ -133,6 +133,22 @@ class DialogueEvaluationDataset(Dataset):
         return len(self.samples)
 
 
+def valid_bleu_metrics_func_provider():
+    """Privde metrics callback function."""
+    args = get_args()
+    tokenizer = get_tokenizer()
+
+    def single_dataset_provider(datapath):
+        return DialogueEvaluationDataset(
+            'dialogue_valid_metric',
+            args.valid_data[0],
+            tokenizer,
+            args.seq_length,
+        )
+
+    return dialogue_eval_func_provider(single_dataset_provider)
+
+
 def dialogue_eval_func_provider(single_dataset_provider):
     """Provide function that calculates ppl"""
     args = get_args()
