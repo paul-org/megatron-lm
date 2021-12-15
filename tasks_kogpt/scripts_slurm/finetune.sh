@@ -20,6 +20,7 @@ if [ "$JOB_GROUP" == "" ]; then
     JOB_GROUP=$(date +"%Y-%m-%d")
 fi
 
+CPUS_PER_TASK=12  # Azure cyclecloud 96 CPUs / 8 tasks = 12 CPUs/task
 if [ "$TASK" == "" ]; then
     while true; do
         read -p "Do you want to run all tasks? (y/n) " yn
@@ -31,8 +32,9 @@ if [ "$TASK" == "" ]; then
     done
 
     for TASK in $FINETUNE_TASKS; do
-        sbatch -N $NNODES --gpus-per-node=$GPUS_PER_NODE --ntasks-per-node=$GPUS_PER_NODE $PWD/tasks_kogpt/scripts_slurm/_finetune.sh $MODEL_SIZE $DATA_VERSION $TASK $EPOCHS $JOB_GROUP $SAVE_LAST_EPOCH_ONLY ${@:6}
+        sbatch -N $NNODES --gpus-per-node=$GPUS_PER_NODE --ntasks-per-node=$GPUS_PER_NODE --cpus-per-task=$CPUS_PER_TASK $PWD/tasks_kogpt/scripts_slurm/_finetune.sh $MODEL_SIZE $DATA_VERSION $TASK $EPOCHS $JOB_GROUP $SAVE_LAST_EPOCH_ONLY ${@:6}
     done
 else
-    sbatch -N $NNODES --gpus-per-node=$GPUS_PER_NODE --ntasks-per-node=$GPUS_PER_NODE $PWD/tasks_kogpt/scripts_slurm/_finetune.sh $MODEL_SIZE $DATA_VERSION $TASK $EPOCHS $JOB_GROUP $SAVE_LAST_EPOCH_ONLY ${@:6}
+
+    sbatch -N $NNODES --gpus-per-node=$GPUS_PER_NODE --ntasks-per-node=$GPUS_PER_NODE --cpus-per-task=$CPUS_PER_TASK $PWD/tasks_kogpt/scripts_slurm/_finetune.sh $MODEL_SIZE $DATA_VERSION $TASK $EPOCHS $JOB_GROUP $SAVE_LAST_EPOCH_ONLY ${@:6}
 fi
