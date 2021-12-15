@@ -177,6 +177,22 @@ class KoGlueFewshotDatasets(datasets.GeneratorBasedBuilder):
             citation=textwrap.dedent(""""""),
             url="https://github.com/SKT-LSL/subtask-dataset/tree/main/qpairs/fewshot",
         ),
+        KoGlueFewshotConfig(
+            name="semi_auto_eval",
+            description=textwrap.dedent(
+                """\
+                Semi-Automatic-Evaluation
+                주어진 대화의 마지막에 평가를 위한 문장(e.g. '너무 재미 있는 이야기다.' vs '너무 지루한 이야기다.')을 넣고 PPL을 측정
+                - 2 개의 문장
+                """
+            ),
+            text_features={"text": "text"},
+            label_classes=[0, 1], #[0, 1, 2, 3],
+            label_column="label",
+            data_dir=os.path.join(SUBTASK_DATASET_DIR, "semi_auto_eval", "fewshot"),
+            citation=textwrap.dedent(""""""),
+            url="https://github.com/SKT-LSL/subtask-dataset/tree/main/semi_auto_eval/fewshot",
+        ),    
     ]
 
     def _info(self):
