@@ -23,7 +23,6 @@ from megatron import print_rank_0
 from megatron import print_rank_last
 from megatron import get_timers
 from megatron import get_tokenizer
-from megatron import mpu
 
 from megatron.training import evaluate
 from megatron.model.gpt_model import GPTModel
@@ -81,9 +80,23 @@ def model_provider(pre_process=True, post_process=True):
 
 def valid_ppl_metrics_func_provider():
     """Privde metrics callback function."""
-    train_dataset, valid_dataset = train_valid_datasets_provider()
-    train_dataloader, valid_dataloader = _build_train_valid_dataloaders(
-        train_dataset,
+    args = get_args()
+    tokenizer = get_tokenizer()
+
+    valid_dataset = DialogueDataset(
+        'dialogue_valid',
+        args.valid_data[0],
+        tokenizer,
+        args.seq_length,
+        target_speaker_id=[
+            args.speaker_id1,
+            args.speaker_id2,
+        ],
+        num_workers=args.num_data_load_workers,
+    )
+
+    _, valid_dataloader = _build_train_valid_dataloaders(
+        valid_dataset, # We don't need train dataloader.
         valid_dataset,
     )
 
