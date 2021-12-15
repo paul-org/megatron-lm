@@ -47,8 +47,8 @@ def process_single_datapath(
     pad_id,
     sep='<unused0>',
     speaker_id_regex=[
-        '화자[0-9]:\s',
-        '[1-9]0대\s(남|여)성:\s'
+        '^화자[0-9]:\s',
+        '^[1-9]0대\s(남|여)성:\s'
     ],
 ):
     ignore_idx = tokenizer.eod_id
@@ -278,7 +278,8 @@ def calculate_metric_scores(name, model, dataset, epoch, output_predictions):
             }
             print('TOTAL BLEU: %.6f' % total_bleu)
 
-            with open(args.save + '/test_result.json', 'w') as f:
+            dir_path = args.save if args.save is not None else '.'
+            with open(dir_path + '/test_result.json', 'w') as f:
                 f.write(json.dumps(
                     results,
                     indent=4,

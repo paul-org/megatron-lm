@@ -29,9 +29,9 @@ def process_single_datapath(
     pad_id,
     sep='<unused0>',
     speaker_id_regex=[
-        '화자[0-9]:\s',
-        '[0-9]0대\s(남|여)성:\s',
-        '챗봇:\s'
+        '^화자[0-9]:\s',
+        '^[0-9]0대\s(남|여)성:\s',
+        '^챗봇:\s'
     ],
 ):
     ignore_idx = tokenizer.eod_id
