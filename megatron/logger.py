@@ -7,22 +7,18 @@ from typing import Any, Dict, Optional
 from megatron import is_last_rank
 
 
-class MLFlowLogger():
-
+class MLFlowLogger:
     @staticmethod
-    def initialize(exp_name, uri='http://172.30.0.67:5000'):
+    def initialize(exp_name, uri="http://172.30.0.67:5000"):
         if is_last_rank():
             try:
                 mlflow.set_tracking_uri(uri)
                 mlflow.set_experiment(exp_name)
                 mlflow.start_run()
-
-                os.environ['AWS_ACCESS_KEY_ID'] = 'AKIAVFDHM6MZSL3HQO3W'
-                os.environ['AWS_SECRET_ACCESS_KEY'] = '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'
-                os.environ['REGION_NAME'] = 'ap-northeast-2'
             except mlflow.exceptions.MlflowException:
-                print('MLFlowLogger initialization failed. Please check your MLFlow server.')
-
+                print(
+                    "MLFlowLogger initialization failed. Please check your MLFlow server."
+                )
 
     @staticmethod
     def log_hparams(hparams):
@@ -34,7 +30,6 @@ class MLFlowLogger():
                 for key, value in hparams.items():
                     MLFlowLogger.log_hparam(key, value)
 
-
     @staticmethod
     def log_metrics(metrics: Dict[str, float], step: Optional[int] = None):
         if is_last_rank():
@@ -42,13 +37,11 @@ class MLFlowLogger():
                 for key, value in metrics.items():
                     MLFlowLogger.log_metric(key, value, step)
 
-
     @staticmethod
     def log_hparam(key: str, value: Any):
         if is_last_rank():
             if mlflow.active_run():
                 mlflow.log_param(key, value)
-
 
     @staticmethod
     def log_metric(key: str, value: float, step: Optional[int] = None):
@@ -56,17 +49,17 @@ class MLFlowLogger():
             if mlflow.active_run():
                 mlflow.log_metric(key, float(value), step)
 
-
     @staticmethod
     def finalize():
         if is_last_rank():
             if mlflow.active_run():
                 mlflow.end_run()
 
-
     @staticmethod
     def save_checkpoint(model, artifact_path):
         if is_last_rank():
             if mlflow.active_run():
                 for i, sub_model in enumerate(model):
-                    mlflow.pytorch.log_model(sub_model.module, artifact_path + '-%d' % i)
+                    mlflow.pytorch.log_model(
+                        sub_model.module, artifact_path + "-%d" % i
+                    )
