@@ -399,13 +399,15 @@ def _add_logging_args(parser):
     group.add_argument('--log-memory-to-tensorboard',
                        action='store_true',
                        help='Enable memory logging to tensorboard.')
+    group.add_argument('--log-world-size-to-tensorboard',
+                       action='store_true',
+                       help='Enable world size logging to tensorboard.')
     group.add_argument('--load-settings-path', type=str, default=None,
                        help='Path to load settings')
     group.add_argument('--save-settings-path', type=str, default=None,
                        help='Path to save settings')
-    group.add_argument('--log-world-size-to-tensorboard',
-                       action='store_true',
-                       help='Enable world size logging to tensorboard.')
+    group.add_argument('--disable-mlflow', action='store_true',
+                       help='Disable mlflow logging')
 
     return parser
 
