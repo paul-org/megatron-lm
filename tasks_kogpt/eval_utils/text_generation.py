@@ -18,7 +18,7 @@ from megatron import mpu
 from tasks_kogpt.ko_datasets import KoDatasets
 from tasks_kogpt.finetune_utils import build_data_loader
 from tasks_kogpt.utils.metric_file import MetricFile
-from megatron.text_generation_utils import generate
+from megatron.text_generation import generate
 
 
 class TextGenerationDataset(Dataset):
