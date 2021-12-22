@@ -14,8 +14,7 @@ from megatron import print_rank_0
 from megatron import get_tokenizer
 from megatron import mpu
 
-from tasks_kogpt.utils.metric_file import MetricFile
-from megatron.text_generation_utils import generate
+from megatron.text_generation import generate
 
 
 def build_gpt_subtask_sample(
@@ -81,7 +80,7 @@ def process_single_datapath(
         for j in range(1, len(session), 2):
             context = sep.join(session[:j]) + sep + session[j][:len(human_speaker_id.strip())]
             label = session[j][len(human_speaker_id):]
-            
+
             context_ids = tokenizer.tokenize(context)
             label_ids = tokenizer.tokenize(label)
 
@@ -175,7 +174,6 @@ def dialogue_eval_func_provider(single_dataset_provider):
         print_rank_0('calculating metrics ...')
 
         if output_predictions:
-            assert mpu.get_data_parallel_world_size() == 1
             named_predictions = []
             names = "predictions"
         for name, dataset in datasets:
@@ -241,7 +239,7 @@ def calculate_metric_scores(name, model, dataset, epoch, output_predictions):
     #args.micro_batch_size = 1  # micro batch size should be 1 for text generation
 
     origin_batch_size = args.micro_batch_size
-    args.micro_batch_size *= 4  # maybe work, GPU memory will OK because this processing has no gradients. 
+    args.micro_batch_size *= 4  # maybe work, GPU memory will OK because this processing has no gradients.
 
     model = model[0]
 
