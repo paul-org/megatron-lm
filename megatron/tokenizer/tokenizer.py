@@ -305,9 +305,6 @@ class _KoGPTTokenizer(AbstractTokenizer):
         self.pad_id = self.tokenizer.token_to_id('<pad>')
         self._inv_vocab = {v: k for k, v in self.vocab.items()}
 
-        self._inv_vocab = {v: k for k, v in self.vocab.items()}
-
-
     @property
     def vocab_size(self):
         return self.tokenizer.get_vocab_size()
