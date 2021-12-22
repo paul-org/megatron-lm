@@ -45,7 +45,8 @@ options=" \
     --seq-length 2048 \
     --max-position-embeddings 2048 \
     --train-iters 100000 \
-    --lr-decay-iters 32000 \
+    --lr-decay-iters 80000 \
+    --tokenizer-type KoGPTTokenizer \
     --tokenizer-file $TOK_PATH \
     --save $CHECKPOINT_PATH \
     --load $CHECKPOINT_PATH \

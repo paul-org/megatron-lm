@@ -32,6 +32,7 @@ run_cmd="python $PWD/tools/run_text_generation_server.py \
        --seq-length 1024 \
        --out-seq-length 128 \
        --temperature 1.0 \
+       --tokenizer-type KoGPTTokenizer \
        --tokenizer-file $TOK_PATH \
        --top_p 0.9 \
        --seed 42 "
