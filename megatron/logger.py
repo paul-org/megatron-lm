@@ -10,7 +10,7 @@ from megatron import is_last_rank
 
 class MLFlowLogger:
     @staticmethod
-    def initialize(exp_name, uri="http://172.30.0.66:5000"):
+    def initialize(exp_name, uri="http://172.30.0.67:5000"):
         args = get_args()
         if is_last_rank() and not args.disable_mlflow:
             try:
