@@ -115,7 +115,7 @@ def _build_infinite_size_dataloader(dataloader):
             iterator = dataloader.__iter__()
 
 
-def _build_train_valid_dataloaders(train_dataset, valid_dataset, 
+def _build_train_valid_dataloaders(train_dataset, valid_dataset,
     task_collate_fn=None):
     """Traing and validation dataloaders."""
     args = get_args()
@@ -220,8 +220,7 @@ def _train(model, optimizer, lr_scheduler, forward_step,
             # Checkpointing
             saved_checkpoint = False
             if args.save and args.save_interval and \
-               iteration % args.save_interval == 0 and \
-               not args.save_last_epoch_only:
+               iteration % args.save_interval == 0:
                 save_checkpoint(iteration, model, optimizer, lr_scheduler)
                 saved_checkpoint = True
 
@@ -241,8 +240,9 @@ def _train(model, optimizer, lr_scheduler, forward_step,
                 sys.exit()
 
         # Checkpointing at the end of each epoch.
-        if args.save and (not args.save_last_epoch_only or epoch + 1 == args.epochs):
+        if args.save:
             save_checkpoint(iteration, model, optimizer, lr_scheduler)
+
         # Callback at the end of each epoch.
         if end_of_epoch_callback is not None:
             end_of_epoch_callback(model, epoch)
