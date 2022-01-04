@@ -9,7 +9,7 @@ python ${PWD}/../subtask-dataset/semi_auto_eval/fewshot/convert.py \
     ${PWD}/../subtask-dataset/semi_auto_eval/raw/followup_utterance.json
 rm -rf /home/ubuntu/.cache/huggingface
 
-source "$PWD/tasks_kogpt/_args_gpt3.sh"
+source tasks_kogpt/_args_gpt3_${MODEL_SIZE}.sh
 
 FEWSHOT_K=1
 EVAL_PRETRAINED_CHECKPOINT=${PWD}/checkpoints/dialogue_${MODEL_SIZE}.${DATA_VERSION}/pp_merged
