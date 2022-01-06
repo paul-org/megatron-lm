@@ -266,7 +266,7 @@ def calculate_metric_scores(name, model, dataset, epoch, output_predictions):
                 and mpu.is_pipeline_first_stage()
             ):
                 assert decode_tokens_arr is not None
-                decode_tokens_arr = decode_tokens_arr[-1]
+                decode_tokens_arr = decode_tokens_arr[0].tolist()
                 assert len(decode_tokens_arr) == len(raw_text_arr)
 
                 for decode_token, context_length, raw_text, label in zip(decode_tokens_arr,
