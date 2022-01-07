@@ -174,7 +174,7 @@ if __name__ == "__main__":
                 f"Pretrained checkpoint file doest not exist in '{args.pretrained_checkpoint}'"
             )
 
-    if args.task.lower() in CATEGORY2TASKS["text_generation"]:
+    if args.gen_based_eval or args.task.lower() in CATEGORY2TASKS["text_generation"]:
         # `generate` on text generation doesn't support `checkpoint activations`
         args.activations_checkpoint_method = None
 

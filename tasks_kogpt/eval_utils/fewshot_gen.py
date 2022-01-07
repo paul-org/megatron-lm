@@ -220,7 +220,7 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
     model.eval()
     with torch.no_grad():
         while context_count < (len(ds) // 2):
-            raw_text_len = 0
+            raw_text = ""
 
             if (
                 mpu.is_pipeline_first_stage()
@@ -245,11 +245,11 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
                 context_tokens = tokenizer.tokenize("EMPTY TEXT")
                 context_length = 0
 
-            _, _, _, _, decode_tokens = generate(model, [raw_text], max_label_token_len)
+            decode_tokens = generate(model, [raw_text], max_label_token_len)
 
             if mpu.get_tensor_model_parallel_rank() == 0:
                 if mpu.is_pipeline_first_stage():
-                    decode_tokens = decode_tokens[0]
+                    decode_tokens = decode_tokens[0][0].tolist()
                     trim_decode_tokens = tokenizer.detokenize(decode_tokens)[
                         raw_text_len:
                     ]
