@@ -39,9 +39,8 @@ def load(args):
 
     # Build path
     srcpath = pathlib.Path(__file__).parent.absolute()
-    if os.getuid() == 0:
-        buildpath = "/tmp/megatron/build"
-    else:
+    buildpath = srcpath / 'build'
+    if os.system("command -v srun") == 0:
         buildpath = f"/tmp/enroot-data/user-{os.getuid()}/megatron/build"
     _create_build_dir(buildpath)
 
