@@ -177,8 +177,7 @@ def calculate_correct_answers(name, model, dataloader, epoch):
                 mpu.get_tensor_model_parallel_rank() == 0
                 and mpu.is_pipeline_first_stage()
             ):
-                _, _, _, _, decode_tokens = generated
-                decode_tokens = decode_tokens[0]
+                decode_tokens = generated[0][0]
                 decode_tokens = [
                     t for t in decode_tokens if t not in [tokenizer.eod, tokenizer.pad]
                 ]
