@@ -2,7 +2,7 @@ MODEL_SIZE=$1
 DATA_VERSION=$2
 TASK=semi_auto_eval
 
-python ${PWD}/../subtask-dataset/semi_auto_eval/fewshot/convert.py \
+python ${PWD}/../subtask-dataset/semi_auto_eval/convert.py \
     ${PWD}/../subtask-dataset/semi_auto_eval/raw/human_annotation.txt \
     ${PWD}/../subtask-dataset/semi_auto_eval/fewshot/test.k0.jsonl \
     ${PWD}/../subtask-dataset/semi_auto_eval/fewshot/meta.jsonl \
