@@ -57,8 +57,7 @@ options=" \
     --genfile $PWD/unconditional_samples.json \
     --num-samples 2 \
     --top_p 0.9 \
-    --no-load-rng \
-    --recompute"
+    --no-load-rng"
 
 run_cmd="WORLD_SIZE=$WORLD_SIZE \
     PYTHONPATH=$PWD python -u $PWD/tools/generate_samples_gpt.py $@ ${options} && cat $PWD/unconditional_samples.json"

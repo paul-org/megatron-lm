@@ -28,9 +28,7 @@ if [ "$TASK" == "" ]; then
                 --sample-output-file $GENERATION_RESULT_FILE \
                 --valid-metric-file $VALID_METRIC_FILE \
                 --micro-batch-size $MICRO_BATCH_SIZE \
-                --greedy \
                 --gen-based-eval \
-                --recompute \
                 $MODEL_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
             exit_code=$?
             if [ $exit_code -ne 0 ]; then
@@ -55,9 +53,7 @@ else
             --sample-output-file $GENERATION_RESULT_FILE \
             --valid-metric-file $VALID_METRIC_FILE \
             --micro-batch-size $MICRO_BATCH_SIZE \
-            --greedy \
             --gen-based-eval \
-            --recompute \
            $MODEL_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
         exit_code=$?
         if [ $exit_code -ne 0 ]; then
