@@ -1,8 +1,4 @@
 #!/bin/bash
-MODEL_SIZE=$1
-DATA_VERSION=$2
-TASK=$3
-
 source "$PWD/tasks_kogpt/_args_gpt3.sh"
 exit_code=$?
 if [ $exit_code -ne 0 ]; then
