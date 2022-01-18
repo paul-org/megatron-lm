@@ -19,7 +19,7 @@ if [ ! -f tasks_kogpt/_args_gpt3_${MODEL_SIZE}.sh ]; then
     ARGUMENT_INVALID="MODEL_SIZE is invalid. 'tasks_kogpt/_args_gpt3_${MODEL_SIZE}.sh' doesn't exist."
 fi
 if [ -z "$DATA_VERSION" ]; then
-    ARGUMENT_INVALID="DATA_VERSION is invalid. MODEL_SIZE: $DATA_VERSION"
+    ARGUMENT_INVALID="DATA_VERSION is invalid. DATA_VERSION: $DATA_VERSION"
 fi
 if [ -z "$TASK" ]; then
     ARGUMENT_INVALID="TASK is invalid. TASK: $TASK"
