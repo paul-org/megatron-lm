@@ -20,6 +20,11 @@ fi
 
 function fewshot_k_list() {
     _TASK=$1
+    if [ ! -d "../subtask-dataset/$_TASK/fewshot" ]; then
+        echo "'../subtask-dataset/$_TASK/fewshot' DOES NOT exists."
+        exit $exit_code
+    fi
+
     FEWSHOT_K_LIST=""
     for f in ../subtask-dataset/$_TASK/fewshot/test.k*.jsonl; do
         IFS="/."

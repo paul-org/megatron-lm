@@ -6,7 +6,20 @@ if [ $exit_code -ne 0 ]; then
 fi
 
 function fewshot_k_list() {
-    FEWSHOT_K_LIST="5"
+    _TASK=$1
+    if [ ! -d "../subtask-dataset/$_TASK/fewshot" ]; then
+        echo "'../subtask-dataset/$_TASK/fewshot' DOES NOT exists."
+        exit $exit_code
+    fi
+
+    FEWSHOT_K_LIST=""
+    for f in ../subtask-dataset/$_TASK/fewshot/test.k*.jsonl; do
+        IFS="/."
+        set -- ${f%.*}
+        FEWSHOT_K_LIST="$FEWSHOT_K_LIST $(echo $f | cut -d' ' -f8 | cut -c2-)"
+        IFS=" "
+    done
+    FEWSHOT_K_LIST=$(echo $FEWSHOT_K_LIST | xargs)
 }
 
 MICRO_BATCH_SIZE="1" # overwrite this variable in _args_gpt3_xxx.sh
