@@ -19,6 +19,7 @@ function fewshot_k_list() {
         FEWSHOT_K_LIST="$FEWSHOT_K_LIST $(echo $f | cut -d' ' -f8 | cut -c2-)"
         IFS=" "
     done
+    FEWSHOT_K_LIST=$(echo $FEWSHOT_K_LIST | awk '{print $NF}')  # last fewshot_k
     FEWSHOT_K_LIST=$(echo $FEWSHOT_K_LIST | xargs)
 }
 
