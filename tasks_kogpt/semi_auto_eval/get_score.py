@@ -9,6 +9,7 @@ def define_argparser():
 
     p.add_argument('--hyp_fn', required=True)
     p.add_argument('--ref_fn', required=True)
+    # p.add_argument('--output_fn', required=True)
 
     config = p.parse_args()
 
@@ -40,9 +41,15 @@ def get_result(hyp_data, ref_data):
         cat = ref['category']
 
         n_hyp_scores = len(hyp['losses'])
+        assert ref["positive_cnt"] + ref["negative_cnt"] == n_hyp_scores, "%d + %d != %d" % (
+            ref["positive_cnt"],
+            ref["negative_cnt"],
+            n_hyp_scores,
+        )
+
         hyp_score = get_hyp_score(
-            pos_scores=hyp['losses'][:n_hyp_scores // 2],
-            neg_scores=hyp['losses'][n_hyp_scores // 2:],
+            pos_scores=hyp['losses'][:ref["positive_cnt"]],
+            neg_scores=hyp['losses'][ref["positive_cnt"]:],
             reduce_fn=lambda x: sum([np.exp(x_i) for x_i in x]),
         )
         ref_score = ref['avg_score']
@@ -87,3 +94,5 @@ if __name__ == '__main__':
     result, correlation_dict = get_result(hyp_data, ref_data)
 
     print(json.dumps(correlation_dict, ensure_ascii=False, indent=4))
+    # with open(config.output_fn, "w+") as f:
+    #     f.write(json.dumps(correlation_dict, ensure_ascii=False) + "\n")
