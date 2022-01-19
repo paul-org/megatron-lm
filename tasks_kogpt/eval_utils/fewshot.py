@@ -308,9 +308,9 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
 
         id2predict = {}
         for _id, losses in id2losses.items():
-            assert (
-                len(losses) == ds.num_classes
-            ), f"len(losses) must be {ds.num_classes}, but {len(losses)} id: {_id}"
+            # assert (
+            #     len(losses) == ds.num_classes
+            # ), f"len(losses) must be {ds.num_classes}, but {len(losses)} id: {_id}"
             id2predict[_id] = min(losses.keys(), key=lambda k: losses[k])
 
         # Add to the counters.
