@@ -37,5 +37,4 @@ python /opt/conda/lib/python3.8/site-packages/torch/distributed/launch.py $DISTR
        --sample-input-file $SAMPLE_INPUT_FILE \
        --sample-output-file $SAMPLE_OUTPUT_FILE \
        --multiline-sample \
-       --top_p 0.9 \
        --fp16

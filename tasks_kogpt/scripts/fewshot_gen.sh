@@ -40,7 +40,6 @@ if [ "$TASK" == "" ]; then
                 --sample-output-file $GENERATION_RESULT_FILE \
                 --valid-metric-file $VALID_METRIC_FILE \
                 --micro-batch-size $MICRO_BATCH_SIZE \
-                --top_k 1 \
                 --gen-based-eval \
                 $MODEL_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
             exit_code=$?
@@ -65,7 +64,6 @@ else
             --sample-output-file $GENERATION_RESULT_FILE \
             --valid-metric-file $VALID_METRIC_FILE \
             --micro-batch-size $MICRO_BATCH_SIZE \
-            --top_k 1 \
             --gen-based-eval \
            $MODEL_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
         exit_code=$?

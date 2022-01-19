@@ -33,9 +33,7 @@ python /opt/conda/lib/python3.8/site-packages/torch/distributed/launch.py $DISTR
        --seq-length 1024 \
        --max-position-embeddings 2048 \
        --load $CHECKPOINT_PATH \
-       --temperature 1.0 \
        --sample-input-file $SAMPLE_INPUT_FILE \
        --sample-output-file $SAMPLE_OUTPUT_FILE \
        --multiline-sample \
-       --top_p 0.9 \
        --fp16
