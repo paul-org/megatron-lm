@@ -3,7 +3,7 @@ DATA_VERSION=$2
 TASK=semi_auto_eval
 DATASET_DIR_PATH=${PWD}/../subtask-dataset/semi_auto_eval
 
-TOP_K=10
+TOP_K=5
 
 # Test
 python ${DATASET_DIR_PATH}/pick_fu.py \

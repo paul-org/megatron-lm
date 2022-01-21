@@ -44,8 +44,8 @@ ${PWD}/tasks_kogpt/semi_auto_eval/train.sub.sh ${MODEL_SIZE} ${DATA_VERSION} ${C
 CATEGORY=understand
 ${PWD}/tasks_kogpt/semi_auto_eval/train.sub.sh ${MODEL_SIZE} ${DATA_VERSION} ${CATEGORY}
 
-CATEGORY=flexible
-${PWD}/tasks_kogpt/semi_auto_eval/train.sub.sh ${MODEL_SIZE} ${DATA_VERSION} ${CATEGORY}
+# CATEGORY=flexible
+# ${PWD}/tasks_kogpt/semi_auto_eval/train.sub.sh ${MODEL_SIZE} ${DATA_VERSION} ${CATEGORY}
 
 CATEGORY=informative
 ${PWD}/tasks_kogpt/semi_auto_eval/train.sub.sh ${MODEL_SIZE} ${DATA_VERSION} ${CATEGORY}
