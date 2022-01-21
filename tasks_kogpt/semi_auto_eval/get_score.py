@@ -27,8 +27,15 @@ def read_jsonl(fn):
     return ret
 
 
-def get_hyp_score(pos_scores, neg_scores, reduce_fn):
-    return reduce_fn(pos_scores) / (reduce_fn(neg_scores) + reduce_fn(pos_scores))
+def get_hyp_score(pos_scores, neg_scores):
+    # pos_sum = sum([np.exp(score) for score in pos_scores])
+    # neg_sum = sum([np.exp(score) for score in neg_scores])
+
+    # return 1 - (pos_sum / (pos_sum + neg_sum))
+    pos_sum = sum([np.exp(-score) for score in pos_scores])
+    neg_sum = sum([np.exp(-score) for score in neg_scores])
+
+    return pos_sum / (pos_sum + neg_sum)
 
 
 def get_result(hyp_data, ref_data):
@@ -50,7 +57,6 @@ def get_result(hyp_data, ref_data):
         hyp_score = get_hyp_score(
             pos_scores=hyp['losses'][:ref["positive_cnt"]],
             neg_scores=hyp['losses'][ref["positive_cnt"]:],
-            reduce_fn=lambda x: sum([np.exp(x_i) for x_i in x]),
         )
         ref_score = ref['avg_score']
 
@@ -71,8 +77,8 @@ def get_result(hyp_data, ref_data):
     cat_correlation = {}
     for cat in cat_hyp_scores.keys():
         corr, p_val = stats.pearsonr(
-            list(map(lambda x: x * 2 - 1, cat_hyp_scores[cat])),
-            list(map(lambda x: x * 2 - 1, cat_ref_scores[cat])),
+            cat_hyp_scores[cat],
+            cat_ref_scores[cat],
         )
         accuracy = sum([(1 if int(s[0] + .5) == int(s[1] + .5) else 0) for s in zip(
             cat_hyp_scores[cat],

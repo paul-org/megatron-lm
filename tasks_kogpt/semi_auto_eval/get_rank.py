@@ -50,7 +50,7 @@ def get_rank(hyp_data, ref_data, fu_data):
     hyp_score_matrix = torch.FloatTensor(n_sessions, n_fus)
     for session_idx, hyp in enumerate(hyp_data):
         for fu_idx, loss in enumerate(hyp["losses"]):
-            hyp_score_matrix[session_idx][fu_idx] = loss
+            hyp_score_matrix[session_idx][fu_idx] = -loss
 
     ref_score_vector = (ref_score_vector * 2.) - 1.
     hyp_score_matrix = (hyp_score_matrix - hyp_score_matrix.min()) / (hyp_score_matrix.max() - hyp_score_matrix.min())
