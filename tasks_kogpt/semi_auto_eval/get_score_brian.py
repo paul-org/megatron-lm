@@ -39,18 +39,9 @@ def read_json(fn):
 
 def define_argparser():
     p = argparse.ArgumentParser()
-
-    p.add_argument(
-        "--hyp_files",
-        default="./tasks_kogpt/result/full/semi_auto_eval/dev.predict.fu.brian.jsonl",
-    )
-    p.add_argument(
-        "--fu_files", default="./tasks_kogpt/semi_auto_eval/data/fu_candidates.json"
-    )
     p.add_argument(
         "--ref_files", default="./tasks_kogpt/semi_auto_eval/data/meta.dev.jsonl"
     )
-    p.add_argument("--output_dir", default="./tasks_kogpt/semi_auto_eval")
     p.add_argument("--top_k", default=10)
 
     config = p.parse_args()
@@ -64,11 +55,12 @@ def get_hyp_score(pos_scores, neg_scores, reduce_fn):
 
 if __name__ == "__main__":
     config = define_argparser()
-    sorted_results = read_json("./tasks_kogpt/semi_auto_eval/sorted_result.json")
+    top = config.top_k
     ref_data = read_jsonl(config.ref_files)
+    sorted_results = read_json("./tasks_kogpt/semi_auto_eval/sorted_result.json")
     ordered_fu = read_json("./tasks_kogpt/semi_auto_eval/data/ki_fu_candidate.json")
     # ordered_fu = read_json("./tasks_kogpt/semi_auto_eval/ordered_fu.json")
-    top = config.top_k
+
 
     FED_scores1 = {k: [] for k in cat_idx_map.keys()}
     FED_scores2 = {k: [] for k in cat_idx_map.keys()}
