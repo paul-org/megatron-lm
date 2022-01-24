@@ -753,7 +753,11 @@ class ParallelTransformer(MegatronModule):
         self.num_layers = mpu.get_num_layers(
             args, args.model_type == ModelType.encoder_and_decoder)
 
+<<<<<<< HEAD
         self.drop_path_rates = [rate.item() for rate in torch.linspace(0, self.drop_path_rate, args.num_layers)]
+=======
+        self.dpr = [x.item() for x in torch.linspace(0, self.drop_path_rate, args.num_layers)]
+>>>>>>> 7e810e41... minor fixes
 
         # Transformer layers.
         def build_layer(layer_number):
