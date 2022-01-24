@@ -2,6 +2,7 @@ import argparse
 import json
 from scipy import stats
 import numpy as np
+from sklearn.metrics import roc_auc_score
 
 
 def define_argparser():
@@ -84,10 +85,19 @@ def get_result(hyp_data, ref_data):
             cat_hyp_scores[cat],
             cat_ref_scores[cat],
         )]) / len(cat_hyp_scores[cat])
+        if sum([int(s + .5) for s in cat_ref_scores[cat]]) / len(cat_ref_scores[cat]) < 1:
+            auroc = roc_auc_score(
+                [int(s + .5) for s in cat_ref_scores[cat]],
+                cat_hyp_scores[cat],
+            )
+        else:
+            auroc = 0.5
+
         cat_correlation[cat] = {
             "accuracy": np.round(accuracy, 4),
             "correlation": np.round(corr, 4),
             "p-value": np.round(p_val, 4),
+            "auroc": np.round(auroc, 4),
         }
 
     return result, cat_correlation

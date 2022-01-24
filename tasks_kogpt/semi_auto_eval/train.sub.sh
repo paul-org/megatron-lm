@@ -37,9 +37,9 @@ mv ${PWD}/tasks_kogpt/result/full/semi_auto_eval/full.predict.jsonl \
     ${PWD}/tasks_kogpt/result/full/semi_auto_eval/full.predict.${CATEGORY}.jsonl
 
 python ${PWD}/tasks_kogpt/semi_auto_eval/get_rank.py \
-    --hyp_fn ${PWD}/tasks_kogpt/result/full/semi_auto_eval/full.predict.jsonl \
-    --ref_fn ${PWD}/../subtask-dataset/semi_auto_eval/fewshot/meta.dev.${CATEGORY}.jsonl \
-    --fu_fn ${PWD}/../subtask-dataset/semi_auto_eval/raw/fu_candidates.converted.json \
+    --hyp_fn ${PWD}/tasks_kogpt/result/full/semi_auto_eval/full.predict.${CATEGORY}.jsonl \
+    --ref_fn ${DATASET_DIR_PATH}/fewshot/meta.dev.${CATEGORY}.jsonl \
+    --fu_fn ${DATASET_DIR_PATH}/raw/fu_candidates.converted.json \
     --category ${CATEGORY} \
     --top_k 1000 \
     --output_fn ${PWD}/tasks_kogpt/result/full/semi_auto_eval/selected_fus.json

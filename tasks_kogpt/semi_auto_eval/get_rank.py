@@ -52,9 +52,20 @@ def get_rank(hyp_data, ref_data, fu_data):
         for fu_idx, loss in enumerate(hyp["losses"]):
             hyp_score_matrix[session_idx][fu_idx] = -loss
 
-    ref_score_vector = (ref_score_vector * 2.) - 1.
-    hyp_score_matrix = (hyp_score_matrix - hyp_score_matrix.min()) / (hyp_score_matrix.max() - hyp_score_matrix.min())
-    hyp_score_matrix = (hyp_score_matrix * 2.) - 1.
+    ref_labels = (ref_score_vector >= 1.)
+    pos_label_cnt = sum(ref_labels)
+    neg_label_cnt = len(ref_labels) - pos_label_cnt
+
+    ref_labels = ref_labels.unsqueeze(-1).expand(-1, n_fus)
+    pos_likelihoods = hyp_score_matrix.masked_fill(ref_labels, 0).sum(dim=0) / pos_label_cnt
+    neg_likelihoods = hyp_score_matrix.masked_fill(~ref_labels, 0).sum(dim=0) / neg_label_cnt
+
+    pos_likelihoods = pos_likelihoods[:n_pos_fus]
+    neg_likelihoods = neg_likelihoods[n_pos_fus:]
+
+    print(float(ref_score_vector.mean()))
+    ref_score_vector = ref_score_vector - ref_score_vector.mean()
+    hyp_score_matrix = hyp_score_matrix - hyp_score_matrix.median()
 
     scores = torch.matmul(ref_score_vector.reshape(1, -1), hyp_score_matrix).squeeze()
     pos_fu_scores = scores[:n_pos_fus]
@@ -67,25 +78,40 @@ def get_rank(hyp_data, ref_data, fu_data):
 
     pos_top_k = []
     for score, idx in zip(pos_sorted, pos_indice):
-        pos_top_k += [[fu_data["positive"][idx], float(score)]]
+        pos_top_k += [[fu_data["positive"][idx], float(score), float(pos_likelihoods[idx])]]
         if len(pos_top_k) >= config.top_k:
             break
 
     neg_top_k = []
     for score, idx in zip(neg_sorted, neg_indice):
-        neg_top_k += [[fu_data["negative"][idx], float(score)]]
+        neg_top_k += [[fu_data["negative"][idx], float(score), float(neg_likelihoods[idx])]]
         if len(neg_top_k) >= config.top_k:
             break
+
+    # pos_sorted, pos_indice = torch.sort(pos_likelihoods, descending=True)
+    # neg_sorted, neg_indice = torch.sort(neg_likelihoods, descending=True)
+
+    # pos_top_k = []
+    # for likelihood, idx in zip(pos_sorted, pos_indice):
+    #     pos_top_k += [[fu_data["positive"][idx], float(pos_fu_scores[idx]), float(likelihood)]]
+    #     if len(pos_top_k) >= config.top_k:
+    #         break
+
+    # neg_top_k = []
+    # for likelihood, idx in zip(neg_sorted, neg_indice):
+    #     neg_top_k += [[fu_data["negative"][idx], float(neg_fu_scores[idx]), float(likelihood)]]
+    #     if len(neg_top_k) >= config.top_k:
+    #         break
 
     return pos_top_k, neg_top_k
 
 
 def append_output(fn, category, pos_top_k, neg_top_k):
-    pos_top_k_fus, pos_top_k_scores = zip(*pos_top_k)
-    neg_top_k_fus, neg_top_k_scores = zip(*neg_top_k)
+    pos_top_k_fus, pos_top_k_scores, pos_likelihoods = zip(*pos_top_k)
+    neg_top_k_fus, neg_top_k_scores, neg_likelihoods = zip(*neg_top_k)
     ret = {
-        "positive": list(pos_top_k_fus),
-        "negative": list(neg_top_k_fus),
+        "positive": list(zip(list(pos_top_k_fus), pos_top_k_scores, pos_likelihoods))[:5],
+        "negative": list(zip(list(neg_top_k_fus), neg_top_k_scores, neg_likelihoods))[:5],
     }
     print(category)
     print(json.dumps(ret, indent=4, ensure_ascii=False))
@@ -99,8 +125,10 @@ def append_output(fn, category, pos_top_k, neg_top_k):
     js[category] = {
         "positive": list(pos_top_k_fus),
         "negative": list(neg_top_k_fus),
-        "pos_scores": list(pos_top_k_scores),
-        "neg_scores": list(neg_top_k_scores),
+        "pos_scores": pos_top_k_scores,
+        "neg_scores": neg_top_k_scores,
+        "pos_likelihoods": pos_likelihoods,
+        "neg_likelihoods": neg_likelihoods,
     }
 
     with open(fn, "w") as f:
