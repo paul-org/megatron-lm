@@ -147,6 +147,9 @@ def forward_step(forward_step_func,
 
     unwrapped_model.set_input_tensor(input_tensor)
     output_tensor, loss_func = forward_step_func(data_iterator, model)
+    # >>>
+    mpu.assert_viewless_tensor(output_tensor)
+    # <<<
     if mpu.is_pipeline_last_stage():
         if not collect_non_loss_data:
             output_tensor = loss_func(output_tensor)
@@ -158,6 +161,10 @@ def forward_step(forward_step_func,
             forward_data_store.append(data)
 
     timers('forward-compute').stop()
+
+    # >>>
+    mpu.assert_viewless_tensor(output_tensor)
+    # <<<
 
     # If T5 model (or other model with encoder and decoder)
     # and in decoder stack, then send encoder_hidden_state
