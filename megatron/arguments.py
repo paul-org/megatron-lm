@@ -923,11 +923,10 @@ def _add_vision_args(parser):
     group.add_argument('--head-lr-mult', type=float, default=1.0,
                        help='learning rate multiplier for head during finetuning')
 
+
     # pretraining type and backbone selection`
-    group.add_argument('--vision-pretraining', action='store_true',
-                       help='flag to indicate vision pretraining')
     group.add_argument('--vision-pretraining-type', type=str, default='classify',
-                       choices=['classify', 'inpaint', 'dino'],
+                       choices=['classify', 'inpaint', 'contrast'],
                        help='pretraining objectives')
     group.add_argument('--vision-backbone-type', type=str, default='vit',
                        choices=['vit', 'mit', 'swin'],
@@ -935,14 +934,14 @@ def _add_vision_args(parser):
     group.add_argument('--swin-backbone-type', type=str, default='tiny',
                        choices=['tiny', 'base', 'h3'],
                        help='pretraining objectives')
-    
+
     # inpainting arguments
     group.add_argument('--mask-type', type=str, default='random',
                        choices=['random', 'row'],
                        help='mask types')
     group.add_argument('--mask-factor', type=float, default=1.0,
                        help='mask size scaling parameter')
- 
+
     # dino arguments
     group.add_argument('--iter-per-epoch', type=int, default=1250,
                        help='iterations per epoch')
@@ -964,37 +963,5 @@ def _add_vision_args(parser):
                        help='teacher temperature')
     group.add_argument('--dino-warmup-teacher-temp-epochs', type=int, default=30,
                        help='warmup teacher temperaure epochs')
-
-    return parser
-
-
-def _add_dialogue_args(parser):
-    group = parser.add_argument_group(title="dialogue")
-
-    group.add_argument("--speaker-id1", type=str, default="화자1: ",
-                       help="Default='화자1: '")
-    group.add_argument("--speaker-id2", type=str, default="화자2: ",
-                       help="Default='화자2: '")
-    group.add_argument('--num-data-load-workers', type=int, default=8,
-                       help="Number of workers for loading data.")
-
-
-def _add_dialog_ctrl_args(parser):
-    group = parser.add_argument_group(title="dialog control")
-
-    group.add_argument('--run-dialog', action='store_true',
-                       help='run dialog modeling')
-    group.add_argument('--num-epoch', type=int, default=30,
-                       help='number of epoches to train the model')
-    group.add_argument('--train-module', type=str, default="",
-                       help='either control module or dialogue model (control or dialog)')
-    group.add_argument('--data-folder', type=str, default="",
-                       help='data folder (path of the data folder)')
-    group.add_argument('--dataset-name', type=str, default="",
-                       help='dataset name (e.g., wizard_of_wikipedia)')
-    group.add_argument('--max-seq-len', type=int, default=1024,
-                       help='maximum sequence length')
-    group.add_argument('--spec-toks', type=str, default="[SEP],[CTRL],[PAD]",
-                       help='additional special tokens')
 
     return parser

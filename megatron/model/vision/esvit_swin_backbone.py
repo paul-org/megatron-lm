@@ -14,8 +14,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 from functools import partial
 import torch.distributed as dist
-from torch.nn.init import trunc_normal_
-from megatron.model.transformer import DropPath
+from megatron.model.vision.utils import DropPath, trunc_normal_
 from megatron import get_args
 from megatron.model import LayerNorm
 import numpy as np
@@ -630,7 +629,7 @@ class SwinTransformer(nn.Module):
     def forward_selfattention(self, x, n=1):
         # n=1 return the last layer attn map; otherwise return attn maps in all layers
 
-        
+
         x = self.patch_embed(x)
         if self.ape:
             x = x + self.absolute_pos_embed
@@ -692,8 +691,8 @@ class SwinTransformer(nn.Module):
                     if i == len(self.layers)-1: # use the norm in the last stage
                         x_ = self.norm(x_)
 
-                    x_avg = torch.flatten(self.avgpool(x_.transpose(1, 2)), 1)  # B C     
-                    # print(f'Stage {i},  x_avg {x_avg.shape}')          
+                    x_avg = torch.flatten(self.avgpool(x_.transpose(1, 2)), 1)  # B C
+                    # print(f'Stage {i},  x_avg {x_avg.shape}')
                     output.append(x_avg)
 
                 start_blk = 0
@@ -810,12 +809,12 @@ class SwinTransformer(nn.Module):
 def get_swin(is_teacher=False):
     args = get_args()
 
-    if args.swin_backbone_type == "tiny":
+    if args.swin_type == "tiny":
         embed_dim = 96
         depths = [2, 2, 6, 2]
         num_heads = [3, 6, 12, 24]
         drop_path_rate = 0.1
-    elif args.swin_backbone_type == 'h3':
+    elif args.swin_type == 'h3':
         embed_dim = 384
         depths = [2, 2, 18, 2]
         num_heads = [6, 12, 24, 48]

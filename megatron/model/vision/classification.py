@@ -21,6 +21,7 @@ from megatron import get_args
 from megatron.model.utils import get_linear_layer
 from megatron.model.vision.vit_backbone import VitBackbone, VitMlpHead
 from megatron.model.vision.mit_backbone import mit_b3_avg
+from megatron.model.vision.utils import trunc_normal_
 from megatron.model.module import MegatronModule
 
 class VitClassificationModel(MegatronModule):
@@ -41,7 +42,7 @@ class VitClassificationModel(MegatronModule):
             post_process=self.post_process,
             single_token_output=True
         )
-        
+
         if self.post_process:
             if not self.finetune:
                 self.head = VitMlpHead(self.hidden_size, self.num_classes)
@@ -68,7 +69,7 @@ class VitClassificationModel(MegatronModule):
 class MitClassificationModel(MegatronModule):
     """Mix vision Transformer Model."""
 
-    def __init__(self, num_classes,
+    def __init__(self, num_classes
                  pre_process=True, post_process=True):
         super(MitClassificationModel, self).__init__()
         args = get_args()
