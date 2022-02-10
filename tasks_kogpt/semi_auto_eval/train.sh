@@ -2,6 +2,7 @@ MODEL_SIZE=$1
 DATA_VERSION=$2
 TASK=semi_auto_eval
 DATASET_DIR_PATH=${PWD}/../subtask-dataset/semi_auto_eval
+TOP_K=5
 
 python ${DATASET_DIR_PATH}/convert.py \
     ${DATASET_DIR_PATH}/raw/human_annotation.txt \
@@ -56,11 +57,14 @@ ${PWD}/tasks_kogpt/semi_auto_eval/train.sub.sh ${MODEL_SIZE} ${DATA_VERSION} ${C
 CATEGORY=overall
 ${PWD}/tasks_kogpt/semi_auto_eval/train.sub.sh ${MODEL_SIZE} ${DATA_VERSION} ${CATEGORY}
 
+cp -f ${PWD}/tasks_kogpt/result/full/semi_auto_eval/selected_fus.json \
+    ${PWD}/tasks_kogpt/result/full/semi_auto_eval/selected_fus.${MODEL_SIZE}.${DATA_VERSION}.json
+
 # Test
 python ${DATASET_DIR_PATH}/pick_fu.py \
-    ${PWD}/tasks_kogpt/result/full/semi_auto_eval/selected_fus.json \
+    ${PWD}/tasks_kogpt/result/full/semi_auto_eval/selected_fus.${MODEL_SIZE}.${DATA_VERSION}.json \
     ${PWD}/tasks_kogpt/result/full/semi_auto_eval/selected_fus.top_k.json \
-    5
+    ${TOP_K}
 
 python ${DATASET_DIR_PATH}/convert.py \
     ${DATASET_DIR_PATH}/raw/human_annotation.test.txt \

@@ -2,12 +2,11 @@ MODEL_SIZE=$1
 DATA_VERSION=$2
 TASK=semi_auto_eval
 DATASET_DIR_PATH=${PWD}/../subtask-dataset/semi_auto_eval
-
-TOP_K=5
+TOP_K=$3
 
 # Test
 python ${DATASET_DIR_PATH}/pick_fu.py \
-    ${PWD}/tasks_kogpt/result/full/semi_auto_eval/selected_fus.json \
+    ${PWD}/tasks_kogpt/result/full/semi_auto_eval/selected_fus.${MODEL_SIZE}.${DATA_VERSION}.json \
     ${PWD}/tasks_kogpt/result/full/semi_auto_eval/selected_fus.top_k.json \
     ${TOP_K}
 
