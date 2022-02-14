@@ -7,7 +7,7 @@ python ${PWD}/../subtask-dataset/semi_auto_eval/fewshot/convert.py \
     ${PWD}/../subtask-dataset/semi_auto_eval/fewshot/test.k0.jsonl \
     ${PWD}/../subtask-dataset/semi_auto_eval/fewshot/meta.jsonl \
     ${PWD}/../subtask-dataset/semi_auto_eval/raw/followup_utterance.json
-rm -rf /home/ubuntu/.cache/huggingface
+rm -rf $HOME/.cache/huggingface
 
 source tasks_kogpt/_args_gpt3_${MODEL_SIZE}.sh
 

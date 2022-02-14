@@ -1,4 +1,4 @@
-PREFIX="/home/ubuntu/Megatron-LM/dataset/0.1.6/BIN"
+PREFIX="$HOME/Megatron-LM/dataset/0.1.6/BIN"
 CORPUS=("ai_hub_en_ko_parallel"
     "brunch"
     "daum_100"
