@@ -91,22 +91,22 @@ class KlueDatasets(datasets.GeneratorBasedBuilder):
             citation=textwrap.dedent(""""""),
             url="https://github.com/SKT-LSL/subtask-dataset/tree/main/klue_mrc/finetune",
         ),
-        KlueConfig(
-            name="klue_ner",
-            description=textwrap.dedent(
-                """\
-                Named Entity Recognition (NER)
-                텍스트에 포함된 entity를 추출하고, 그 종류를 예측
-                - label: B-DT(0), I-DT(1), B-LC(2), I-LC(3), B-OG(4), I-OG(5), B-PS(6), I-PS(7), B-QT(8), I-QT(9), B-TI(10), I-TI(11), O(12)
-                - 출처: https://github.com/KLUE-benchmark/KLUE
-                """
-            ),
-            text_features={"text": "text"},
-            label_column="ner_tags",
-            data_dir=os.path.join(SUBTASK_DATASET_DIR, "klue_ner", "finetune"),
-            citation=textwrap.dedent(""""""),
-            url="https://github.com/SKT-LSL/subtask-dataset/tree/main/klue_ner/finetune",
-        ),
+        # KlueConfig(
+        #     name="klue_ner",
+        #     description=textwrap.dedent(
+        #         """\
+        #         Named Entity Recognition (NER)
+        #         텍스트에 포함된 entity를 추출하고, 그 종류를 예측
+        #         - label: B-DT(0), I-DT(1), B-LC(2), I-LC(3), B-OG(4), I-OG(5), B-PS(6), I-PS(7), B-QT(8), I-QT(9), B-TI(10), I-TI(11), O(12)
+        #         - 출처: https://github.com/KLUE-benchmark/KLUE
+        #         """
+        #     ),
+        #     text_features={"text": "text"},
+        #     label_column="ner_tags",
+        #     data_dir=os.path.join(SUBTASK_DATASET_DIR, "klue_ner", "finetune"),
+        #     citation=textwrap.dedent(""""""),
+        #     url="https://github.com/SKT-LSL/subtask-dataset/tree/main/klue_ner/finetune",
+        # ),
         KlueConfig(
             name="klue_nli",
             description=textwrap.dedent(
