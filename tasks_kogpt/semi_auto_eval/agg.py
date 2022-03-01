@@ -49,7 +49,7 @@ def main(hyps, tests, metas, sep="<unused0>"):
         followup_utter = text.split(sep)[-1]
         text = text.split(sep)[:-1]
 
-        if current_id is None or test_sample["org_id"] != current_id:
+        if current_id is None or str(test_sample["org_id"]) != current_id:
             if current_id is not None:
                 ret += [get_new_item(
                     current_id,

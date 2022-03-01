@@ -51,6 +51,9 @@ def get_rank(hyp_data, ref_data, fu_data):
     for session_idx, hyp in enumerate(hyp_data):
         for fu_idx, loss in enumerate(hyp["losses"]):
             hyp_score_matrix[session_idx][fu_idx] = -loss
+    
+    # |ref_score_vector| = (n_sessions, )
+    # |hyp_score_matrix| = (n_sessions, n_fus)
 
     ref_labels = (ref_score_vector >= 1.)
     pos_label_cnt = sum(ref_labels)
