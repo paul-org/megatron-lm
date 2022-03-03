@@ -72,7 +72,7 @@ python ${DATASET_DIR_PATH}/convert.py \
     ${DATASET_DIR_PATH}/fewshot/meta.test.jsonl \
     ${PWD}/tasks_kogpt/result/full/semi_auto_eval/selected_fus.top_k.json
 
-rm -rf /home/ubuntu/.cache/huggingface
+rm -rf ${HOME}/.cache/huggingface
 
 source tasks_kogpt/_args_gpt3_${MODEL_SIZE}.sh
 
