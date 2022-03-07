@@ -320,6 +320,7 @@ def parse_args(extra_args_provider=None, defaults={},
             'v1.10 and above (Nvidia Pytorch container >= 21.07). Current ' \
             'pytorch version is v%s.%s.' % (TORCH_MAJOR, TORCH_MINOR)
 
+<<<<<<< HEAD
     if args.recompute_granularity == 'selective':
         assert args.recompute_method is None, \
             'recompute method is not yet supported for ' \
@@ -329,6 +330,12 @@ def parse_args(extra_args_provider=None, defaults={},
     # model parallel memory optimization is enabled
     if args.sequence_parallel:
         args.async_tensor_model_parallel_allreduce = False
+=======
+
+    # model parallel memory optmization
+    if args.model_parallel_memory_opt:
+        assert not args.async_tensor_model_parallel_allreduce
+>>>>>>> 269f28f7... fixes to main merge
 
     _print_args(args)
     return args

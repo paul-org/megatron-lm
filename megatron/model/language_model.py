@@ -33,11 +33,19 @@ def parallel_lm_logits(input_, word_embeddings_weight, parallel_output,
     args = get_args()
     # Parallel logits.
     if args.async_tensor_model_parallel_allreduce or\
+<<<<<<< HEAD
             args.sequence_parallel:
         input_parallel = input_
         model_parallel = mpu.get_tensor_model_parallel_world_size() > 1
         async_grad_allreduce = args.async_tensor_model_parallel_allreduce and \
             model_parallel and not args.sequence_parallel
+=======
+            args.model_parallel_memory_opt:
+        input_parallel = input_
+        model_parallel = mpu.get_tensor_model_parallel_world_size() > 1
+        async_grad_allreduce = args.async_tensor_model_parallel_allreduce and \
+            model_parallel
+>>>>>>> 269f28f7... fixes to main merge
     else:
         input_parallel = mpu.copy_to_tensor_model_parallel_region(input_)
         async_grad_allreduce = False
@@ -46,7 +54,11 @@ def parallel_lm_logits(input_, word_embeddings_weight, parallel_output,
     logits_parallel = mpu.LinearWithGradAccumulationAndAsyncCommunication.apply(
         input_parallel, word_embeddings_weight, bias,
         args.gradient_accumulation_fusion,
+<<<<<<< HEAD
         async_grad_allreduce, args.sequence_parallel)
+=======
+        async_grad_allreduce, None)
+>>>>>>> 269f28f7... fixes to main merge
     # Gather if needed.
 
     if parallel_output:

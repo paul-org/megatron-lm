@@ -919,6 +919,7 @@ class ParallelTransformer(MegatronModule):
         if self.sequence_parallel:
             rng_context = mpu.get_cuda_rng_tracker().fork()
         else:
+<<<<<<< HEAD
             rng_context = nullcontext()
 
         with rng_context:
@@ -937,9 +938,35 @@ class ParallelTransformer(MegatronModule):
                         encoder_output=encoder_output,
                         enc_dec_attn_mask=enc_dec_attn_mask,
                         inference_params=inference_params)
+=======
+            for index in range(self.num_layers):
+                layer = self._get_layer(index)
+                hidden_states = layer(
+                    hidden_states,
+                    attention_mask,
+                    encoder_output=encoder_output,
+                    enc_dec_attn_mask=enc_dec_attn_mask,
+                    inference_params=inference_params)
+>>>>>>> 269f28f7... fixes to main merge
 
         # Final layer norm.
         if self.post_process and self.post_layer_norm:
             hidden_states = self.final_layernorm(hidden_states)
 
+<<<<<<< HEAD
         return hidden_states
+=======
+            if self.layer_type==LayerType.encoder and \
+                    self.model_type==ModelType.encoder_and_decoder and \
+                    self.model_parallel_memory_opt:
+                output = hidden_states
+            else:
+                if self.model_parallel_memory_opt:
+                    hidden_states = mpu.gather_from_sequence_parallel_region(hidden_states)
+
+                output = hidden_states.transpose(0, 1).contiguous()
+        else:
+            output = hidden_states
+
+        return output
+>>>>>>> 269f28f7... fixes to main merge
