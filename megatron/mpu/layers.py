@@ -487,6 +487,8 @@ class RowParallelLinear(torch.nn.Module):
                 self.bias = Parameter(torch.empty(
                     self.output_size, device=torch.cuda.current_device(),
                     dtype=args.params_dtype))
+            setattr(self.bias, 'sequence_parallel', args.model_parallel_memory_opt)
+
             # Always initialize bias to zero.
             with torch.no_grad():
                 self.bias.zero_()
@@ -494,6 +496,7 @@ class RowParallelLinear(torch.nn.Module):
             self.register_parameter('bias', None)
 
         self.model_parallel_memory_opt = args.model_parallel_memory_opt
+
 
 
     def forward(self, input_):
