@@ -164,8 +164,6 @@ def get_args():
                        help='Path to the vocab file')
     group.add_argument('--merge-file', type=str, default=None,
                        help='Path to the BPE merge file (if necessary).')
-    group.add_argument('--vocab-file', type=str, default=None,
-                       help='Path to the Hugging Face tokenizer model.')
     group.add_argument('--append-eod', action='store_true',
                        help='Append an <eod> token to the end of a document.')
     group.add_argument('--append-eos', action='store_true',
