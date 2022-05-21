@@ -191,7 +191,7 @@ def get_student_backbone_and_num_features(pre_process=True, post_process=True):
     else:
         raise Exception('{} vision backbone is not supported.'.format(
                               args.vision_backbone_type))
-
+ 
     return student, num_features
 
 def get_teacher_backbone_and_num_features(pre_process=True, post_process=True):

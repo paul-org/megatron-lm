@@ -40,8 +40,6 @@ def load(args):
     # Build path
     srcpath = pathlib.Path(__file__).parent.absolute()
     buildpath = srcpath / 'build'
-    if os.getuid() == 0:
-        buildpath = "/tmp/megatron/build"
     _create_build_dir(buildpath)
 
     # Helper function to build the kernels.
@@ -66,7 +64,7 @@ def load(args):
                             '-U__CUDA_NO_HALF_CONVERSIONS__',
                             '--expt-relaxed-constexpr',
                             '--expt-extended-lambda']
-
+        
         # Upper triangular softmax.
         sources=[srcpath / 'scaled_upper_triang_masked_softmax.cpp',
                  srcpath / 'scaled_upper_triang_masked_softmax_cuda.cu']
@@ -121,7 +119,7 @@ def _get_cuda_bare_metal_version(cuda_dir):
 
 def _create_build_dir(buildpath):
     try:
-        os.makedirs(buildpath, exist_ok=True)
+        os.mkdir(buildpath)
     except OSError:
         if not os.path.isdir(buildpath):
             print(f"Creation of the build directory {buildpath} failed")

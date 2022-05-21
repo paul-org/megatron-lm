@@ -60,7 +60,6 @@ def parse_args(extra_args_provider=None, defaults={},
     parser = _add_logging_args(parser)
     parser = _add_dialogue_args(parser)
     parser = _add_inference_args(parser)
-    parser = _add_dialog_ctrl_args(parser)
 
     # Custom arguments.
     if extra_args_provider is not None:
@@ -831,8 +830,6 @@ def _add_data_args(parser):
                        help='Path to the vocab file.')
     group.add_argument('--merge-file', type=str, default=None,
                        help='Path to the BPE merge file.')
-    group.add_argument('--tokenizer-file', type=str, default=None,
-                       help='Path to the Hugging Face tokenizer file.')
     group.add_argument('--vocab-extra-ids', type=int, default=0,
                        help='Number of additional vocabulary tokens. '
                             'They are used for span masking in the T5 model')
@@ -1012,5 +1009,18 @@ def _add_vision_args(parser):
                        help='teacher temperature')
     group.add_argument('--dino-warmup-teacher-temp-epochs', type=int, default=30,
                        help='warmup teacher temperaure epochs')
+
+    return parser
+
+
+def _add_dialogue_args(parser):
+    group = parser.add_argument_group(title="dialogue")
+
+    group.add_argument("--speaker-id1", type=str, default="화자1: ",
+                       help="Default='화자1: '")
+    group.add_argument("--speaker-id2", type=str, default="화자2: ",
+                       help="Default='화자2: '")
+    group.add_argument('--num-data-load-workers', type=int, default=8,
+                       help="Number of workers for loading data.")
 
     return parser

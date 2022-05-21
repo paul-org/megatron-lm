@@ -447,7 +447,7 @@ def train_step(forward_step_func, data_iterator,
             args.sequence_parallel:
         grads = []
         for model_module in model:
-            unwrapped_model = unwrap_model( 
+            unwrapped_model = unwrap_model(
                 model_module, (torchDDP, LocalDDP, Float16Module))
             for param in unwrapped_model.parameters():
                 if getattr(param, 'sequence_parallel', False):
@@ -1050,8 +1050,8 @@ def build_train_valid_test_data_iterators(
                      args.eval_iters
         test_iters = args.eval_iters
         train_val_test_num_samples = [train_samples,
-                                    eval_iters * args.global_batch_size,
-                                    test_iters * args.global_batch_size]
+                                      eval_iters * args.global_batch_size,
+                                      test_iters * args.global_batch_size]
         print_rank_0(' > datasets target sizes (minimum size):')
         print_rank_0('    train:      {}'.format(train_val_test_num_samples[0]))
         print_rank_0('    validation: {}'.format(train_val_test_num_samples[1]))

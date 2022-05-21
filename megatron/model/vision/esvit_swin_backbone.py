@@ -630,7 +630,7 @@ class SwinTransformer(nn.Module):
     def forward_selfattention(self, x, n=1):
         # n=1 return the last layer attn map; otherwise return attn maps in all layers
 
-
+        
         x = self.patch_embed(x)
         if self.ape:
             x = x + self.absolute_pos_embed
@@ -692,8 +692,8 @@ class SwinTransformer(nn.Module):
                     if i == len(self.layers)-1: # use the norm in the last stage
                         x_ = self.norm(x_)
 
-                    x_avg = torch.flatten(self.avgpool(x_.transpose(1, 2)), 1)  # B C
-                    # print(f'Stage {i},  x_avg {x_avg.shape}')
+                    x_avg = torch.flatten(self.avgpool(x_.transpose(1, 2)), 1)  # B C     
+                    # print(f'Stage {i},  x_avg {x_avg.shape}')          
                     output.append(x_avg)
 
                 start_blk = 0

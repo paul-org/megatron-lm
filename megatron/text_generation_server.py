@@ -33,16 +33,16 @@ class MegatronGenerate(Resource):
     def send_do_generate():
         choice = torch.cuda.LongTensor([GENERATE_NUM])
         torch.distributed.broadcast(choice, 0)
-
+     
     def put(self):
         args = get_args()
-
+       
         if not "prompts" in request.get_json():
             return "prompts argument required", 400
-
+        
         if "max_len" in request.get_json():
             return "max_len is no longer used.  Replace with tokens_to_generate", 400
-
+        
         if "sentences" in request.get_json():
             return "sentences is no longer used.  Replace with prompts", 400
 
@@ -63,10 +63,10 @@ class MegatronGenerate(Resource):
             logprobs = request.get_json()["logprobs"]
             if not isinstance(logprobs, bool):
                 return "logprobs must be a boolean value"
-
+        
         if tokens_to_generate == 0 and not logprobs:
             return "tokens_to_generate=0 implies logprobs should be True"
-
+        
         temperature = 1.0
         if "temperature" in request.get_json():
             temperature = request.get_json()["temperature"]
@@ -74,7 +74,7 @@ class MegatronGenerate(Resource):
                 return "temperature must be a positive number less than or equal to 100.0"
             if not (0.0 < temperature <= 100.0):
                 return "temperature must be a positive number less than or equal to 100.0"
-
+        
         top_k = 0.0
         if "top_k" in request.get_json():
             top_k = request.get_json()["top_k"]
@@ -82,7 +82,7 @@ class MegatronGenerate(Resource):
                 return "top_k must be an integer equal to or greater than 0 and less than or equal to 1000"
             if not (0 <= top_k <= 1000):
                 return "top_k must be equal to or greater than 0 and less than or equal to 1000"
-
+        
         top_p = 0.0
         if "top_p" in request.get_json():
             top_p = request.get_json()["top_p"]
@@ -92,13 +92,13 @@ class MegatronGenerate(Resource):
                 return "cannot set both top-k and top-p samplings."
             if not (0 <= top_p <= 1.0):
                 return "top_p must be less than or equal to 1.0"
-
+        
         add_BOS = False
         if "add_BOS" in request.get_json():
             add_BOS = request.get_json()["add_BOS"]
             if not isinstance(add_BOS, bool):
                 return "add_BOS must be a boolean value"
-
+        
         if any([len(prompt) == 0 for prompt in prompts]) and not add_BOS:
             return "Empty prompts require add_BOS=true"
 
@@ -107,7 +107,7 @@ class MegatronGenerate(Resource):
             stop_on_double_eol = request.get_json()["stop_on_double_eol"]
             if not isinstance(stop_on_double_eol, bool):
                 return "stop_on_double_eol must be a boolean value"
-
+        
         stop_on_eol = False
         if "stop_on_eol" in request.get_json():
             stop_on_eol = request.get_json()["stop_on_eol"]
@@ -152,7 +152,7 @@ class MegatronGenerate(Resource):
             except ValueError as ve:
                 return "Length of prompt + tokens_to_generate longer than allowed"
             print("end time: ", datetime.datetime.now())
-
+        
         return jsonify({"text": response,
             "segments": response_seg,
             "logprobs": response_logprobs})
@@ -162,6 +162,6 @@ class MegatronServer(object):
         self.app = Flask(__name__, static_url_path='')
         api = Api(self.app)
         api.add_resource(MegatronGenerate, '/api', resource_class_args=[model])
-
-    def run(self, url):
+        
+    def run(self, url): 
         self.app.run(url, threaded=True, debug=False)

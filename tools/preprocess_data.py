@@ -25,14 +25,11 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__),
 import time
 
 import torch
-import kss
 try:
     import nltk
     nltk_available = True
 except ImportError:
     nltk_available = False
-import itertools
-
 
 from megatron.tokenizer import build_tokenizer
 from megatron.data import indexed_dataset
@@ -51,32 +48,9 @@ class CustomLanguageVars(nltk.tokenize.punkt.PunktLanguageVars):
             (?P<next_tok>\S+)     #  <-- Normally you would have \s+ here
         ))"""
 
-
 class IdentitySplitter(object):
     def tokenize(self, *text):
         return text
-
-
-class ParagraphSplitter(object):
-    def tokenize(self, *texts):
-        for text in texts:
-            paragraphs = text.split('\n')
-            for paragraph in paragraphs[:-1]:
-                yield paragraph + '\n'
-            if paragraphs:
-                yield paragraphs[-1]
-
-
-class WrapperSplitter(object):
-    def __init__(self, splitter):
-        self._splitter = splitter
-
-    def tokenize(self, *texts):
-        sentences = []
-        for text in texts:
-            sentences.extend(self._splitter(text))
-        return sentences
-
 
 class Encoder(object):
     def __init__(self, args):
@@ -89,22 +63,15 @@ class Encoder(object):
             if not nltk_available:
                 print("NLTK is not available to split sentences.")
                 exit()
-            if self.args.tokenizer_type == 'KoGPTTokenizer':
-                splitter = WrapperSplitter(kss.split_sentences)
-            else:
-                splitter = nltk.load("tokenizers/punkt/english.pickle")
+            splitter = nltk.load("tokenizers/punkt/english.pickle")
             if self.args.keep_newlines:
-                if self.args.tokenizer_type == 'KoGPTTokenizer':
-                    print("kss is not available to split sentences with newlines.")
-                    exit()
                 # this prevents punkt from eating newlines after sentences
                 Encoder.splitter = nltk.tokenize.punkt.PunktSentenceTokenizer(
                     train_text = splitter._params,
                     lang_vars = CustomLanguageVars())
             else:
                 Encoder.splitter = splitter
-        elif self.args.fast_tokenizing:
-            Encoder.splitter = ParagraphSplitter()
+
         else:
             Encoder.splitter = IdentitySplitter()
 
@@ -112,30 +79,16 @@ class Encoder(object):
         data = json.loads(json_line)
         ids = {}
         for key in self.args.json_keys:
-            text = self.make_document_header(data) + data[key]
-
+            text = data[key]
             doc_ids = []
             for sentence in Encoder.splitter.tokenize(text):
                 sentence_ids = Encoder.tokenizer.tokenize(sentence)
-                if self.args.append_eos:
-                    sentence_ids.append(Encoder.tokenizer.eos)
                 if len(sentence_ids) > 0:
                     doc_ids.append(sentence_ids)
-            if self.args.fast_tokenizing:
-                doc_ids = [list(itertools.chain(*doc_ids))]
             if len(doc_ids) > 0 and self.args.append_eod:
                 doc_ids[-1].append(Encoder.tokenizer.eod)
             ids[key] = doc_ids
         return ids, len(json_line)
-
-    def make_document_header(self, data: dict) -> str:
-        header = ''
-        if self.args.prepend_category and 'category' in data:
-            header += data['category'] + '\n'
-        if self.args.prepend_title and 'title' in data:
-            header += data['title'] + '\n'
-        return header
-
 
 def get_args():
     parser = argparse.ArgumentParser()
@@ -148,30 +101,19 @@ def get_args():
                        help='Split documents into sentences.')
     group.add_argument('--keep-newlines', action='store_true',
                        help='Keep newlines between sentences when splitting.')
-    # additional keys
-    group.add_argument('--prepend-category', action='store_true',
-                       help='Prepend a category as a new line before the title and text.')
-    group.add_argument('--prepend-title', action='store_true',
-                       help='Prepend a title as a new line before the text.')
 
     group = parser.add_argument_group(title='tokenizer')
     group.add_argument('--tokenizer-type', type=str, required=True,
-                       choices=['BertWordPieceLowerCase', 'BertWordPieceCase',
-                                'GPT2BPETokenizer',
-                                'KoGPTTokenizer'],
+                       choices=['BertWordPieceLowerCase','BertWordPieceCase',
+                                'GPT2BPETokenizer'],
                        help='What type of tokenizer to use.')
     group.add_argument('--vocab-file', type=str, default=None,
                        help='Path to the vocab file')
     group.add_argument('--merge-file', type=str, default=None,
                        help='Path to the BPE merge file (if necessary).')
-    group.add_argument('--tokenizer-file', type=str, default=None,
-                       help='Path to the Hugging Face tokenizer model.')
     group.add_argument('--append-eod', action='store_true',
                        help='Append an <eod> token to the end of a document.')
-    group.add_argument('--append-eos', action='store_true',
-                       help='Append an <eos> token to the end of a sentence.')
-    group.add_argument('--fast-tokenizing', action='store_true',
-                       help='Make pre-tokenization faster by splitting documents into paragraphs.')
+
 
     group = parser.add_argument_group(title='output data')
     group.add_argument('--output-prefix', type=str, required=True,

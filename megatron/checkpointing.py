@@ -60,7 +60,7 @@ def check_checkpoint_args(checkpoint_args):
     _compare('num_layers')
     _compare('hidden_size')
     _compare('num_attention_heads')
-    if args.vocab_file or args.tokenizer_file:
+    if args.vocab_file:
         _compare('max_position_embeddings')
         _compare('make_vocab_size_divisible_by')
         _compare('padded_vocab_size')
@@ -389,8 +389,6 @@ def load_checkpoint(model, optimizer, opt_param_scheduler, load_arg='load', stri
     print_rank_0(f' checkpoint version {checkpoint_version}')
     fix_query_key_value_ordering(model, checkpoint_version)
 
-    # if not args.run_dialog:
-    # Original pre-train GPT setting
     # Optimizer.
     if not release and not args.finetune and not args.no_load_optim:
         try:
@@ -403,9 +401,9 @@ def load_checkpoint(model, optimizer, opt_param_scheduler, load_arg='load', stri
                     opt_param_scheduler.load_state_dict(state_dict['opt_param_scheduler'])
         except KeyError:
             print_rank_0('Unable to load optimizer from checkpoint {}. '
-                        'Specify --no-load-optim or --finetune to prevent '
-                        'attempting to load the optimizer state, '
-                        'exiting ...'.format(checkpoint_name))
+                         'Specify --no-load-optim or --finetune to prevent '
+                         'attempting to load the optimizer state, '
+                         'exiting ...'.format(checkpoint_name))
             sys.exit()
 
     # rng states.
@@ -457,7 +455,7 @@ def load_checkpoint(model, optimizer, opt_param_scheduler, load_arg='load', stri
 def load_biencoder_checkpoint(model, only_query_model=False,
         only_context_model=False, custom_load_path=None):
     """
-    selectively load retrieval models for indexing/retrieving
+    selectively load retrieval models for indexing/retrieving 
     from saved checkpoints
     """
 
@@ -492,3 +490,4 @@ def load_biencoder_checkpoint(model, only_query_model=False,
         print(' successfully loaded {}'.format(checkpoint_name))
 
     return model
+

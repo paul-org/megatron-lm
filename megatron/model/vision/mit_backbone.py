@@ -339,7 +339,7 @@ class MixVisionTransformer(nn.Module):
 
     def forward(self, x):
         x = self.forward_features(x)
-
+    
         if self.output_avg:
             x = x[3].mean(dim=1)
 
@@ -382,7 +382,7 @@ class mit_b2(MixVisionTransformer):
             qkv_bias=True, norm_layer=partial(LayerNorm, eps=1e-6), depths=[3, 4, 6, 3], sr_ratios=[8, 4, 2, 1],
             drop_rate=0.0, drop_path_rate=0.1)
 
-
+ 
 class mit_b3(MixVisionTransformer):
     def __init__(self, **kwargs):
         super(mit_b3, self).__init__(

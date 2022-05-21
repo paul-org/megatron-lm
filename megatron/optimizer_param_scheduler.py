@@ -103,7 +103,7 @@ class OptimizerParamScheduler(object):
         # For any steps larger than `self.lr_decay_steps`, use `self.min_lr`.
         if self.num_steps > self.lr_decay_steps:
             return self.min_lr
-
+        
         # If we are done with the warmup period, use the decay style.
         num_steps_ = self.num_steps - self.lr_warmup_steps
         decay_steps_ = self.lr_decay_steps - self.lr_warmup_steps
@@ -131,6 +131,7 @@ class OptimizerParamScheduler(object):
         for group in self.optimizer.param_groups:
             group['lr'] = new_lr * group.get('lr_mult', 1.0)
             group['weight_decay'] = new_wd * group.get('wd_mult', 1.0)
+
 
     def state_dict(self):
         state_dict = {
@@ -172,7 +173,7 @@ class OptimizerParamScheduler(object):
             max_lr_ = sd['max_lr']
         self.max_lr = self._check_and_set(self.max_lr, max_lr_,
                                           'learning rate')
-
+        
         self.min_lr = self._check_and_set(self.min_lr, sd['min_lr'],
                                           'minimum learning rate')
 

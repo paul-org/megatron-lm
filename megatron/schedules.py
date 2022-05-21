@@ -65,7 +65,7 @@ def deallocate_output_tensor(out):
         device = out.device,
         dtype = out.dtype,
     )
-
+        
 def custom_backward(output, grad_output):
     '''Directly call C++ autograd engine.
 
@@ -100,6 +100,7 @@ def custom_backward(output, grad_output):
         allow_unreachable=True,
         accumulate_grad=True,
     )
+        
 
 def forward_step(forward_step_func,
                  data_iterator,
@@ -262,7 +263,7 @@ def forward_backward_pipelining_with_interleaving(forward_step_func,
                                                   data_iterator, model,
                                                   optimizer,
                                                   timers,
-                                                  forward_only,
+                                                  forward_only, 
                                                   collect_non_loss_data=False):
     """Run interleaved 1F1B schedule (model split into model chunks), with
     communication between pipeline stages as needed.
@@ -334,7 +335,7 @@ def forward_backward_pipelining_with_interleaving(forward_step_func,
         output_tensor = forward_step(forward_step_func,
                                      data_iterator[model_chunk_id],
                                      model[model_chunk_id],
-                                     input_tensor,
+                                     input_tensor, 
                                      forward_data_store,
                                      collect_non_loss_data)
         output_tensors[model_chunk_id].append(output_tensor)
@@ -691,7 +692,7 @@ def forward_backward_pipelining_without_interleaving(forward_step_func,
             # Add input_tensor and output_tensor to end of list.
             input_tensors.append(input_tensor)
             output_tensors.append(output_tensor)
-            free_output_tensor(output_tensor, args.deallocate_pipeline_outputs)
+            deallocate_output_tensor(output_tensor[0])
 
             # Pop input_tensor and output_tensor from the start of the list for
             # the backward pass.

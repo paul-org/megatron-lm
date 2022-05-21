@@ -50,7 +50,7 @@ def get_batch(data_iterator):
 
 def loss_func(model, labels, output_tensor, collect_data=False):
     args = get_args()
-
+    
     model = unwrap_model(
         model,
         (torchDDP, LocalDDP, Float16Module)

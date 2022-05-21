@@ -38,7 +38,7 @@ def check_and_append_tensor_for_gather(group, rank, world_size, input_):
 
     # gather the size of the first dimension of the tensor from all ranks
     current_length = input_.size()[0]
-    first_dim = torch.tensor([[current_length]],
+    first_dim = torch.tensor([[current_length]], 
         device=torch.cuda.current_device())
     input_list = [torch.empty_like(first_dim) for _ in range(world_size)]
     input_list[rank].copy_(first_dim)

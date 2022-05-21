@@ -19,7 +19,7 @@ def args():
     args.rank = 0
     args.split_sentences = False
     args.tensor_model_parallel_size = 1
-    args.tokenizer_file = "tokenizer/kogpt2.5.0_tokenizer-51200.json"
+    args.vocab_file = "tokenizer/kogpt2.5.0_tokenizer-51200.json"
     args.tokenizer_type = "KoGPTTokenizer"
     args.vocab_file = ""
     return args
