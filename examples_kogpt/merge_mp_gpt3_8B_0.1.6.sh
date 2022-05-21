@@ -20,7 +20,7 @@ PRETRAINED_CHECKPOINT=checkpoints/gpt3_8B_0.1.6
 python -m torch.distributed.launch $DISTRIBUTED_ARGS tools/merge/merge_tp_partitions.py \
                                 --model-type GPT \
                                 --tokenizer-type KoGPTTokenizer \
-                                --tokenizer-file $TOK_PATH \
+                                --vocab-file $TOK_PATH \
                                 --load $PRETRAINED_CHECKPOINT \
                                 --save $PRETRAINED_CHECKPOINT/merged \
                                 --tensor-model-parallel-size $TENSOR_MP_SIZE \

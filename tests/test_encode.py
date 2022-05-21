@@ -1,6 +1,6 @@
 from collections import namedtuple
 from pytest import fixture
-from tools.preprocess_data import Encoder
+from tools.preprocess_data_ko import Encoder
 
 documents = '{"text": "문장이다.\\n 문장이다.\\n 문장이다."}'
 

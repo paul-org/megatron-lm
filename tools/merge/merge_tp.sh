@@ -54,7 +54,7 @@ options=" \
     --model-type GPT \
     --tensor-model-parallel-size $TP_SIZE \
     --tokenizer-type KoGPTTokenizer \
-    --tokenizer-file $TOK_MODEL \
+    --vocab-file $TOK_MODEL \
     --num-layers $NUM_LAYER \
     --hidden-size $HIDDEN_SIZE \
     --num-attention-heads $NUM_ATTENTION_HEADS \

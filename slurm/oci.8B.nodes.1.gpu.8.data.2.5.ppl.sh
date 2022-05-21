@@ -37,7 +37,7 @@ options=" \
 		--valid-data $TEST_CORPUS \
 		--data-impl mmap \
 		--tokenizer-type KoGPTTokenizer \
-		--tokenizer-file $TOK_PATH \
+		--vocab-file $TOK_PATH \
 		--load $PRETRAINED_CHECKPOINT \
 		--tensor-model-parallel-size $TENSOR_MP_SIZE \
 		--pipeline-model-parallel-size $PIPELINE_MP_SIZE \

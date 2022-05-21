@@ -22,7 +22,7 @@ SAMPLE_OUTPUT_FILE=$PWD/tasks/ko_glue/boolq/samples/fewshot_samples.out.txt
 
 python /opt/conda/lib/python3.8/site-packages/torch/distributed/launch.py $DISTRIBUTED_ARGS tools/generate_samples_gpt.py \
        --tokenizer-type KoGPTTokenizer \
-       --tokenizer-file $TOK_PATH \
+       --vocab-file $TOK_PATH \
        --tensor-model-parallel-size $TENSOR_MP_SIZE \
        --pipeline-model-parallel-size $PIPELINE_MP_SIZE \
        --num-layers 36 \

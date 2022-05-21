@@ -36,7 +36,7 @@ MODEL_ARGS="\
     --tensor-model-parallel-size $TP \
     --pipeline-model-parallel-size $PP \
     --tokenizer-type KoGPTTokenizer \
-    --tokenizer-file $PWD/tokenizer/kogpt2.5.0_tokenizer-51200.json \
+    --vocab-file $PWD/tokenizer/kogpt2.5.0_tokenizer-51200.json \
     --num-layers 48 \
     --hidden-size 8192 \
     --num-attention-heads 64 \
@@ -50,7 +50,7 @@ EVAL_MODEL_ARGS="\
     --tensor-model-parallel-size $EVAL_TP \
     --pipeline-model-parallel-size $EVAL_PP \
     --tokenizer-type KoGPTTokenizer \
-    --tokenizer-file $PWD/tokenizer/kogpt2.5.0_tokenizer-51200.json \
+    --vocab-file $PWD/tokenizer/kogpt2.5.0_tokenizer-51200.json \
     --num-layers 48 \
     --hidden-size 8192 \
     --num-attention-heads 64 \

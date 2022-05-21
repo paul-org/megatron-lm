@@ -63,7 +63,7 @@ options=" \
 	--train-iters 500000 \
 	--lr-decay-iters 400000 \
     --tokenizer-type KoGPTTokenizer \
-    --tokenizer-file $TOK_PATH \
+    --vocab-file $TOK_PATH \
 	--save $CHECKPOINT_PATH \
 	--load $CHECKPOINT_PATH \
 	--data-path $DATASET_PATH \
