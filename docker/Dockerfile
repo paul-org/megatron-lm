@@ -1,3 +1,12 @@
-FROM nvcr.io/nvidia/pytorch:21.09
+FROM nvcr.io/nvidia/pytorch:22.03-py3
 
-RUN pip install tokenizers kss scipy datasets rouge flask-restful mlflow
+RUN pip install \
+    datasets \
+    flask-restful \
+    kss \
+    mlflow \
+    rouge \
+    scipy \
+    sklearn \
+    tokenizers \
+    transformers

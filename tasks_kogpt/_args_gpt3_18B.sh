@@ -2,18 +2,18 @@
 
 # Finetuning
 GPUS_PER_NODE=8
-NNODES=2
+NNODES=1
 WORLD_SIZE=$(($GPUS_PER_NODE * $NNODES))
 PRETRAINED_CHECKPOINT="$PWD/checkpoints/gpt3_18B_${DATA_VERSION}"
-TP=4
-PP=4
+TP=8
+PP=1
 
 # Fewshot / PPL Evaluation
-EVAL_GPUS_PER_NODE=4
+EVAL_GPUS_PER_NODE=8
 EVAL_NNODES=1
 EVAL_WORLD_SIZE=$(($EVAL_GPUS_PER_NODE * $EVAL_NNODES))
-EVAL_PRETRAINED_CHECKPOINT="$PRETRAINED_CHECKPOINT/pp_merged"
-EVAL_TP=4
+EVAL_PRETRAINED_CHECKPOINT="$PRETRAINED_CHECKPOINT"
+EVAL_TP=8
 EVAL_PP=1
 
 DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
@@ -28,7 +28,7 @@ EVAL_DISTRIBUTED_ARGS="--nproc_per_node $EVAL_GPUS_PER_NODE \
                   --master_addr localhost \
                   --master_port 6000"
 
-MICRO_BATCH_SIZE="8"
+MICRO_BATCH_SIZE="12"
 
 MODEL_ARGS="\
     --save-interval 100000 \
@@ -38,7 +38,7 @@ MODEL_ARGS="\
     --sequence-parallel \
     --DDP-impl torch \
     --tokenizer-type KoGPTTokenizer \
-    --vocab-file $PWD/tokenizer/kogpt2.5.0_tokenizer-51200.json \
+    --vocab-file $PWD/tokenizer/kogpt_2021.8.6_tokenizer-102400.json \
     --num-layers 40 \
     --hidden-size 6144 \
     --num-attention-heads 48 \
@@ -54,7 +54,7 @@ EVAL_MODEL_ARGS="\
     --sequence-parallel \
     --DDP-impl torch \
     --tokenizer-type KoGPTTokenizer \
-    --vocab-file $PWD/tokenizer/kogpt2.5.0_tokenizer-51200.json \
+    --vocab-file $PWD/tokenizer/kogpt_2021.8.6_tokenizer-102400.json \
     --num-layers 40 \
     --hidden-size 6144 \
     --num-attention-heads 48 \
@@ -72,6 +72,7 @@ LEARNING_RATE_ARGS="--lr 1e-4 \
     --weight-decay 1.0e-1"
 
 FINETUNE_LEARNING_RATE_ARGS="--lr 1.0e-6 \
+    --min-lr 1e-7 \
     --lr-decay-style cosine \
     --lr-warmup-fraction 0.1 \
     --weight-decay 1.0e-1"

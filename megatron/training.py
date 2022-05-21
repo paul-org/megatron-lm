@@ -816,9 +816,12 @@ def train(forward_step_func, model, optimizer, opt_param_scheduler,
                                        False)
 
             if args.ppl_data_path:
+                timers('eval-ppl').start()
                 evaluate_and_print_results_for_ppl(prefix, forward_step_func,
                                                    ppl_data_iterators, model,
                                                    iteration, 20, False)
+                timers('eval-ppl').stop()
+                timers.log(['eval-ppl'])
 
         # Checkpointing
         saved_checkpoint = False

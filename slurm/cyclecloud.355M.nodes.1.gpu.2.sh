@@ -84,7 +84,7 @@ options=" \
     --fp16 "
 
 
-run_cmd="unset CXX; unset CC; python -u ${PWD}/pretrain_gpt.py $@ ${options}"
+run_cmd="unset CXX; unset CC; python -u ${PWD}/pretrain_gpt.py ${options} $@"
 
 if [ ! -f $ENROOT_IMAGE_PATH/megatron+21.09.sqsh ]; then
 	echo "The enroot image does not exist."

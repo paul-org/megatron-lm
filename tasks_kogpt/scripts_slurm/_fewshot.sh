@@ -6,9 +6,13 @@
 export MASTER_ADDR=$(hostname -i | cut -d' ' -f1)
 export MASTER_PORT=$(comm -23 <(seq 49152 65535 | sort) <(ss -Htan | awk '{print $4}' | cut -d':' -f2 | sort -u) | shuf | head -n 1)
 export WORLD_SIZE=$((SLURM_JOB_NUM_NODES * SLURM_GPUS_PER_NODE))
-export NCCL_IB_GID_INDEX=3
-export NCCL_IB_HCA=mlx5_0,mlx5_2,mlx5_6,mlx5_8,mlx5_10,mlx5_12,mlx5_14,mlx5_16
-export NCCL_IB_SL=5
+
+export UCX_TLS=rc
+export NCCL_DEBUG=WARN
+export NCCL_IGNORE_CPU_AFFINITY=1
+export NCCL_SOCKET_IFNAME=bond0
+export NCCL_MIN_NCHANNELS=16
+export NCCL_BUFFSIZE=4194304
 
 MODEL_SIZE=$1
 DATA_VERSION=$2

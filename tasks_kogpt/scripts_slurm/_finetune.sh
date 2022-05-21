@@ -6,9 +6,13 @@
 export MASTER_ADDR=$(hostname -i | cut -d' ' -f1)
 export MASTER_PORT=$(comm -23 <(seq 49152 65535 | sort) <(ss -Htan | awk '{print $4}' | cut -d':' -f2 | sort -u) | shuf | head -n 1)
 export WORLD_SIZE=$((SLURM_JOB_NUM_NODES * SLURM_GPUS_PER_NODE))
-export NCCL_IB_GID_INDEX=3
-export NCCL_IB_HCA=mlx5_0,mlx5_2,mlx5_6,mlx5_8,mlx5_10,mlx5_12,mlx5_14,mlx5_16
-export NCCL_IB_SL=5
+
+export UCX_TLS=rc
+export NCCL_DEBUG=WARN
+export NCCL_IGNORE_CPU_AFFINITY=1
+export NCCL_SOCKET_IFNAME=bond0
+export NCCL_MIN_NCHANNELS=16
+export NCCL_BUFFSIZE=4194304
 
 MODEL_SIZE=$1
 DATA_VERSION=$2
@@ -50,14 +54,17 @@ options=" \
     --micro-batch-size $MICRO_BATCH_SIZE \
     $MODEL_ARGS $FINETUNE_LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS $ADDITIONAL_ARGS"
 
-run_cmd="HOME=/tmp PWD=$PWD python -u $PWD/tasks_kogpt/main.py $options ${@:7}"
+MOUNT="/t1data/com-lib/nvidia/hpcx/hpcx-v2.10-gcc-MLNX_OFED_LINUX-5-redhat8-cuda11-gdrcopy2-nccl2.11-x86_64:/opt/hpcx,/t1data:/t1data"
+run_cmd=". /opt/hpcx/hpcx-init.sh && hpcx_load && PWD=$PWD /opt/conda/bin/python -u ${PWD}/tasks_kogpt/main.py ${options} ${@:7}"
 
 echo WORLD_SIZE:$WORLD_SIZE
 echo $run_cmd
 
+MOUNT="/t1data/com-lib/nvidia/hpcx/hpcx-v2.10-gcc-MLNX_OFED_LINUX-5-redhat8-cuda11-gdrcopy2-nccl2.11-x86_64:/opt/hpcx,/t1data:/t1data,/tmp/enroot-data/user-$UID:/tmp"
 srun -l \
-    --container-image="$ENROOT_IMAGE_PATH/megatron+21.09.sqsh" \
-    --container-mounts="/t1data:/t1data,/tmp/enroot-data/user-$UID:/tmp" \
+    --mpi=pmix --exclusive \
+    --container-image="$ENROOT_IMAGE_PATH/megatron+22.03.sqsh" \
+    --container-mounts="${MOUNT}" \
     --output=$LOG_PATH/%j.$MODEL_SIZE.$TASK.finetune.e$EPOCHS.log \
-    sh -c "$run_cmd"
+    bash -c "$run_cmd"
 set +x

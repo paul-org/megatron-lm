@@ -60,7 +60,7 @@ options=" \
     --no-load-rng"
 
 run_cmd="WORLD_SIZE=$WORLD_SIZE \
-    PYTHONPATH=$PWD python -u $PWD/tools/generate_samples_gpt.py $@ ${options} && cat $PWD/unconditional_samples.json"
+    PYTHONPATH=$PWD python -u $PWD/tools/generate_samples_gpt.py ${options} $@ && cat $PWD/unconditional_samples.json"
 
 echo $run_cmd
 

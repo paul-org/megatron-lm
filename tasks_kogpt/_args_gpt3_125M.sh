@@ -1,20 +1,21 @@
 # caller MUST define DATA_VERSION
 
 # Finetuning
-GPUS_PER_NODE=4
+GPUS_PER_NODE=1
 NNODES=1
 WORLD_SIZE=$(($GPUS_PER_NODE * $NNODES))
-PRETRAINED_CHECKPOINT="$PWD/checkpoints/gpt3_125M_${DATA_VERSION}"
-TP=2
-PP=2
+# PRETRAINED_CHECKPOINT="$PWD/checkpoints/gpt3_125M_${DATA_VERSION}"
+PRETRAINED_CHECKPOINT="$PWD/checkpoints/7840.125M"
+TP=1
+PP=1
 
 # Fewshot / PPL Evaluation
-EVAL_GPUS_PER_NODE=4
+EVAL_GPUS_PER_NODE=1
 EVAL_NNODES=1
 EVAL_WORLD_SIZE=$(($EVAL_GPUS_PER_NODE * $EVAL_NNODES))
 EVAL_PRETRAINED_CHECKPOINT=$PRETRAINED_CHECKPOINT
-EVAL_TP=2
-EVAL_PP=2
+EVAL_TP=1
+EVAL_PP=1
 
 DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
                   --nnodes $NNODES \
@@ -28,7 +29,7 @@ EVAL_DISTRIBUTED_ARGS="--nproc_per_node $EVAL_GPUS_PER_NODE \
                   --master_addr localhost \
                   --master_port 6000"
 
-MICRO_BATCH_SIZE="60"
+MICRO_BATCH_SIZE="64"
 
 MODEL_ARGS="\
     --save-interval 100000 \
@@ -65,12 +66,12 @@ EVAL_MODEL_ARGS="\
     --no-load-rng \
     --fp16"
 
-LEARNING_RATE_ARGS="--lr 5.0e-6 \
+LEARNING_RATE_ARGS="--lr 1.0e-4 \
     --lr-decay-style cosine \
     --lr-warmup-fraction 0.0013 \
     --weight-decay 1.0e-1"
 
-FINETUNE_LEARNING_RATE_ARGS="--lr 5.0e-6 \
+FINETUNE_LEARNING_RATE_ARGS="--lr 1.0e-5 \
     --lr-decay-style cosine \
     --lr-warmup-fraction 0.1 \
     --weight-decay 1.0e-1"
