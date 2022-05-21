@@ -67,8 +67,8 @@ echo $run_cmd
 # bash -c "$run_cmd"
 
 srun -l \
-    --container-image="$ENROOT_IMAGE_PATH/megatron+21.05-py3.sqsh" \
-    --container-mounts="/t2slurm:/t2slurm" \
+    --container-image="$ENROOT_IMAGE_PATH/megatron+21.09.sqsh" \
+    --container-mounts="/t1data:/t1data" \
     --output=$LOG_PATH/%j.merge.e$EPOCHS.log \
     sh -c "$run_cmd"
 set +x

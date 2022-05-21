@@ -35,6 +35,8 @@ MODEL_ARGS="\
     --pretrained-checkpoint $PRETRAINED_CHECKPOINT \
     --tensor-model-parallel-size $TP \
     --pipeline-model-parallel-size $PP \
+    --sequence-parallel \
+    --DDP-impl torch \
     --tokenizer-type KoGPTTokenizer \
     --vocab-file $PWD/tokenizer/kogpt2.5.0_tokenizer-51200.json \
     --num-layers 12 \
@@ -42,13 +44,15 @@ MODEL_ARGS="\
     --num-attention-heads 12 \
     --seq-length 1024 \
     --max-position-embeddings 1024 \
-    --activations-checkpoint-method uniform \
+    --recompute-activations \
     --fp16"
 
 EVAL_MODEL_ARGS="\
     --pretrained-checkpoint $EVAL_PRETRAINED_CHECKPOINT \
     --tensor-model-parallel-size $EVAL_TP \
     --pipeline-model-parallel-size $EVAL_PP \
+    --sequence-parallel \
+    --DDP-impl torch \
     --tokenizer-type KoGPTTokenizer \
     --vocab-file $PWD/tokenizer/kogpt2.5.0_tokenizer-51200.json \
     --num-layers 12 \
@@ -56,7 +60,7 @@ EVAL_MODEL_ARGS="\
     --num-attention-heads 12 \
     --seq-length 1024 \
     --max-position-embeddings 1024 \
-    --activations-checkpoint-method uniform \
+    --recompute-activations \
     --no-load-optim \
     --no-load-rng \
     --fp16"

@@ -1,4 +1,4 @@
-PREFIX="/t2slurm/dataset/2021.6.23/BIN"
+PREFIX="/t1data/project/dataset/2021.6.23/BIN"
 CORPUS=("ai_hub_en_ko_parallel"
     "brunch"
     "daum_100"

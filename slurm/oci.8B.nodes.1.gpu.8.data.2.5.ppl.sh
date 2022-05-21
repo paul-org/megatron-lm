@@ -58,7 +58,7 @@ options=" \
 
 run_cmd="python -u $PWD/tasks_kogpt/main.py $@ $options"
 
-if [ ! -f $ENROOT_IMAGE_PATH/megatron+0.2.sqsh ]; then
+if [ ! -f $ENROOT_IMAGE_PATH/megatron+21.09.sqsh ]; then
 	echo "The enroot image does not exist."
 	exit
 fi
@@ -71,8 +71,8 @@ echo PPL_CORPUS:$VALID_DATA
 echo $run_cmd
 
 srun -l \
-     --container-image="$ENROOT_IMAGE_PATH/megatron+0.2.sqsh" \
-     --container-mounts="/t2slurm:/t2slurm,/tmp/enroot-data/user-$UID:/tmp" \
+     --container-image="$ENROOT_IMAGE_PATH/megatron+21.09.sqsh" \
+     --container-mounts="/t1data:/t1data,/tmp/enroot-data/user-$UID:/tmp" \
      --output=$LOG_PATH/%j.%x.log \
      ${PWD}/slurm/bind.sh sh -c "$run_cmd"
 set +x

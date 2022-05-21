@@ -38,7 +38,7 @@ run_cmd="python $PWD/tools/run_text_generation_server.py \
        --seed 42 "
 
 srun -l \
-     --container-image="$ENROOT_IMAGE_PATH/megatron+0.3.sqsh" \
-     --container-mounts="/t2slurm:/t2slurm,/tmp/enroot-data/user-$UID:/tmp" \
+     --container-image="$ENROOT_IMAGE_PATH/megatron+21.09.sqsh" \
+     --container-mounts="/t1data:/t1data,/tmp/enroot-data/user-$UID:/tmp" \
      --output=$LOG_PATH/%j.%x.log \
      sh -c "$run_cmd"

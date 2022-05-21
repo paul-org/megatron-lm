@@ -50,6 +50,8 @@ fi
 options=" \
 	--tensor-model-parallel-size 1 \
 	--pipeline-model-parallel-size 2 \
+    --sequence-parallel \
+    --DDP-impl torch \
 	--num-layers 24 \
 	--hidden-size 1024 \
 	--num-attention-heads 16 \
@@ -73,7 +75,7 @@ options=" \
 	--weight-decay 1e-2 \
 	--clip-grad 1.0 \
 	--lr-warmup-fraction .01 \
-	--activations-checkpoint-method uniform \
+	--recompute-activations \
 	--log-interval 100 \
 	--save-interval 10000 \
 	--eval-interval 1000 \
@@ -84,7 +86,7 @@ options=" \
 
 run_cmd="unset CXX; unset CC; python -u ${PWD}/pretrain_gpt.py $@ ${options}"
 
-if [ ! -f $ENROOT_IMAGE_PATH/megatron+0.2.sqsh ]; then
+if [ ! -f $ENROOT_IMAGE_PATH/megatron+21.09.sqsh ]; then
 	echo "The enroot image does not exist."
 	exit
 fi
@@ -96,7 +98,7 @@ echo SLURM_NTASKS:$SLURM_NTASKS
 echo $run_cmd
 
 srun -l \
-     --container-image="$ENROOT_IMAGE_PATH/megatron+0.2.sqsh" \
+     --container-image="$ENROOT_IMAGE_PATH/megatron+21.09.sqsh" \
 	 --container-mounts="/cycleanf:/cycleanf" \
      --output=$LOG_PATH/%j.%x.log sh -c "$run_cmd"
 set +x

@@ -21,7 +21,7 @@ IDX_PATH=$PWD/idx
 TOK_PATH=$PWD/tokenizer/kogpt2.5.0_tokenizer-51200.json
 TENSORBOARD_PATH=$CHECKPOINT_PATH
 
-PREFIX=/t2slurm/dataset/megatron/BIN/2.5
+PREFIX=/t1data/project/dataset/megatron/BIN/2.5
 CORPUS=( "daum_100" "everyone_corpus_spoken" "everyone_corpus_web" "everyone_corpus_written" "ko_petitions" "ko_wiki" \
           "namuwiki" "naver_100" "naver_news_culture" "naver_news_economy" "naver_news_politics" "naver_news_science" "naver_news_society" "naver_news_world" )
 for ((idx=0; idx<${#CORPUS[@]}; ++idx)); do
@@ -37,6 +37,8 @@ PPL_DATASET_PATH="${TEST_DATASET_0} ${TEST_DATASET_1} ${TEST_DATASET_2} ${TEST_D
 options=" \
     --tensor-model-parallel-size 8 \
     --pipeline-model-parallel-size 1 \
+    --sequence-parallel \
+    --DDP-impl torch \
     --num-layers 36 \
     --hidden-size 4096 \
     --num-attention-heads 32 \
@@ -61,7 +63,7 @@ options=" \
     --weight-decay 1e-2 \
     --clip-grad 1.0 \
     --lr-warmup-fraction 0.05 \
-    --activations-checkpoint-method uniform \
+    --recompute-activations \
     --log-interval 10 \
     --save-interval 1000 \
     --eval-interval 1000 \
@@ -78,8 +80,8 @@ echo SLURM_NTASKS:$SLURM_NTASKS
 echo $run_cmd
 
 srun -l \
-     --container-image="$ENROOT_IMAGE_PATH/megatron+0.2.sqsh" \
-     --container-mounts="/t2slurm:/t2slurm,/tmp/enroot-data/user-$UID:/tmp" \
+     --container-image="$ENROOT_IMAGE_PATH/megatron+21.09.sqsh" \
+     --container-mounts="/t1data:/t1data,/tmp/enroot-data/user-$UID:/tmp" \
      --output=$LOG_PATH/%j.%x.log \
      ${PWD}/slurm/bind.sh sh -c "$run_cmd"
 set +x

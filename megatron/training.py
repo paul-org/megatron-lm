@@ -70,6 +70,7 @@ def pretrain(train_valid_test_dataset_provider,
              forward_step_func,
              process_non_loss_data_func=None,
              extra_args_provider=None,
+             ppl_datasets_provider=None,
              args_defaults={}):
     """Main training program.
 
@@ -94,6 +95,8 @@ def pretrain(train_valid_test_dataset_provider,
             network. It can be used for dumping output tensors (e.g images) to
             tensorboard. It takes `collected data`(list of tensors),
             `current iteration index` and `tensorboard writer` as arguments.
+        ppl_datasets_provider: a function that takes the size of ppl dataset
+            and returns `ppl` datasets.
         extra_args_provider: a function that takes a parser and adds arguments
             to it. It is used for programs to add their own arguments.
         args_defaults: a dictionary from argument-name to argument-value. It
@@ -146,6 +149,20 @@ def pretrain(train_valid_test_dataset_provider,
     timers('train/valid/test-data-iterators-setup').stop()
     print_datetime('after dataloaders are built')
 
+    # PPL data
+    ppl_data_iterators = None
+    if args.ppl_data_path:
+        timers('ppl data iterators').start()
+        ppl_data_iterators = build_ppl_data_iterator(ppl_datasets_provider)
+        timers('ppl data iterators').stop()
+        print_datetime('after ppl dataloaders are built')
+
+    # Initialize MLFlow
+    MLFlowLogger.initialize("GLM pretrain")
+    MLFlowLogger.log_hparams(args)
+    if is_last_rank():
+        save_settings(args)
+
     # Print setup timing.
     print_rank_0('done with setup ...')
     timers.log(['model-and-optimizer-setup', 'train/valid/test-data-iterators-setup'])
@@ -156,6 +173,7 @@ def pretrain(train_valid_test_dataset_provider,
         iteration = train(forward_step_func,
                           model, optimizer, opt_param_scheduler,
                           train_data_iterator, valid_data_iterator,
+                          ppl_data_iterators,
                           process_non_loss_data_func)
     print_datetime('after training is done')
 
@@ -168,6 +186,7 @@ def pretrain(train_valid_test_dataset_provider,
 
     if args.save and iteration != 0:
         save_checkpoint(iteration, model, optimizer, opt_param_scheduler)
+        MLFlowLogger.save_checkpoint(model, "Pretrain Model")
 
     if args.do_test:
         # Run on test data.
@@ -734,6 +753,7 @@ def save_checkpoint_and_time(iteration, model, optimizer, opt_param_scheduler):
 
 def train(forward_step_func, model, optimizer, opt_param_scheduler,
           train_data_iterator, valid_data_iterator,
+          ppl_data_iterators,
           process_non_loss_data_func):
     """Train the model function."""
     args = get_args()
