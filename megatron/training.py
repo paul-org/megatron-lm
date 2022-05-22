@@ -943,7 +943,7 @@ def evaluate_and_print_results_for_ppl(prefix, forward_step_func,
     original_consumed_valid_samples = args.consumed_valid_samples
 
     for ppl_ds_name, data_iterator in data_iterator_list:
-        total_loss_dict = evaluate(forward_step_func, data_iterator, model, verbose)
+        total_loss_dict, _ = evaluate(forward_step_func, data_iterator, model, None, verbose)
         string = ' {} : validation loss at {} | '.format(ppl_ds_name, prefix)
         for key in total_loss_dict:
             string += '{} value: {:.6E} | '.format(key, total_loss_dict[key].item())
