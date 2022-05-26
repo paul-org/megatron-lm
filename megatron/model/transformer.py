@@ -234,9 +234,9 @@ class CoreAttention(MegatronModule):
                                    output_size[0] * output_size[1], -1)
 
         # preallocting input tensor: [b * np, sq, sk]
-        matmul_input_buffer = get_global_memory_buffer().allocate_tensor(
+        matmul_input_buffer = get_global_memory_buffer().get_tensor(
             (output_size[0]*output_size[1], output_size[2], output_size[3]),
-            dtype=query_layer.dtype)
+            query_layer.dtype, "mpu")
 
         # Raw attention scores. [b * np, sq, sk]
         matmul_result = torch.baddbmm(
@@ -750,11 +750,7 @@ class ParallelTransformer(MegatronModule):
         self.num_layers = mpu.get_num_layers(
             args, args.model_type == ModelType.encoder_and_decoder)
 
-<<<<<<< HEAD
         self.drop_path_rates = [rate.item() for rate in torch.linspace(0, self.drop_path_rate, args.num_layers)]
-=======
-        self.dpr = [x.item() for x in torch.linspace(0, self.drop_path_rate, args.num_layers)]
->>>>>>> 7e810e41... minor fixes
 
         # Transformer layers.
         def build_layer(layer_number):
@@ -916,7 +912,6 @@ class ParallelTransformer(MegatronModule):
         if self.sequence_parallel:
             rng_context = mpu.get_cuda_rng_tracker().fork()
         else:
-<<<<<<< HEAD
             rng_context = nullcontext()
 
         with rng_context:
@@ -935,35 +930,9 @@ class ParallelTransformer(MegatronModule):
                         encoder_output=encoder_output,
                         enc_dec_attn_mask=enc_dec_attn_mask,
                         inference_params=inference_params)
-=======
-            for index in range(self.num_layers):
-                layer = self._get_layer(index)
-                hidden_states = layer(
-                    hidden_states,
-                    attention_mask,
-                    encoder_output=encoder_output,
-                    enc_dec_attn_mask=enc_dec_attn_mask,
-                    inference_params=inference_params)
->>>>>>> 269f28f7... fixes to main merge
 
         # Final layer norm.
         if self.post_process and self.post_layer_norm:
             hidden_states = self.final_layernorm(hidden_states)
 
-<<<<<<< HEAD
         return hidden_states
-=======
-            if self.layer_type==LayerType.encoder and \
-                    self.model_type==ModelType.encoder_and_decoder and \
-                    self.model_parallel_memory_opt:
-                output = hidden_states
-            else:
-                if self.model_parallel_memory_opt:
-                    hidden_states = mpu.gather_from_sequence_parallel_region(hidden_states)
-
-                output = hidden_states.transpose(0, 1).contiguous()
-        else:
-            output = hidden_states
-
-        return output
->>>>>>> 269f28f7... fixes to main merge
