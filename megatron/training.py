@@ -160,7 +160,8 @@ def pretrain(train_valid_test_dataset_provider,
 
     # Initialize MLFlow
     MLFlowLogger.initialize("GLM pretrain")
-    MLFlowLogger.log_hparams(args)
+    if args.mlflow_run_id is None:
+        MLFlowLogger.log_hparams(args)
     if is_last_rank():
         save_settings(args)
 

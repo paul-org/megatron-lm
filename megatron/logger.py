@@ -17,7 +17,7 @@ class MLFlowLogger:
                 mlflow.set_tracking_uri(uri)
                 mlflow.set_experiment(exp_name)
                 slurm_job_id = os.environ.get("SLURM_JOB_ID", None)
-                mlflow.start_run(run_name=slurm_job_id)
+                mlflow.start_run(run_name=slurm_job_id, run_id=args.mlflow_run_id)
             except mlflow.exceptions.MlflowException as e:
                 print("MLFlow initialization failed. Please check the server.")
                 raise e

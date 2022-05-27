@@ -456,6 +456,7 @@ def _add_logging_args(parser):
                        help='Path to save settings')
     group.add_argument('--disable-mlflow', action='store_true',
                        help='Disable mlflow logging')
+    group.add_argument('--mlflow-run-id', help='Set run id for mlflow')
 
     return parser
 
