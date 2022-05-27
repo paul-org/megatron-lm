@@ -9,6 +9,7 @@ dist/
 # pyenv, autoenv
 .python-version
 .env
+Pipfile
 
 # train with srun, enroot, pyxis
 /checkpoint
