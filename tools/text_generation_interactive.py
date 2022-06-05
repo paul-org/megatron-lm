@@ -19,16 +19,52 @@ import requests
 TOKENS_TO_GENERATE = 64  # default
 
 
-if __name__ == "__main__":
-    ip = sys.argv[1]
-    url = f"http://{ip}:5000/api"
+def generate_text_interactive(url: str):
     while True:
-        prompt = input("Enter prompt (type \"quit\" to quit): ")
+        prompt = input('Enter prompt (type "quit" to quit): ')
         if prompt.strip() == "quit":
             sys.exit(0)
 
-        data = json.dumps({"prompts": [prompt], "tokens_to_generate": TOKENS_TO_GENERATE})
-        response = requests.put(url, data, headers={"Content-Type": "application/json"})
-        resp_json = response.json()
+        resp_json = speak_to_lm(url, prompt)
         print("Megatron-LM: ")
         print(resp_json["text"][0])
+
+
+def generate_text_from_file(url: str, filename: str):
+    with open(filename, "r") as f:
+        inputs = []
+        for line in f.readlines():
+            line = line.strip()
+            if line:
+                inputs.append(line)
+            else:
+                prompt = "\n".join(inputs)
+                inputs = []
+                print(f"Context: \n{prompt}")
+
+                resp_json = speak_to_lm(url, prompt)
+                print("Megatron-LM: \n{}\n".format(resp_json["text"][0]))
+
+
+def speak_to_lm(url, prompt):
+    data = json.dumps(
+                    {
+                        "prompts": [prompt],
+                        "tokens_to_generate": TOKENS_TO_GENERATE
+                    }
+                )
+    response = requests.put(
+                    url, data, headers={"Content-Type": "application/json"}
+                )
+    resp_json = response.json()
+    return resp_json
+
+
+if __name__ == "__main__":
+    ip = sys.argv[1]
+    url = f"http://{ip}:5000/api"
+    if len(sys.argv) > 2:
+        filename = sys.argv[2]
+        generate_text_from_file(url, filename)
+    else:
+        generate_text_interactive(url)
