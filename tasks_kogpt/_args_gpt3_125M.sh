@@ -37,7 +37,6 @@ MODEL_ARGS="\
     --tensor-model-parallel-size $TP \
     --pipeline-model-parallel-size $PP \
     --sequence-parallel \
-    --DDP-impl torch \
     --tokenizer-type KoGPTTokenizer \
     --vocab-file $PWD/tokenizer/kogpt2.5.0_tokenizer-51200.json \
     --num-layers 12 \
