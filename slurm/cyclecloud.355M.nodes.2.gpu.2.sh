@@ -97,7 +97,7 @@ options=" \
 
 run_cmd="unset CXX; unset CC; python -u ${PWD}/pretrain_gpt.py ${options} $@"
 
-if [ ! -f $ENROOT_IMAGE_PATH/megatron+21.09.sqsh ]; then
+if [ ! -f $ENROOT_IMAGE_PATH/megatron+22.03.sqsh ]; then
 	echo "The enroot image does not exist."
 	exit
 fi
@@ -109,7 +109,7 @@ echo SLURM_NTASKS:$SLURM_NTASKS
 echo $run_cmd
 
 srun -l \
-     --container-image="$ENROOT_IMAGE_PATH/megatron+21.09.sqsh" \
+     --container-image="$ENROOT_IMAGE_PATH/megatron+22.03.sqsh" \
 	 --container-mounts="/cycleanf:/cycleanf" \
      --output=$LOG_PATH/%j.%x.log sh -c "$run_cmd"
 set +x

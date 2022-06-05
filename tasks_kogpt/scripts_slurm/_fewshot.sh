@@ -46,13 +46,13 @@ options=" \
     --micro-batch-size $MICRO_BATCH_SIZE \
     $EVAL_MODEL_ARGS"
 
-run_cmd="HOME=/tmp PWD=$PWD python -u $PWD/tasks_kogpt/main.py $options ${@:6}"
+run_cmd="HOME=/tmp PWD=$PWD /opt/conda/bin/python -u $PWD/tasks_kogpt/main.py $options ${@:6}"
 
 echo WORLD_SIZE:$WORLD_SIZE
 echo $run_cmd
 
 srun -l \
-    --container-image="$ENROOT_IMAGE_PATH/megatron+21.09.sqsh" \
+    --container-image="$ENROOT_IMAGE_PATH/megatron+22.03.sqsh" \
     --container-mounts="/t1data:/t1data,/tmp/enroot-data/user-$UID:/tmp" \
     --output=$LOG_PATH/%j.$MODEL_SIZE.$TASK.fewshot.k$FEWSHOT_K.log \
     sh -c "$run_cmd"

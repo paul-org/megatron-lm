@@ -80,7 +80,7 @@ echo SLURM_NTASKS:$SLURM_NTASKS
 echo $run_cmd
 
 srun -l \
-     --container-image="$ENROOT_IMAGE_PATH/megatron+21.09.sqsh" \
+     --container-image="$ENROOT_IMAGE_PATH/megatron+22.03.sqsh" \
      --container-mounts="/t1data:/t1data,/tmp/enroot-data/user-$UID:/tmp" \
      --output=$LOG_PATH/%j.%x.log \
      ${PWD}/slurm/bind.sh sh -c "$run_cmd"

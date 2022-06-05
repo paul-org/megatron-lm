@@ -60,7 +60,6 @@ run_cmd=". /opt/hpcx/hpcx-init.sh && hpcx_load && PWD=$PWD /opt/conda/bin/python
 echo WORLD_SIZE:$WORLD_SIZE
 echo $run_cmd
 
-MOUNT="/t1data/com-lib/nvidia/hpcx/hpcx-v2.10-gcc-MLNX_OFED_LINUX-5-redhat8-cuda11-gdrcopy2-nccl2.11-x86_64:/opt/hpcx,/t1data:/t1data,/tmp/enroot-data/user-$UID:/tmp"
 srun -l \
     --mpi=pmix --exclusive \
     --container-image="$ENROOT_IMAGE_PATH/megatron+22.03.sqsh" \
