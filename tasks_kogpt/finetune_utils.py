@@ -338,7 +338,7 @@ def _train(
             if args.eval_interval and iteration % args.eval_interval == 0:
                 prefix = "iteration {}".format(iteration)
                 evaluate_and_print_results(
-                    prefix, forward_step, valid_dataloader, model, iteration, False
+                    prefix, forward_step, valid_dataloader, model, iteration, None, False
                 )
 
         # Checkpointing at the end of each epoch.
