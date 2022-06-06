@@ -18,9 +18,7 @@
 import torch
 
 from megatron import get_args, print_rank_last
-from megatron import mpu
 from megatron.model.enums import AttnMaskType
-from megatron.model.bert_model import bert_extended_attention_mask, bert_position_ids
 from megatron.model.language_model import get_language_model
 from megatron.model.utils import get_linear_layer
 from megatron.model.utils import init_method_normal
@@ -32,7 +30,7 @@ class Classification(MegatronModule):
 
     def __init__(self,
                  num_classes,
-                 num_tokentypes=2,
+                 num_tokentypes=0,
                  pre_process=True,
                  post_process=True):
         super(Classification, self).__init__(share_word_embeddings=False)
@@ -67,14 +65,15 @@ class Classification(MegatronModule):
 
     def forward(self, model_input, attention_mask, tokentype_ids=None, cls_index=None):
 
-        extended_attention_mask = bert_extended_attention_mask(attention_mask)
         input_ids = model_input
-        position_ids = bert_position_ids(input_ids)
+        # Position ids.
+        squeezed_position_ids = torch.arange(input_ids.shape[-1], dtype=torch.long, device=input_ids.device)
+        position_ids = squeezed_position_ids.unsqueeze(0).expand_as(input_ids)
 
         lm_output = self.language_model(
             input_ids,
             position_ids,
-            extended_attention_mask,
+            attention_mask,
             tokentype_ids=tokentype_ids
         )
 
@@ -84,10 +83,10 @@ class Classification(MegatronModule):
             assert cls_index is not None
 
             # extract end token for each batch
-            lm_output = torch.swapaxes(lm_output, 0, 1)
+            swapped_output = torch.swapaxes(lm_output, 0, 1)
             cls_index = cls_index.unsqueeze(-1).unsqueeze(-1)
-            cls_index = cls_index.expand((-1,) * (cls_index.dim() - 1) + (lm_output.size(-1),))
-            pooled_output = lm_output.gather(-2, cls_index).squeeze(-2)
+            cls_index = cls_index.expand((-1,) * (cls_index.dim() - 1) + (swapped_output.size(-1),))
+            pooled_output = swapped_output.gather(-2, cls_index).squeeze(-2)
 
             classification_output = self.classification_dropout(pooled_output)
             classification_logits = self.classification_head(classification_output)
