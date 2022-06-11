@@ -11,7 +11,7 @@ source "tasks_kogpt/_args_gpt3_${MODEL_SIZE}.sh"
 VALID_DATA="../subtask-dataset/dialogue/fewshot/test.k0.jsonl"
 
 PRETRAINED_CHECKPOINT="$PWD/checkpoints/dialogue_${MODEL_SIZE}.${SLURM_JOB_ID}"
-EVAL_PRETRAINED_CHECKPOINT="$PRETRAINED_CHECKPOINT/pp_merged"
+EVAL_PRETRAINED_CHECKPOINT="$PRETRAINED_CHECKPOINT"
 
 python -m torch.distributed.launch $EVAL_DISTRIBUTED_ARGS tasks_kogpt/main.py \
     --task $TASK \

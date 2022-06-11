@@ -14,7 +14,7 @@ rm -rf /home/ubuntu/.cache/huggingface
 source tasks_kogpt/_args_gpt3_${MODEL_SIZE}.sh
 
 FEWSHOT_K=1
-EVAL_PRETRAINED_CHECKPOINT=${PWD}/checkpoints/dialogue_${MODEL_SIZE}.${DATA_VERSION}/pp_merged
+EVAL_PRETRAINED_CHECKPOINT=${PWD}/checkpoints/dialogue_${MODEL_SIZE}.${DATA_VERSION}
 VALID_DATA=${DATASET_DIR_PATH}/fewshot/test.k0.jsonl
 VALID_PREDICT_FILE=${PWD}/tasks_kogpt/result/full/semi_auto_eval/predict.jsonl
 VALID_METRIC_FILE=${PWD}/tasks_kogpt/result/full/semi_auto_eval/metric.tsv
@@ -28,7 +28,7 @@ python -m torch.distributed.launch $EVAL_DISTRIBUTED_ARGS tasks_kogpt/main.py \
     --valid-predict-file $VALID_PREDICT_FILE \
     --valid-metric-file $VALID_METRIC_FILE \
     --micro-batch-size $MICRO_BATCH_SIZE \
-    
+
     $EVAL_MODEL_ARGS \
     --pretrained-checkpoint $EVAL_PRETRAINED_CHECKPOINT
 

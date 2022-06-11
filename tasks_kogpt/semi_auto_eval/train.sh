@@ -77,7 +77,7 @@ rm -rf ${HOME}/.cache/huggingface
 source tasks_kogpt/_args_gpt3_${MODEL_SIZE}.sh
 
 FEWSHOT_K=1
-EVAL_PRETRAINED_CHECKPOINT=${PWD}/checkpoints/dialogue_${MODEL_SIZE}.${DATA_VERSION}/pp_merged
+EVAL_PRETRAINED_CHECKPOINT=${PWD}/checkpoints/dialogue_${MODEL_SIZE}.${DATA_VERSION}
 VALID_DATA=${DATASET_DIR_PATH}/fewshot/test.k0.jsonl
 VALID_PREDICT_FILE=${PWD}/tasks_kogpt/result/full/semi_auto_eval/predict.jsonl
 VALID_METRIC_FILE=${PWD}/tasks_kogpt/result/full/semi_auto_eval/metric.tsv

@@ -33,7 +33,7 @@ LOG_PATH=$PWD/tasks_kogpt/logs
 ENROOT_IMAGE_PATH=$PWD/enroot_image
 
 FEWSHOT_K=1
-EVAL_PRETRAINED_CHECKPOINT=${PWD}/checkpoints/dialogue_${MODEL_SIZE}.${DATA_VERSION}/pp_merged
+EVAL_PRETRAINED_CHECKPOINT=${PWD}/checkpoints/dialogue_${MODEL_SIZE}.${DATA_VERSION}
 VALID_DATA=${DATASET_DIR_PATH}/fewshot/test.k0.${CATEGORY}.jsonl
 VALID_PREDICT_FILE=${PWD}/tasks_kogpt/result/${JOB_GROUP}/semi_auto_eval/predict.jsonl
 VALID_METRIC_FILE=${PWD}/tasks_kogpt/result/${JOB_GROUP}/semi_auto_eval/metric.tsv
