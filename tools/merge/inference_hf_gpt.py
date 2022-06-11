@@ -10,7 +10,7 @@ def main():
     parser.add_argument(
         "--tok_path",
         type=str,
-        default="tokenizer/kogpt2.5.0_tokenizer-51200.json",
+        default="tokenizer/kogpt_2021.8.6_tokenizer-102400.json",
         help="tokenizer path",
     )
     parser.add_argument(

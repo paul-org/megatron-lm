@@ -19,7 +19,7 @@ def args():
     args.rank = 0
     args.split_sentences = False
     args.tensor_model_parallel_size = 1
-    args.vocab_file = "tokenizer/kogpt2.5.0_tokenizer-51200.json"
+    args.vocab_file = "tokenizer/kogpt_2021.8.6_tokenizer-102400.json"
     args.tokenizer_type = "KoGPTTokenizer"
     return args
 
@@ -28,7 +28,7 @@ def test_encode(args):
     encoder = Encoder(args)
     encoder.initializer()
     encoded = encoder.encode(documents)
-    assert [[41460, 30147, 41460, 30147, 41460, 30085, 8]] == encoded[0]["text"]
+    assert [[37443, 20237, 37443, 20237, 37443, 20043, 8]] == encoded[0]["text"]
 
 
 def test_encode_with_fast_tokenizing(args):
@@ -37,7 +37,7 @@ def test_encode_with_fast_tokenizing(args):
     encoder = Encoder(args)
     encoder.initializer()
     encoded = encoder.encode(documents)
-    assert [[41460, 30147, 41460, 30147, 41460, 30085, 8]] == encoded[0]["text"]
+    assert [[37443, 20237, 37443, 20237, 37443, 20043, 8]] == encoded[0]["text"]
 
 
 def test_encode_with_split_sentences(args):
@@ -46,4 +46,4 @@ def test_encode_with_split_sentences(args):
     encoder = Encoder(args)
     encoder.initializer()
     encoded = encoder.encode(documents)
-    assert [[41460, 30085], [41460, 30085], [41460, 30085, 8]] == encoded[0]["text"]
+    assert [[37443, 20043], [37443, 20043], [37443, 20043, 8]] == encoded[0]["text"]

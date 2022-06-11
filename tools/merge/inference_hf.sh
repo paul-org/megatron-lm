@@ -22,7 +22,7 @@ ENROOT_IMAGE_PATH=$PWD/enroot_image
 
 run_cmd="python -m pip install --target=$PWD/pip transformers && \
     export PYTHONPATH=$PWD/pip:$PWD:$PYTHONPATH && \
-    python -u $PWD/tools/merge/inference_hf_gpt.py --tok_path=$PWD/tokenizer/kogpt2.5.0_tokenizer-51200.json --hf_model_path=${MODEL_PATH}/pp_merged/merged/iter_${ITER}/mp_rank_00/"
+    python -u $PWD/tools/merge/inference_hf_gpt.py --tok_path=$PWD/tokenizer/kogpt_2021.8.6_tokenizer-102400.json --hf_model_path=${MODEL_PATH}/pp_merged/merged/iter_${ITER}/mp_rank_00/"
 
 echo $run_cmd
 

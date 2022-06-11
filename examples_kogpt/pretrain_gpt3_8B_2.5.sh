@@ -18,7 +18,7 @@ LOG_PATH=$PWD/logs
 ENROOT_IMAGE_PATH=$PWD/enroot_image
 CHECKPOINT_PATH=$PWD/checkpoints/gpt3_8B_2.5_new
 IDX_PATH=$PWD/idx
-TOK_PATH=$PWD/tokenizer/kogpt2.5.0_tokenizer-51200.json
+TOK_PATH=$PWD/tokenizer/kogpt_2021.8.6_tokenizer-102400.json
 TENSORBOARD_PATH=$CHECKPOINT_PATH
 
 PREFIX=/t1data/project/dataset/megatron/BIN/2.5
@@ -85,4 +85,3 @@ srun -l \
      --output=$LOG_PATH/%j.%x.log \
      ${PWD}/slurm/bind.sh sh -c "$run_cmd"
 set +x
-

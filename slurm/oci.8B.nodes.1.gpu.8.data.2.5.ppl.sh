@@ -24,7 +24,7 @@ export NCCL_IB_SL=5
 LOG_PATH=$PWD/logs
 ENROOT_IMAGE_PATH=$PWD/enroot_image
 PRETRAINED_CHECKPOINT=$PWD/checkpoint/gpt3_8B_2.5/
-TOK_PATH=$PWD/tokenizer/kogpt2.5.0_tokenizer-51200.json
+TOK_PATH=$PWD/tokenizer/kogpt_2021.8.6_tokenizer-102400.json
 TEST_CORPUS=$1
 
 TENSOR_MP_SIZE=8
@@ -76,4 +76,3 @@ srun -l \
      --output=$LOG_PATH/%j.%x.log \
      ${PWD}/slurm/bind.sh sh -c "$run_cmd"
 set +x
-

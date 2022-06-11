@@ -16,7 +16,7 @@ CHECKPOINT_PATH=<checkpoint path>
 
 LOG_PATH=$PWD/logs
 ENROOT_IMAGE_PATH=$PWD/enroot_image
-TOK_PATH=$PWD/tokenizer/kogpt2.5.0_tokenizer-51200.json
+TOK_PATH=$PWD/tokenizer/kogpt_2021.8.6_tokenizer-102400.json
 
 run_cmd="python $PWD/tools/run_text_generation_server.py \
        --tensor-model-parallel-size $TP \

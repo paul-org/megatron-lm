@@ -14,7 +14,7 @@ DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
                   --master_port 6000"
 
 # fix below paths
-TOK_PATH=tokenizer/kogpt2.5.0_tokenizer-51200.json
+TOK_PATH=tokenizer/kogpt_2021.8.6_tokenizer-102400.json
 CHECKPOINT_PATH=checkpoints/gpt3_8B_2.5
 
 SAMPLE_INPUT_FILE=$PWD/tasks/ko_glue/boolq/samples/fewshot_samples.in.txt

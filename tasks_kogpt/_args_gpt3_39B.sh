@@ -37,7 +37,7 @@ MODEL_ARGS="\
     --pipeline-model-parallel-size $PP \
     --sequence-parallel \
     --tokenizer-type KoGPTTokenizer \
-    --vocab-file $PWD/tokenizer/kogpt2.5.0_tokenizer-51200.json \
+    --vocab-file $PWD/tokenizer/kogpt_2021.8.6_tokenizer-102400.json \
     --num-layers 48 \
     --hidden-size 8192 \
     --num-attention-heads 64 \
@@ -53,7 +53,7 @@ EVAL_MODEL_ARGS="\
     --sequence-parallel \
     --DDP-impl torch \
     --tokenizer-type KoGPTTokenizer \
-    --vocab-file $PWD/tokenizer/kogpt2.5.0_tokenizer-51200.json \
+    --vocab-file $PWD/tokenizer/kogpt_2021.8.6_tokenizer-102400.json \
     --num-layers 48 \
     --hidden-size 8192 \
     --num-attention-heads 64 \

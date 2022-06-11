@@ -21,7 +21,7 @@ PP_SIZE=1
 MASTER_ADDR=localhost
 MASTER_PORT=6000
 NODE_RANK=0
-TOK_MODEL=$PWD/tokenizer/kogpt2.5.0_tokenizer-51200.json
+TOK_MODEL=$PWD/tokenizer/kogpt_2021.8.6_tokenizer-102400.json
 CHECKPOINT_PATH=${model_path}/pp_merged/
 
 if [ -f tools/merge/args_models.sh ]; then

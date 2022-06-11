@@ -15,7 +15,7 @@ else
     POST_FIX=$2
 fi
 MODEL_PATH=$PWD/checkpoints/gpt3_${MODEL_SIZE}_${POST_FIX}
-TOK_MODEL=$PWD/tokenizer/kogpt2.5.0_tokenizer-51200.json
+TOK_MODEL=$PWD/tokenizer/kogpt_2021.8.6_tokenizer-102400.json
 CHECKPOINT_PATH=${MODEL_PATH}/pp_merged
 
 ITER_NUM=`cat ${MODEL_PATH}/latest_checkpointed_iteration.txt`
