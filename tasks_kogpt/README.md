@@ -29,46 +29,21 @@
     $HOME/Megatron-LM
     $HOME/subtask-dataset
     ```
-
-- Run a docker container in `kogpt3-docker-containers` repository
-
-  - See [README](https://github.com/SKT-LSL/kogpt3-docker-containers/blob/main/README.md)
+  - build datasets and cahe them
+    ```bash
+    python tasks_kogpt/ko_datasets.py
+    ```
 
 ## Run
 
-:warning: Run all commmands on a docker container (`megatron:xxx` or `megatron-dev:xxx`)
-
-### Run scripts without slurm
-
-- Print the usage
-
-  ```bash
-  # run the scripts w/o arguments
-  ./tasks_kogpt/scripts/ppl_eval.sh
-  ./tasks_kogpt/scripts/finetune.sh
-  ./tasks_kogpt/scripts/fewshot.sh
-  ```
-
-- Run a task
-
-  ```bash
-  # run the scripts w/ model size, dataset version, and task name
-  ./tasks_kogpt/scripts/ppl_eval.sh 125M 2021.6.23 kobest_boolq
-  ./tasks_kogpt/scripts/fewshot.sh 125M 2021.6.23 kobest_boolq
-  ./tasks_kogpt/scripts/finetune.sh 125M 2021.7.23 kobest_boolq
-  ```
-
-- Run all tasks
-
-  ```bash
-  # run the scripts w/ model size only
-  # the default dataset is 2021.7.23
-  ./tasks_kogpt/scripts/ppl_eval.sh 125M
-  ./tasks_kogpt/scripts/fewshot.sh 125M
-  ./tasks_kogpt/scripts/finetune.sh 125M
-  ```
-
 ### Run scripts on the `slurm` cluster
+
+- build a docker image and convert it into a enroot image
+
+  ```bash
+  cd docker
+  ./docker.build.sh
+  ```
 
 - Run all tasks
 
@@ -96,9 +71,13 @@
   ./tasks_kogpt/scripts_slurm/finetune.sh 18B 2021.6.23 kobest_boolq "" "Y" --lr 1e-7
   ```
 
-### Debug codes and scripts on a machine
+### Debug codes and run scripts on a machine
+
+- Run a docker container in `kogpt3-docker-containers` repository
+  - See [README](https://github.com/SKT-LSL/kogpt3-docker-containers/blob/main/README.md)
 
 - Run a task w/ a sample dataset
+  :warning: Run all commmands on a docker container (`megatron:xxx` or `megatron-dev:xxx`)
 
   ```bash
   # run a script w/ model size, dataset version, and task name

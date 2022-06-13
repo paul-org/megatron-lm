@@ -1,12 +1,5 @@
 FROM nvcr.io/nvidia/pytorch:22.03-py3
 
-RUN pip install \
-    datasets \
-    flask-restful \
-    kss \
-    mlflow \
-    rouge \
-    scipy \
-    sklearn \
-    tokenizers \
-    transformers
+RUN pip install --upgrade pip
+COPY ./requirements.txt requirements.txt
+RUN pip install -r requirements.txt
