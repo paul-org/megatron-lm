@@ -2,7 +2,9 @@
 
 """Finetune utilities."""
 
+import datetime
 from functools import partial
+import os
 
 import torch
 
@@ -257,9 +259,50 @@ def _train(
     args = get_args()
     timers = get_timers()
 
-    MLFlowLogger.initialize(f"GLM finetune {args.task}")
+    MLFlowLogger.initialize(f"GLM finetune")
     if args.iteration == 0:
         MLFlowLogger.log_hparams(args)
+
+        task_type = "finetune"
+        if bool(args.fewshot):
+            if bool(args.gen_based_eval):
+                task_type = "fewshot_gen"
+            else:
+                task_type = "fewshot"
+        tags = {
+            "date": datetime.date.today().strftime('%Y-%m-%d'),
+            "task_type": task_type,
+            "task": args.task,
+            "pretrained_checkpoint": os.path.basename(args.pretrained_checkpoint),
+            "num_classes": int(train_dataloader.dataset.num_classes),
+            "global_batch_size": int(args.global_batch_size),
+            "micro_batch_size": int(args.micro_batch_size),
+            "split": args.split,
+            "DDP_impl": args.DDP_impl,
+            "distributed_backend": args.distributed_backend,
+            "world_size": int(args.world_size),
+            "tp": int(args.tensor_model_parallel_size),
+            "pp": int(args.transformer_pipeline_model_parallel_size),
+            "dp": int(int(args.world_size)
+            / int(args.tensor_model_parallel_size)
+            / int(args.transformer_pipeline_model_parallel_size)),
+            "seed": int(args.seed),
+            "seq_length": int(args.seq_length),
+            "vocab_file": os.path.basename(args.vocab_file),
+            "padded_vocab_size": int(args.padded_vocab_size),
+            "recompute_granularity": args.recompute_granularity,
+            "epochs": int(args.epochs),
+            "iter_per_epoch": int(args.iter_per_epoch),
+            "optimizer": args.optimizer,
+            "lr": float(args.lr),
+            "min_lr": float(args.min_lr),
+            "lr_decay_style": args.lr_decay_style,
+            "weight_decay": float(args.weight_decay),
+            "valid_metric_file": args.valid_metric_file,
+            "valid_predict_file": args.valid_predict_file,
+            "tensorboard_dir": args.tensorboard_dir,
+        }
+        MLFlowLogger.log_tags(tags)
 
     # Turn on training mode which enables dropout.
     for m in model:
@@ -338,7 +381,13 @@ def _train(
             if args.eval_interval and iteration % args.eval_interval == 0:
                 prefix = "iteration {}".format(iteration)
                 evaluate_and_print_results(
-                    prefix, forward_step, valid_dataloader, model, iteration, None, False
+                    prefix,
+                    forward_step,
+                    valid_dataloader,
+                    model,
+                    iteration,
+                    None,
+                    False,
                 )
 
         # Checkpointing at the end of each epoch.
@@ -389,7 +438,9 @@ def finetune(
     timers("model and optimizer").start()
     if args.epochs > 0:
         args.finetune = False
-        model, optimizer, lr_scheduler = setup_model_and_optimizer(model_provider, ModelType.encoder_or_decoder)
+        model, optimizer, lr_scheduler = setup_model_and_optimizer(
+            model_provider, ModelType.encoder_or_decoder
+        )
         args.finetune = True
     else:
         model = get_model(model_provider)

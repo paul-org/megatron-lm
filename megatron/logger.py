@@ -40,6 +40,13 @@ class MLFlowLogger:
                     MLFlowLogger.log_metric(key, value, step)
 
     @staticmethod
+    def log_tags(tags: Dict[str, Any]):
+        if is_last_rank():
+            if mlflow.active_run():
+                for key, value in tags.items():
+                    MLFlowLogger.log_tag(key, value)
+
+    @staticmethod
     def log_hparam(key: str, value: Any):
         if is_last_rank():
             if mlflow.active_run():
@@ -50,6 +57,12 @@ class MLFlowLogger:
         if is_last_rank():
             if mlflow.active_run():
                 mlflow.log_metric(key, float(value), step)
+
+    @staticmethod
+    def log_tag(key: str, value: Any):
+        if is_last_rank():
+            if mlflow.active_run():
+                mlflow.set_tag(key, value)
 
     @staticmethod
     def finalize():
