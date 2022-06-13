@@ -92,7 +92,7 @@ def cross_entropy_loss_func(labels, output_tensor):
     # Reduce loss for logging.
     averaged_loss = average_losses_across_data_parallel_group([loss])
 
-    return loss, {"lm loss": averaged_loss[0]}
+    return loss, {"loss": averaged_loss[0]}
 
 
 def mse_loss_func(labels, output_tensor):
@@ -105,7 +105,7 @@ def mse_loss_func(labels, output_tensor):
     # Reduce loss for logging.
     averaged_loss = average_losses_across_data_parallel_group([loss])
 
-    return loss, {"lm loss": averaged_loss[0]}
+    return loss, {"loss": averaged_loss[0]}
 
 
 def _cross_entropy_forward_step(batch, model):
@@ -326,6 +326,7 @@ def _train(
 
         # Set the data loader epoch to shuffle the index iterator.
         train_dataloader.sampler.set_epoch(args.seed + epoch)
+        MLFlowLogger.log_metric("epoch", epoch)
 
         # For all the batches in the dataset.
         for iteration_, batch in enumerate(train_dataloader):
@@ -341,7 +342,7 @@ def _train(
             losses_dict, skipped_iter, grad_norm, num_zeros_in_grad = out
             iteration += 1
 
-            MLFlowLogger.log_metrics(losses_dict, step=iteration_)
+            MLFlowLogger.log_metrics(losses_dict, step=epoch)
 
             # Logging.
             params_norm = None

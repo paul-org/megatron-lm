@@ -14,6 +14,7 @@ from megatron import print_rank_0
 from megatron import print_rank_last
 from megatron import get_tokenizer
 from megatron import mpu
+from megatron.logger import MLFlowLogger
 
 from tasks_kogpt.ko_datasets import KoDatasets
 from tasks_kogpt.finetune_utils import build_data_loader
@@ -232,6 +233,15 @@ def calculate_correct_answers(name, model, dataloader, epoch):
         accuracy = accuracy_score(predicts, labels)
         scores = rouge.get_scores(predicts, labels, avg=True)["rouge-l"]
         precision, recall, f1 = scores["p"], scores["r"], scores["f"]
+
+        metrics = {
+                "val_accuracy": accuracy,
+                "val_rouge_l_precision": precision,
+                "val_rouge_l_recall": recall,
+                "val_rouge_l_f1": f1,
+            }
+        MLFlowLogger.log_metrics(metrics, step=epoch)
+
         if args.valid_metric_file:
             metric_file = MetricFile(args.valid_metric_file)
             dataset = args.valid_dataset if args.task == "ppl" else args.task

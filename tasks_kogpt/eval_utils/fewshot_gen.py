@@ -11,6 +11,7 @@ from megatron import print_rank_0
 from megatron import print_rank_last
 from megatron import get_tokenizer
 from megatron import mpu
+from megatron.logger import MLFlowLogger
 
 from tasks_kogpt.ko_datasets import KoDatasets
 from tasks_kogpt.eval_utils.utils import get_ltor_masks_and_position_ids_and_pad_loss
@@ -277,6 +278,15 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
                 beta=1.0,
                 zero_division=0,
             )
+
+            metrics = {
+                "val_accuracy": accuracy,
+                "val_precision": precision,
+                "val_recall": recall,
+                "val_weighted_f1": f1,
+            }
+            MLFlowLogger.log_metrics(metrics, step=epoch)
+
             if args.valid_metric_file:
                 metric_file = MetricFile(args.valid_metric_file)
                 dataset = args.valid_dataset if args.task == "ppl" else args.task

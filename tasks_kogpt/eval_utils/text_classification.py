@@ -17,6 +17,7 @@ from megatron import print_rank_last
 from megatron import is_last_rank
 from megatron import get_tokenizer
 from megatron import mpu
+from megatron.logger import MLFlowLogger
 from megatron.schedules import get_forward_backward_func
 
 from tasks_kogpt.ko_datasets import KoDatasets
@@ -307,6 +308,15 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
                 beta=1.0,
                 zero_division=0,
             )
+
+            metrics = {
+                "val_accuracy": percent/100,
+                "val_precision": precision,
+                "val_recall": recall,
+                "val_weighted_f1": f1,
+            }
+            MLFlowLogger.log_metrics(metrics, step=epoch)
+
             if args.valid_metric_file:
                 metric_file = MetricFile(args.valid_metric_file)
                 dataset = args.valid_dataset if args.task == "ppl" else args.task

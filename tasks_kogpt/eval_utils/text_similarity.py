@@ -17,6 +17,7 @@ from megatron import print_rank_last
 from megatron import is_last_rank
 from megatron import get_tokenizer
 from megatron import mpu
+from megatron.logger import MLFlowLogger
 from megatron.schedules import get_forward_backward_func
 
 from tasks_kogpt.ko_datasets import KoDatasets
@@ -294,6 +295,13 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
         if is_last_rank():
             pearson_corr_avg = float(pearson_corr_sum) * 100.0 / float(last_stage_sum)
             spearman_corr_avg = float(spearman_corr_sum) * 100.0 / float(last_stage_sum)
+
+            metrics = {
+                "val_pearson": pearson_corr_avg,
+                "val_spearman": spearman_corr_avg,
+            }
+            MLFlowLogger.log_metrics(metrics, step=epoch)
+
             if args.valid_metric_file:
                 metric_file = MetricFile(args.valid_metric_file)
                 dataset = args.valid_dataset if args.task == "ppl" else args.task
