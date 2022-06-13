@@ -1,7 +1,9 @@
 #!/bin/bash
-#SBATCH --job-name=finetune
+#SBATCH --gpus-per-node=8
+#SBATCH --partition=batch
 #SBATCH --output=tasks_kogpt/logs/%j.%x.info.log
 #SBATCH --error=tasks_kogpt/logs/%j.%x.error.log
+#SBATCH --exclude=GDP-GLM-GPU[048]
 
 export MASTER_ADDR=$(hostname -i | cut -d' ' -f1)
 export MASTER_PORT=$(comm -23 <(seq 49152 65535 | sort) <(ss -Htan | awk '{print $4}' | cut -d':' -f2 | sort -u) | shuf | head -n 1)
@@ -62,8 +64,9 @@ echo $run_cmd
 
 srun -l \
     --mpi=pmix --exclusive \
+    --container-workdir="$HOME/Megatron-LM" \
     --container-image="$ENROOT_IMAGE_PATH/megatron+22.03.sqsh" \
     --container-mounts="${MOUNT}" \
-    --output=$LOG_PATH/%j.$MODEL_SIZE.$TASK.finetune.e$EPOCHS.log \
+    --output=$LOG_PATH/%j.%x.log \
     bash -c "$run_cmd"
 set +x

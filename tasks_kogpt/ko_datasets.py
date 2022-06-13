@@ -121,12 +121,9 @@ class KoDatasets(object):
         else:
             split = None
 
-        if os.getenv("SLURM_JOBID"):
-            return KoDatasets._load_dataset_on_slurm(task, fewshot, split=split)
-        else:
-            return KoDatasets._load_dataset_on_local(
-                task, fewshot, split=split, download_mode=download_mode
-            )
+        return KoDatasets._load_dataset_on_local(
+            task, fewshot, split=split, download_mode=download_mode
+        )
 
     @staticmethod
     def get_tasks(dataset_name="kobest", fewshot=False):
