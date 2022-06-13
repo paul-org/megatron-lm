@@ -26,7 +26,6 @@ if [ "$TASK" == "" ]; then
             --save $CHECKPOINT_PATH \
             --tensorboard-dir $CHECKPOINT_PATH \
             --micro-batch-size $MICRO_BATCH_SIZE \
-            --disable-mlflow \
             $MODEL_ARGS $FINETUNE_LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
         exit_code=$?
         if [ $exit_code -ne 0 ]; then
@@ -52,6 +51,5 @@ else
         --save $CHECKPOINT_PATH \
         --tensorboard-dir $CHECKPOINT_PATH \
         --micro-batch-size $MICRO_BATCH_SIZE \
-        --disable-mlflow \
         $MODEL_ARGS $FINETUNE_LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
 fi
