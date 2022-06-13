@@ -12,7 +12,7 @@ PP=1
 EVAL_GPUS_PER_NODE=8
 EVAL_NNODES=1
 EVAL_WORLD_SIZE=$(($EVAL_GPUS_PER_NODE * $EVAL_NNODES))
-EVAL_PRETRAINED_CHECKPOINT="$PRETRAINED_CHECKPOINT"
+EVAL_PRETRAINED_CHECKPOINT=$PRETRAINED_CHECKPOINT
 EVAL_TP=8
 EVAL_PP=1
 
@@ -44,6 +44,7 @@ MODEL_ARGS="\
     --seq-length 1024 \
     --max-position-embeddings 1024 \
     --recompute-activations \
+    --no-gradient-accumulation-fusion \
     --fp16"
 
 EVAL_MODEL_ARGS="\

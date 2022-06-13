@@ -4,8 +4,7 @@
 GPUS_PER_NODE=1
 NNODES=1
 WORLD_SIZE=$(($GPUS_PER_NODE * $NNODES))
-# PRETRAINED_CHECKPOINT="$PWD/checkpoints/gpt3_125M_${DATA_VERSION}"
-PRETRAINED_CHECKPOINT="$PWD/checkpoints/7840.125M"
+PRETRAINED_CHECKPOINT="$PWD/checkpoints/gpt3_125M_${DATA_VERSION}"
 TP=1
 PP=1
 
@@ -45,6 +44,7 @@ MODEL_ARGS="\
     --seq-length 1024 \
     --max-position-embeddings 1024 \
     --recompute-activations \
+    --no-gradient-accumulation-fusion \
     --fp16"
 
 EVAL_MODEL_ARGS="\
@@ -66,11 +66,13 @@ EVAL_MODEL_ARGS="\
     --fp16"
 
 LEARNING_RATE_ARGS="--lr 1.0e-4 \
+    --min-lr 1e-7 \
     --lr-decay-style cosine \
     --lr-warmup-fraction 0.0013 \
     --weight-decay 1.0e-1"
 
 FINETUNE_LEARNING_RATE_ARGS="--lr 1.0e-5 \
+    --min-lr 1e-7 \
     --lr-decay-style cosine \
     --lr-warmup-fraction 0.1 \
     --weight-decay 1.0e-1"

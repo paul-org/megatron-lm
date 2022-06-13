@@ -44,6 +44,7 @@ MODEL_ARGS="\
     --seq-length 1024 \
     --max-position-embeddings 1024 \
     --recompute-activations \
+    --no-gradient-accumulation-fusion \
     --fp16"
 
 EVAL_MODEL_ARGS="\
@@ -71,6 +72,7 @@ LEARNING_RATE_ARGS="--lr 1e-4 \
     --weight-decay 1.0e-1"
 
 FINETUNE_LEARNING_RATE_ARGS="--lr 5.0e-6 \
+    --min-lr 1e-7 \
     --lr-decay-style cosine \
     --lr-warmup-fraction 0.1 \
     --weight-decay 1.0e-1"
