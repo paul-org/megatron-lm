@@ -398,7 +398,8 @@ def _train(
         if end_of_epoch_callback is not None:
             end_of_epoch_callback(model, epoch, output_predictions=True)
 
-    MLFlowLogger.save_checkpoint(model, "Finetuned Model")
+    if os.getenv("SLURM_JOB_ID"):
+        MLFlowLogger.save_checkpoint(model, "Finetuned Model")
     MLFlowLogger.finalize()
 
 

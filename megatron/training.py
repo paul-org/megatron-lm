@@ -17,6 +17,7 @@
 
 from datetime import datetime
 import math
+import os
 import sys
 import time
 
@@ -188,7 +189,8 @@ def pretrain(train_valid_test_dataset_provider,
 
     if args.save and iteration != 0:
         save_checkpoint(iteration, model, optimizer, opt_param_scheduler)
-        MLFlowLogger.save_checkpoint(model, "Pretrain Model")
+        if os.getenv("SLURM_JOB_ID"):
+            MLFlowLogger.save_checkpoint(model, "Pretrain Model")
 
     if args.do_test:
         # Run on test data.
