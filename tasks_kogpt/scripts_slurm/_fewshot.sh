@@ -37,6 +37,24 @@ VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/$JOB_GROUP/$TASK/$MODEL_SIZE.$DATA_V
 VALID_METRIC_FILE="$PWD/tasks_kogpt/result/$JOB_GROUP/$TASK/$MODEL_SIZE.$DATA_VERSION.tsv"
 CHECKPOINT_PATH="$PWD/checkpoints/$TASK"
 
+echo "Script executed from: ${PWD}"
+echo "Script location: $(dirname $0)"
+
+echo "MASTER_ADDR: $MASTER_ADDR"
+echo "MASTER_PORT: $MASTER_PORT"
+echo "WORLD_SIZE: $WORLD_SIZE"
+
+echo "SLURM_NNODES: $SLURM_NNODES"
+echo "SLURM_GPUS_PER_NODE: $SLURM_GPUS_PER_NODE"
+echo "SLURM_NTASKS_PER_NODE: $SLURM_NTASKS_PER_NODE"
+echo "SLURM_CPUS_PER_TASK: $SLURM_CPUS_PER_TASK"
+
+echo "CUDA_VISIBLE_DEVICES: $CUDA_VISIBLE_DEVICES"
+echo "OPENBLAS_NUM_THREADS: $OPENBLAS_NUM_THREADS"
+
+echo "LOG_PATH: $LOG_PATH"
+echo "ENROOT_IMAGE_PATH: $ENROOT_IMAGE_PATH"
+
 options=" \
     --task $TASK \
     --fewshot \
@@ -44,18 +62,21 @@ options=" \
     --valid-data $VALID_DATA \
     --valid-predict-file $VALID_PREDICT_FILE \
     --valid-metric-file $VALID_METRIC_FILE \
+    --save $CHECKPOINT_PATH \
     --tensorboard-dir $CHECKPOINT_PATH \
     --micro-batch-size $MICRO_BATCH_SIZE \
     $EVAL_MODEL_ARGS"
 
+MOUNT="/t1data/com-lib/nvidia/hpcx/hpcx-v2.10-gcc-MLNX_OFED_LINUX-5-redhat8-cuda11-gdrcopy2-nccl2.11-x86_64:/opt/hpcx,/t1data:/t1data"
 run_cmd="HOME=/tmp PWD=$PWD /opt/conda/bin/python -u $PWD/tasks_kogpt/main.py $options ${@:6}"
 
-echo WORLD_SIZE:$WORLD_SIZE
 echo $run_cmd
 
 srun -l \
+    --mpi=pmix --exclusive \
+    --container-workdir="$HOME/Megatron-LM" \
     --container-image="$ENROOT_IMAGE_PATH/megatron+22.03.sqsh" \
-    --container-mounts="/t1data:/t1data,/tmp/enroot-data/user-$UID:/tmp" \
-    --output=$LOG_PATH/%j.$MODEL_SIZE.$TASK.fewshot.k$FEWSHOT_K.log \
-    sh -c "$run_cmd"
+    --container-mounts="${MOUNT}" \
+    --output=$LOG_PATH/%j.%x.log \
+    bash -c "$run_cmd"
 set +x
