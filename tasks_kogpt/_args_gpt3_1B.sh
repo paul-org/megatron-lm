@@ -84,5 +84,5 @@ REGULARIZATION_ARGS="--clip-grad 1.0 \
     --attention-dropout 0.1"
 
 LOGGING_ARGS="--log-interval 10 \
-    --eval-interval 1000 \
+    --eval-interval 0 \
     --eval-iters 1000"
