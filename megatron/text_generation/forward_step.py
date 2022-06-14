@@ -22,11 +22,15 @@ import torch
 from megatron import (
     get_args,
     mpu)
+from megatron.utils import unwrap_model
 from .communication import (
     send_to_next_pipeline_rank,
     recv_from_prev_pipeline_rank_)
 
-
+# These are needed to unwrap the model, would be nice to put these in megatron.utils if possible?
+from torch.nn.parallel.distributed import DistributedDataParallel as torchDDP
+from megatron.model import DistributedDataParallel as LocalDDP
+from megatron.model import Float16Module
 
 class InferenceParams:
     """Inference parameters that are passed to the main model in order
@@ -125,7 +129,8 @@ def _forward_step_helper(model, tokens, position_ids, attention_mask,
     recv_from_prev_pipeline_rank_(recv_buffer)
 
     # Forward pass through the model.
-    model.set_input_tensor(recv_buffer)
+    unwrapped_model = unwrap_model(model, (torchDDP, LocalDDP, Float16Module))
+    unwrapped_model.set_input_tensor(recv_buffer) # FIXME: 'DistributedDataParallel' object has no attribute 'set_input_tensor'
     output_tensor = model(tokens, position_ids, attention_mask,
                           inference_params=inference_params)
 
