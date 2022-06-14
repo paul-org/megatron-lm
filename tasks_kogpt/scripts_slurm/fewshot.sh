@@ -1,4 +1,5 @@
 #!/bin/bash
+TASK_TYPE="fewshot"
 MODEL_SIZE=$1
 DATA_VERSION=$2
 TASK=$3
@@ -53,13 +54,13 @@ if [ "$TASK" == "" ]; then
         fewshot_k_list $TASK
         for FEWSHOT_K in $FEWSHOT_K_LIST; do
             JOB_NAME="megatron.fewshot__${MODEL_FULL_NAME}__${TASK}__k${FEWSHOT_K}"
-            sbatch --job-name $JOB_NAM --nodes $EVAL_NNODES --ntasks-per-node=$EVAL_GPUS_PER_NODE --cpus-per-task=$CPU_PER_TASK $PWD/tasks_kogpt/scripts_slurm/_fewshot.sh $MODEL_SIZE $DATA_VERSION $TASK $FEWSHOT_K $JOB_GROUP ${@:5}
+            sbatch --job-name $JOB_NAM --nodes $EVAL_NNODES --ntasks-per-node=$EVAL_GPUS_PER_NODE --cpus-per-task $CPU_PER_TASK $PWD/tasks_kogpt/scripts_slurm/_fewshot.sh $MODEL_SIZE $DATA_VERSION $TASK $FEWSHOT_K $JOB_GROUP ${@:5}
         done
     done
 else
     fewshot_k_list $TASK
     for FEWSHOT_K in $FEWSHOT_K_LIST; do
         JOB_NAME="megatron.fewshot__${MODEL_FULL_NAME}__${TASK}__k${FEWSHOT_K}"
-        sbatch --job-name $JOB_NAM --nodes $EVAL_NNODES --ntasks-per-node=$EVAL_GPUS_PER_NODE --cpus-per-task=$CPU_PER_TASK $PWD/tasks_kogpt/scripts_slurm/_fewshot.sh $MODEL_SIZE $DATA_VERSION $TASK $FEWSHOT_K $JOB_GROUP ${@:5}
+        sbatch --job-name $JOB_NAM --nodes $EVAL_NNODES --ntasks-per-node=$EVAL_GPUS_PER_NODE --cpus-per-task $CPU_PER_TASK $PWD/tasks_kogpt/scripts_slurm/_fewshot.sh $MODEL_SIZE $DATA_VERSION $TASK $FEWSHOT_K $JOB_GROUP ${@:5}
     done
 fi

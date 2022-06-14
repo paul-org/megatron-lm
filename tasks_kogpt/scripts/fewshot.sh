@@ -1,4 +1,5 @@
 #!/bin/bash
+TASK_TYPE="fewshot"
 source "$PWD/tasks_kogpt/_args_gpt3.sh"
 exit_code=$?
 if [ $exit_code -ne 0 ]; then

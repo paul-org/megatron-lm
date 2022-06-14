@@ -1,7 +1,10 @@
 MODEL_SIZE=$1
 DATA_VERSION=$2
 TASK=$3
-
+echo "MODEL_SIZE: $MODEL_SIZE"
+echo "DATA_VERSION: $DATA_VERSION"
+echo "TASK: $TASK"
+echo
 # FINETUNE_TASKS="kobest_boolq kobest_copa kobest_sau klue_mrc klue_re klue_nli klue_sts klue_ynat"
 # FEWSHOT_TASKS="kobest_boolq kobest_copa kobest_hellaswag klue_re klue_nli klue_sts klue_ynat"
 # FEWSHOT_GEN_TASKS="kobest_boolq"
@@ -22,6 +25,27 @@ fi
 if [ ! -f tasks_kogpt/_args_gpt3_${MODEL_SIZE}.sh ]; then
     ARGUMENT_INVALID="MODEL_SIZE is invalid. 'tasks_kogpt/_args_gpt3_${MODEL_SIZE}.sh' doesn't exist."
 fi
+if [[ ! "$DATA_VERSION_LIST" == *"$DATA_VERSION"* ]]; then
+    ARGUMENT_INVALID="DATA_VERSION is invalid. choose one of '$DATA_VERSION_LIST'"
+fi
+if [ ! "$TASK" == "" ]; then
+    if [ "$TASK_TYPE" == "finetune" ]; then
+        if [[ ! "$FINETUNE_TASKS" == *"$TASK"* ]]; then
+            ARGUMENT_INVALID="TASK is invalid. choose one of '$FINETUNE_TASKS'"
+        fi
+    fi
+    if [ "$TASK_TYPE" == "fewshot" ]; then
+        if [[ ! "$FEWSHOT_TASKS" == *"$TASK"* ]]; then
+            ARGUMENT_INVALID="TASK is invalid. choose one of '$FEWSHOT_TASKS'"
+        fi
+    fi
+    if [ "$TASK_TYPE" == "fewshot_gen" ]; then
+        if [[ ! "$FEWSHOT_GEN_TASKS" == *"$TASK"* ]]; then
+            ARGUMENT_INVALID="TASK is invalid. choose one of '$FEWSHOT_GEN_TASKS'"
+        fi
+    fi
+fi
+
 
 if [ -z "$ARGUMENT_INVALID" ]; then
     source tasks_kogpt/_args_gpt3_${MODEL_SIZE}.sh
