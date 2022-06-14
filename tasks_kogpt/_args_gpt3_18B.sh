@@ -28,7 +28,11 @@ EVAL_DISTRIBUTED_ARGS="--nproc_per_node $EVAL_GPUS_PER_NODE \
                   --master_addr localhost \
                   --master_port 6000"
 
-MICRO_BATCH_SIZE="12"
+if [ "$TASK" == "klue_mrc" ]; then
+    MICRO_BATCH_SIZE="6"
+else
+    MICRO_BATCH_SIZE="12"
+fi
 
 MODEL_ARGS="\
     --save-interval 100000 \
@@ -43,7 +47,6 @@ MODEL_ARGS="\
     --num-attention-heads 48 \
     --seq-length 1024 \
     --max-position-embeddings 1024 \
-    --recompute-activations \
     --no-gradient-accumulation-fusion \
     --fp16"
 
@@ -60,7 +63,6 @@ EVAL_MODEL_ARGS="\
     --num-attention-heads 48 \
     --seq-length 1024 \
     --max-position-embeddings 1024 \
-    --recompute-activations \
     --no-load-optim \
     --no-load-rng \
     --fp16"
