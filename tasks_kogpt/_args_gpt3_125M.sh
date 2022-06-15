@@ -28,6 +28,7 @@ EVAL_DISTRIBUTED_ARGS="--nproc_per_node $EVAL_GPUS_PER_NODE \
                   --master_addr localhost \
                   --master_port 6000"
 
+# batch_size must be a multiplier of 4. because we want to use `forward_fused_softmax()` function.
 if [ "$TASK" == "klue_mrc" ]; then
     MICRO_BATCH_SIZE="32"
 else

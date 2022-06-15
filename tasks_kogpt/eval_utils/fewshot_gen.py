@@ -71,7 +71,7 @@ class FewshotGenDataset(Dataset):
             return text_ids
 
         args = get_args()
-        n_examples = self.num_classes * 10 if args.examples_data else 0
+        n_examples = self.num_classes * 4 if args.examples_data else 0
         dataset = KoDatasets.load_dataset(args.task, args.fewshot, datapath, n_examples)
 
         samples = []

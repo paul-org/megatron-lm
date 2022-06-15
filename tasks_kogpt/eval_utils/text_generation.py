@@ -120,7 +120,7 @@ def accuracy_func_provider(single_dataset_provider):
             dataset,
             batch_size,
             num_workers=args.num_workers,
-            drop_last=(mpu.get_data_parallel_world_size() > 1),
+            drop_last=True,
         )
         dataloaders.append((dataset.dataset_name, dataloader))
 
@@ -148,7 +148,8 @@ def calculate_correct_answers(name, model, dataloader, epoch):
     # args setting for text generation
     saved_micro_batch_size = args.valid_micro_batch_size
     saved_global_batch_size = args.valid_global_batch_size
-    args.valid_global_batch_size = args.valid_micro_batch_size = 1  # micro batch size should be 1 for text generation
+    args.valid_global_batch_size = 1 # micro batch size should be 1 for text generation
+    args.valid_micro_batch_size = 1 # micro batch size should be 1 for text generation
 
     # dataloader
     ds = dataloader.dataset
@@ -161,7 +162,10 @@ def calculate_correct_answers(name, model, dataloader, epoch):
         contexts = []
         f1s = []
 
-        for row in tqdm(ds, desc=f"calculate_correct_answers {args.task} epoch {epoch+1}/{args.epochs}"):
+        for row in tqdm(
+            ds,
+            desc=f"calculate_correct_answers {args.task} epoch {epoch+1}/{args.epochs}",
+        ):
             _id = row["id"]
             label = row["label_text"]
             context = row["context"]
@@ -240,11 +244,11 @@ def calculate_correct_answers(name, model, dataloader, epoch):
         precision, recall, f1 = scores["p"], scores["r"], scores["f"]
 
         metrics = {
-                "val_accuracy": accuracy,
-                "val_rouge_l_precision": precision,
-                "val_rouge_l_recall": recall,
-                "val_rouge_l_f1": f1,
-            }
+            "val_accuracy": accuracy,
+            "val_rouge_l_precision": precision,
+            "val_rouge_l_recall": recall,
+            "val_rouge_l_f1": f1,
+        }
         MLFlowLogger.log_metrics(metrics, step=epoch)
 
         if args.valid_metric_file:

@@ -77,7 +77,7 @@ class FewshotDataset(Dataset):
             return text_ids
 
         args = get_args()
-        n_examples = self.num_classes * 10 if args.examples_data else 0
+        n_examples = self.num_classes * 4 if args.examples_data else 0
         dataset = KoDatasets.load_dataset(args.task, args.fewshot, datapath, n_examples)
 
         samples = []
@@ -420,7 +420,7 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
             )
 
             metrics = {
-                "val_accuracy": percent/100,
+                "val_accuracy": percent / 100,
                 "val_precision": precision,
                 "val_recall": recall,
                 "val_weighted_f1": f1,

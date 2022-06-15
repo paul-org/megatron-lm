@@ -68,7 +68,7 @@ class TextClassificationDataset(Dataset):
             return text_ids
 
         args = get_args()
-        n_examples = self.num_classes * 10 if args.examples_data else 0
+        n_examples = self.num_classes * 4 if args.examples_data else 0
         dataset = KoDatasets.load_dataset(args.task, args.fewshot, datapath, n_examples)
 
         samples = []
@@ -113,7 +113,7 @@ def accuracy_func_provider(single_dataset_provider):
             dataset,
             batch_size,
             num_workers=args.num_workers,
-            drop_last=(mpu.get_data_parallel_world_size() > 1),
+            drop_last=True,
         )
         dataloaders.append((dataset.dataset_name, dataloader))
 
@@ -234,7 +234,10 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
             predicts = []
             texts = []
 
-        for batch in tqdm(dataloader, desc=f"calculate_correct_answers {args.task} epoch {epoch+1}/{args.epochs}"):
+        for batch in tqdm(
+            dataloader,
+            desc=f"calculate_correct_answers {args.task} epoch {epoch+1}/{args.epochs}",
+        ):
             # For evaluation only mode we use drop_last = False to get all the
             # samples, which means we might not have a full batch, so we
             # adjust batch_size here to actual batch size of data
@@ -313,7 +316,7 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
             )
 
             metrics = {
-                "val_accuracy": percent/100,
+                "val_accuracy": percent / 100,
                 "val_precision": precision,
                 "val_recall": recall,
                 "val_weighted_f1": f1,
