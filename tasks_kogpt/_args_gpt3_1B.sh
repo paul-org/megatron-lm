@@ -31,8 +31,10 @@ EVAL_DISTRIBUTED_ARGS="--nproc_per_node $EVAL_GPUS_PER_NODE \
 # batch_size must be a multiplier of 4. because we want to use `forward_fused_softmax()` function.
 if [ "$TASK" == "klue_mrc" ]; then
     MICRO_BATCH_SIZE="16"
+    ACTIVATION_CHECKPOINTING_ARGS=""
 else
     MICRO_BATCH_SIZE="32"
+    ACTIVATION_CHECKPOINTING_ARGS="--recompute-granularity full --recompute-method uniform"
 fi
 VALID_MICRO_BATCH_SIZE="64"
 
@@ -41,8 +43,7 @@ MODEL_ARGS="\
     --pretrained-checkpoint $PRETRAINED_CHECKPOINT \
     --tensor-model-parallel-size $TP \
     --pipeline-model-parallel-size $PP \
-    --recompute-granularity full \
-    --recompute-method uniform \
+    $ACTIVATION_CHECKPOINTING_ARGS \
     --tokenizer-type KoGPTTokenizer \
     --vocab-file $PWD/tokenizer/kogpt_2021.8.6_tokenizer-102400.json \
     --num-layers 24 \
@@ -57,8 +58,7 @@ EVAL_MODEL_ARGS="\
     --pretrained-checkpoint $EVAL_PRETRAINED_CHECKPOINT \
     --tensor-model-parallel-size $EVAL_TP \
     --pipeline-model-parallel-size $EVAL_PP \
-    --recompute-granularity full \
-    --recompute-method uniform \
+    $ACTIVATION_CHECKPOINTING_ARGS \
     --DDP-impl torch \
     --tokenizer-type KoGPTTokenizer \
     --vocab-file $PWD/tokenizer/kogpt_2021.8.6_tokenizer-102400.json \

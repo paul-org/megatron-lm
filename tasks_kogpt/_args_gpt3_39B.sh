@@ -43,8 +43,7 @@ MODEL_ARGS="\
     --pretrained-checkpoint $PRETRAINED_CHECKPOINT \
     --tensor-model-parallel-size $TP \
     --pipeline-model-parallel-size $PP \
-    --recompute-granularity full \
-    --recompute-method uniform \
+    $ACTIVATION_CHECKPOINTING_ARGS \
     --tokenizer-type KoGPTTokenizer \
     --vocab-file $PWD/tokenizer/kogpt_2021.8.6_tokenizer-102400.json \
     --num-layers 48 \
@@ -59,8 +58,7 @@ EVAL_MODEL_ARGS="\
     --pretrained-checkpoint $EVAL_PRETRAINED_CHECKPOINT \
     --tensor-model-parallel-size $EVAL_TP \
     --pipeline-model-parallel-size $EVAL_PP \
-    --recompute-granularity full \
-    --recompute-method uniform \
+    $ACTIVATION_CHECKPOINTING_ARGS \
     --DDP-impl torch \
     --tokenizer-type KoGPTTokenizer \
     --vocab-file $PWD/tokenizer/kogpt_2021.8.6_tokenizer-102400.json \
