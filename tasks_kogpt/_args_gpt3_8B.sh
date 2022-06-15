@@ -33,6 +33,7 @@ if [ "$TASK" == "klue_mrc" ]; then
 else
     MICRO_BATCH_SIZE="16"
 fi
+VALID_MICRO_BATCH_SIZE="64"
 
 MODEL_ARGS="\
     --save-interval 100000 \

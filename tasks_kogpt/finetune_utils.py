@@ -223,7 +223,7 @@ def _build_train_valid_dataloaders(train_dataset, valid_dataset):
     # Validation dataset. For this dataset, we do not need to set up
     # shuffling so we can just use a simple infinite loop.
     valid_dataloader_ = build_data_loader(
-        valid_dataset, args.micro_batch_size, args.num_workers, not args.keep_last
+        valid_dataset, args.valid_micro_batch_size, args.num_workers, not args.keep_last
     )
     valid_dataloader = _build_infinite_size_dataloader(valid_dataloader_)
 
@@ -234,6 +234,8 @@ def _build_train_valid_dataloaders(train_dataset, valid_dataset):
     # correctly.
     args.orig_micro_batch_size = args.micro_batch_size
     args.orig_global_batch_size = args.global_batch_size
+    args.orig_valid_micro_batch_size = args.valid_micro_batch_size
+    args.orig_valid_global_batch_size = args.valid_global_batch_size
     if hasattr(train_dataset, "sample_multiplier"):
         # If our dataset as a sample_multiplier attribute that means
         # each "sample" from the dataset actually has multiple samples
@@ -242,6 +244,8 @@ def _build_train_valid_dataloaders(train_dataset, valid_dataset):
         # account for that when setting the micro batch size.
         args.micro_batch_size *= train_dataset.sample_multiplier
         args.global_batch_size *= train_dataset.sample_multiplier
+        args.valid_micro_batch_size *= train_dataset.sample_multiplier
+        args.valid_global_batch_size *= train_dataset.sample_multiplier
 
     return train_dataloader, valid_dataloader
 
@@ -277,6 +281,8 @@ def _train(
             "num_classes": int(train_dataloader.dataset.num_classes),
             "global_batch_size": int(args.global_batch_size),
             "micro_batch_size": int(args.micro_batch_size),
+            "valid_global_batch_size": int(args.valid_global_batch_size),
+            "valid_micro_batch_size": int(args.valid_micro_batch_size),
             "split": args.split,
             "DDP_impl": args.DDP_impl,
             "distributed_backend": args.distributed_backend,
@@ -378,7 +384,7 @@ def _train(
             ):
                 save_checkpoint(iteration, model, optimizer, lr_scheduler)
 
-            # Evaluation
+            # Evaluate loss only
             if args.eval_interval and iteration % args.eval_interval == 0:
                 prefix = "iteration {}".format(iteration)
                 evaluate_and_print_results(

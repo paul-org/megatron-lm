@@ -103,12 +103,15 @@ def accuracy_func_provider(single_dataset_provider):
     datapaths = args.valid_data
     dataloaders = []
     for datapath in datapaths:
+        if "train" in datapath:
+            batch_size = args.micro_batch_size
+        else:
+            batch_size = args.valid_micro_batch_size
+
         dataset = single_dataset_provider(datapath)
-        if not hasattr(args, "orig_micro_batch_size"):
-            args.orig_micro_batch_size = args.micro_batch_size
         dataloader = build_data_loader(
             dataset,
-            args.orig_micro_batch_size,
+            batch_size,
             num_workers=args.num_workers,
             drop_last=(mpu.get_data_parallel_world_size() > 1),
         )
@@ -139,8 +142,8 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
     for m in model:
         m.eval()
 
-    saved_micro_batch_size = args.micro_batch_size
-    saved_global_batch_size = args.global_batch_size
+    saved_micro_batch_size = args.valid_micro_batch_size
+    saved_global_batch_size = args.valid_global_batch_size
 
     ds = dataloader.dataset
     if hasattr(ds, "sample_multiplier"):
@@ -152,16 +155,16 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
         sample_multiplier = ds.sample_multiplier
     else:
         sample_multiplier = 1
-    if not hasattr(args, "orig_global_batch_size") or not hasattr(
-        args, "orig_micro_batch_size"
+    if not hasattr(args, "orig_valid_global_batch_size") or not hasattr(
+        args, "orig_valid_micro_batch_size"
     ):
-        args.orig_global_batch_size = args.global_batch_size
-        args.orig_micro_batch_size = args.micro_batch_size
+        args.orig_valid_global_batch_size = args.valid_global_batch_size
+        args.orig_valid_micro_batch_size = args.valid_micro_batch_size
     micro_batch_size_times_data_parallel = (
-        args.orig_micro_batch_size * args.data_parallel_size
+        args.orig_valid_micro_batch_size * args.data_parallel_size
     )
     num_micro_batches = (
-        args.orig_global_batch_size // micro_batch_size_times_data_parallel
+        args.orig_valid_global_batch_size // micro_batch_size_times_data_parallel
     )
 
     def loss_func(output_predictions, labels, tokens, loss_eod_mask, output_tensor):
@@ -231,14 +234,14 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
             predicts = []
             texts = []
 
-        for batch in tqdm(dataloader, desc=f"{args.task} finetuning e{args.epochs}"):
+        for batch in tqdm(dataloader, desc=f"calculate_correct_answers {args.task} epoch {epoch+1}/{args.epochs}"):
             # For evaluation only mode we use drop_last = False to get all the
             # samples, which means we might not have a full batch, so we
             # adjust batch_size here to actual batch size of data
             actual_batch_size = len(batch["label"])
             # ... applying sample_multiplier if necessary
-            args.micro_batch_size = actual_batch_size * sample_multiplier
-            args.global_batch_size = (
+            args.valid_micro_batch_size = actual_batch_size * sample_multiplier
+            args.valid_global_batch_size = (
                 actual_batch_size * sample_multiplier * num_micro_batches
             )
 
@@ -287,8 +290,8 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
 
     for m in model:
         m.train()
-    args.micro_batch_size = saved_micro_batch_size
-    args.global_batch_size = saved_global_batch_size
+    args.valid_micro_batch_size = saved_micro_batch_size
+    args.valid_global_batch_size = saved_global_batch_size
 
     # Reduce.
     if mpu.is_pipeline_last_stage():

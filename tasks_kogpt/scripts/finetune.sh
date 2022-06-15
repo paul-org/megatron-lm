@@ -27,6 +27,7 @@ if [ "$TASK" == "" ]; then
             --save $CHECKPOINT_PATH \
             --tensorboard-dir $CHECKPOINT_PATH \
             --micro-batch-size $MICRO_BATCH_SIZE \
+            --valid-micro-batch-size $VALID_MICRO_BATCH_SIZE \
             $MODEL_ARGS $FINETUNE_LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
         exit_code=$?
         if [ $exit_code -ne 0 ]; then

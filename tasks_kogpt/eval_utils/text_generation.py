@@ -63,7 +63,7 @@ class TextGenerationDataset(Dataset):
             return context_text, label_text, context_tokens, label_tokens
 
         args = get_args()
-        n_examples = args.global_batch_size * 2 if args.examples_data else 0
+        n_examples = args.valid_global_batch_size * 2 if args.examples_data else 0
         dataset = KoDatasets.load_dataset(args.task, args.fewshot, datapath, n_examples)
 
         samples = []
@@ -110,12 +110,15 @@ def accuracy_func_provider(single_dataset_provider):
     datapaths = args.valid_data
     dataloaders = []
     for datapath in datapaths:
+        if "train" in datapath:
+            batch_size = args.micro_batch_size
+        else:
+            batch_size = args.valid_micro_batch_size
+
         dataset = single_dataset_provider(datapath)
-        if not hasattr(args, "orig_micro_batch_size"):
-            args.orig_micro_batch_size = args.micro_batch_size
         dataloader = build_data_loader(
             dataset,
-            args.orig_micro_batch_size,
+            batch_size,
             num_workers=args.num_workers,
             drop_last=(mpu.get_data_parallel_world_size() > 1),
         )
@@ -139,17 +142,18 @@ def calculate_correct_answers(name, model, dataloader, epoch):
     `output_predictions` is true."""
     args = get_args()
     tokenizer = get_tokenizer()
+    model = model[0]
+    model.eval()
 
     # args setting for text generation
-    org_micro_batch_size = args.micro_batch_size
-    args.micro_batch_size = 1  # micro batch size should be 1 for text generation
+    saved_micro_batch_size = args.valid_micro_batch_size
+    saved_global_batch_size = args.valid_global_batch_size
+    args.valid_global_batch_size = args.valid_micro_batch_size = 1  # micro batch size should be 1 for text generation
 
     # dataloader
     ds = dataloader.dataset
     out_seq_length = max([_data["label_tokens_len"] for _data in ds])
 
-    model = model[0]
-    model.eval()
     with torch.no_grad():
         ids = []
         labels = []
@@ -157,7 +161,7 @@ def calculate_correct_answers(name, model, dataloader, epoch):
         contexts = []
         f1s = []
 
-        for row in tqdm(ds, desc=f"{args.task} finetuning e{epoch + 1:02d}"):
+        for row in tqdm(ds, desc=f"calculate_correct_answers {args.task} epoch {epoch+1}/{args.epochs}"):
             _id = row["id"]
             label = row["label_text"]
             context = row["context"]
@@ -203,7 +207,8 @@ def calculate_correct_answers(name, model, dataloader, epoch):
                 f1s.append(f1)
 
     model.train()  # ready for next epoch
-    args.micro_batch_size = org_micro_batch_size  # ready for next epoch
+    args.valid_micro_batch_size = saved_micro_batch_size
+    args.valid_global_batch_size = saved_global_batch_size
 
     if mpu.get_tensor_model_parallel_rank() == 0 and mpu.is_pipeline_first_stage():
         rouge = Rouge()

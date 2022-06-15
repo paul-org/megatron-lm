@@ -144,6 +144,21 @@ def get_tasks_args(parser):
         help="Number of blocks to use as top-k during retrieval",
     )
 
+    # to make different batch size on validation step
+    group.add_argument(
+        "--valid-micro-batch-size",
+        type=int,
+        default=None,
+        help="Use this batch size for validation set only "
+        "in finetune/fewshot/fewshot_gen tasks",
+    )
+    group.add_argument(
+        "--valid-global-batch-size",
+        type=int,
+        default=None,
+        help="Use this batch size for validation set only "
+        "in finetune/fewshot/fewshot_gen tasks",
+    )
     return parser
 
 
