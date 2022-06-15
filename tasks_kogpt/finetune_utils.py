@@ -397,18 +397,9 @@ def _train(
                     False,
                 )
 
-        # Evaluation
-        if args.eval_interval == 0:
-            prefix = "epoch {}".format(epoch)
-            evaluate_and_print_results(
-                        prefix,
-                        forward_step,
-                        valid_dataloader,
-                        model,
-                        iteration,
-                        None,
-                        False,
-                    )
+            if args.valid_interval and iteration % args.valid_interval == 0:
+                # Evaluate metrics
+                end_of_epoch_callback(model, epoch, output_predictions=True)
 
         # Checkpointing at the end of each epoch.
         if args.save and (not args.save_last_epoch_only or epoch + 1 == args.epochs):

@@ -159,6 +159,15 @@ def get_tasks_args(parser):
         help="Use this batch size for validation set only "
         "in finetune/fewshot/fewshot_gen tasks",
     )
+    group.add_argument(
+        "--valid-interval",
+        type=int,
+        default=None,
+        help="Set this value when debugging code only. "
+            "Interval between running calculate metrics on "
+            "validation set.",
+    )
+
     return parser
 
 
