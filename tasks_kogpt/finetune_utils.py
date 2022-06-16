@@ -263,7 +263,8 @@ def _train(
     args = get_args()
     timers = get_timers()
 
-    MLFlowLogger.initialize(f"GLM finetune")
+    use_last_rank = False if args.task in ["klue_mrc"] else True
+    MLFlowLogger.initialize(f"GLM finetune", use_last_rank=use_last_rank)
     if args.iteration == 0:
         MLFlowLogger.log_hparams(args)
 
@@ -274,7 +275,7 @@ def _train(
             else:
                 task_type = "fewshot"
         tags = {
-            "date": datetime.date.today().strftime('%Y-%m-%d'),
+            "date": datetime.date.today().strftime("%Y-%m-%d"),
             "task_type": task_type,
             "task": args.task,
             "pretrained_checkpoint": os.path.basename(args.pretrained_checkpoint),
@@ -289,14 +290,17 @@ def _train(
             "world_size": int(args.world_size),
             "tp": int(args.tensor_model_parallel_size),
             "pp": int(args.transformer_pipeline_model_parallel_size),
-            "dp": int(int(args.world_size)
-            / int(args.tensor_model_parallel_size)
-            / int(args.transformer_pipeline_model_parallel_size)),
+            "dp": int(
+                int(args.world_size)
+                / int(args.tensor_model_parallel_size)
+                / int(args.transformer_pipeline_model_parallel_size)
+            ),
             "seed": int(args.seed),
             "seq_length": int(args.seq_length),
             "vocab_file": os.path.basename(args.vocab_file),
             "padded_vocab_size": int(args.padded_vocab_size),
             "recompute_granularity": args.recompute_granularity,
+            "recompute_method": args.recompute_method,
             "epochs": int(args.epochs),
             "iter_per_epoch": int(args.iter_per_epoch),
             "optimizer": args.optimizer,
@@ -348,7 +352,7 @@ def _train(
             losses_dict, skipped_iter, grad_norm, num_zeros_in_grad = out
             iteration += 1
 
-            MLFlowLogger.log_metrics(losses_dict, step=epoch)
+            MLFlowLogger.log_metrics(losses_dict, step=epoch)  # loss
 
             # Logging.
             params_norm = None
@@ -384,7 +388,6 @@ def _train(
             ):
                 save_checkpoint(iteration, model, optimizer, lr_scheduler)
 
-            # Evaluate loss only
             if args.eval_interval and iteration % args.eval_interval == 0:
                 prefix = "iteration {}".format(iteration)
                 evaluate_and_print_results(
@@ -395,7 +398,7 @@ def _train(
                     iteration,
                     None,
                     False,
-                )
+                )  # val_loss
 
             if args.valid_interval and iteration % args.valid_interval == 0:
                 # Evaluate metrics
