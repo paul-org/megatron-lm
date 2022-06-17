@@ -57,6 +57,7 @@ if [ "$TASK" == "" ]; then
             run_cmd="sbatch --job-name $JOB_NAM --nodes $EVAL_NNODES --ntasks-per-node=$EVAL_GPUS_PER_NODE --cpus-per-task $CPU_PER_TASK $PWD/tasks_kogpt/scripts_slurm/_fewshot.sh $MODEL_SIZE $DATA_VERSION $TASK $FEWSHOT_K $JOB_GROUP ${@:5}"
             echo $run_cmd
             $run_cmd
+            wait
         done
     done
 else
@@ -66,5 +67,6 @@ else
         run_cmd="sbatch --job-name $JOB_NAM --nodes $EVAL_NNODES --ntasks-per-node=$EVAL_GPUS_PER_NODE --cpus-per-task $CPU_PER_TASK $PWD/tasks_kogpt/scripts_slurm/_fewshot.sh $MODEL_SIZE $DATA_VERSION $TASK $FEWSHOT_K $JOB_GROUP ${@:5}"
         echo $run_cmd
         $run_cmd
+        wait
     done
 fi
