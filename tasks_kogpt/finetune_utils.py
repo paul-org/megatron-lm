@@ -275,7 +275,7 @@ def _train(
             else:
                 task_type = "fewshot"
         tags = {
-            "date": datetime.date.today().strftime("%Y-%m-%d"),
+            "date": args.date,
             "task_type": task_type,
             "task": args.task,
             "pretrained_checkpoint": os.path.basename(args.pretrained_checkpoint),

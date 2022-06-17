@@ -35,6 +35,9 @@ def get_tasks_args(parser):
     """Provide extra arguments required for tasks."""
     group = parser.add_argument_group(title="tasks")
 
+    group.add_argument(
+        "--date", type=str, required=True, help="Execution date. (Job Group)"
+    )
     group.add_argument("--task", type=str, required=True, help="Task name.")
     group.add_argument(
         "--epochs",
@@ -159,8 +162,8 @@ def get_tasks_args(parser):
         type=int,
         default=None,
         help="Set this value when debugging code only. "
-            "Interval between running calculate metrics on "
-            "validation set.",
+        "Interval between running calculate metrics on "
+        "validation set.",
     )
 
     return parser

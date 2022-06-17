@@ -62,6 +62,7 @@ echo "LOG_PATH: $LOG_PATH"
 echo "ENROOT_IMAGE_PATH: $ENROOT_IMAGE_PATH"
 
 options=" \
+    --date $JOB_GROUP \
     --task $TASK \
     --finetune \
     --epochs $EPOCHS \
