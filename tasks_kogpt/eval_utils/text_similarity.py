@@ -299,8 +299,8 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
         elapsed_time = time.time() - start_time
 
         if is_last_rank():
-            pearson_corr_avg = float(pearson_corr_sum) * 100.0 / float(last_stage_sum)
-            spearman_corr_avg = float(spearman_corr_sum) * 100.0 / float(last_stage_sum)
+            pearson_corr_avg = float(pearson_corr_sum) / float(last_stage_sum)
+            spearman_corr_avg = float(spearman_corr_sum) / float(last_stage_sum)
 
             metrics = {
                 "val_pearson": pearson_corr_avg,
@@ -320,8 +320,8 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
                         "epoch": epoch + 1,  # finetune>0, else=0
                         "fewshot-k": args.fewshot_k,  # fewshot>=0, else=None
                         "total": total_count,
-                        "pearson": pearson_corr_avg,
-                        "spearman": spearman_corr_avg,
+                        "pearson": pearson_corr_avg * 100,
+                        "spearman": spearman_corr_avg * 100,
                     }
                 )
                 metric_file.append_to_tsv(row)
@@ -329,8 +329,8 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
             fewshot_info = f"k={args.fewshot_k}" if args.fewshot_k else ""
             print_rank_last(
                 f" > |epoch: {epoch+1}| metrics for {name} {fewshot_info}"
-                f" | pearson corr. = {pearson_corr_avg:.2f} %"
-                f" | spearman corr. = {spearman_corr_avg:.2f} %"
+                f" | pearson corr. = {pearson_corr_avg*100:.2f} %"
+                f" | spearman corr. = {spearman_corr_avg*100:.2f} %"
                 f" | elapsed time (sec): {elapsed_time:.3f}"
             )
 

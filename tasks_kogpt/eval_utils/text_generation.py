@@ -148,8 +148,8 @@ def calculate_correct_answers(name, model, dataloader, epoch):
     # args setting for text generation
     saved_micro_batch_size = args.valid_micro_batch_size
     saved_global_batch_size = args.valid_global_batch_size
-    args.valid_global_batch_size = 1 # micro batch size should be 1 for text generation
-    args.valid_micro_batch_size = 1 # micro batch size should be 1 for text generation
+    args.valid_global_batch_size = 1  # micro batch size should be 1 for text generation
+    args.valid_micro_batch_size = 1  # micro batch size should be 1 for text generation
 
     # dataloader
     ds = dataloader.dataset
@@ -276,9 +276,9 @@ def calculate_correct_answers(name, model, dataloader, epoch):
         print(
             f" > |epoch: {epoch+1}| metrics for {name} {fewshot_info}"
             f" | accuracy = {accuracy*100:.2f} %"
-            f" | precision = {precision*100:.2f} %"
-            f" | recall = {recall*100:.2f} %"
-            f" | f1 = {f1*100:.2f} %"
+            f" | rouge_l_precision = {precision*100:.2f} %"
+            f" | rouge_l_recall = {recall*100:.2f} %"
+            f" | rouge_l_f1 = {f1*100:.2f} %"
         )
 
 

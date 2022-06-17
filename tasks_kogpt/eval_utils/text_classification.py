@@ -303,7 +303,7 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
         # Print on screen.
         correct_ans = unreduced[0].item()
         total_count = unreduced[1].item()
-        percent = float(correct_ans) * 100.0 / float(total_count)
+        accuracy = float(correct_ans) / float(total_count)
         elapsed_time = time.time() - start_time
 
         if is_last_rank():
@@ -316,7 +316,7 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
             )
 
             metrics = {
-                "val_accuracy": percent / 100,
+                "val_accuracy": accuracy,
                 "val_precision": precision,
                 "val_recall": recall,
                 "val_weighted_f1": f1,
@@ -336,7 +336,7 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
                         "fewshot-k": args.fewshot_k,  # fewshot>=0, else=None
                         "total": total_count,
                         "correct": correct_ans,
-                        "accuracy": percent,
+                        "accuracy": accuracy * 100,
                         "precision": precision * 100,
                         "recall": recall * 100,
                         "f1": f1 * 100,
@@ -347,7 +347,7 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
             fewshot_info = f"k={args.fewshot_k}" if args.fewshot_k else ""
             print_rank_last(
                 f" > |epoch: {epoch+1}| metrics for {name} {fewshot_info}"
-                f" | accuracy = {percent:.2f} %"
+                f" | accuracy = {accuracy*100:.2f} %"
                 f" | precision = {precision*100:.2f} %"
                 f" | recall = {recall*100:.2f} %"
                 f" | f1 = {f1*100:.2f} %"
