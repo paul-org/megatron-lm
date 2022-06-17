@@ -29,14 +29,18 @@ if [ "$TASK" == "" ]; then
     done
 
     for TASK in $FINETUNE_TASKS; do
+        for SEED in $SEED_LIST; do
+            JOB_NAME="megatron.finetune__${MODEL_FULL_NAME}__${TASK}"
+            run_cmd="sbatch --job-name $JOB_NAME --nodes $NNODES --ntasks-per-node $GPUS_PER_NODE --cpus-per-task $CPU_PER_TASK $PWD/tasks_kogpt/scripts_slurm/_finetune.sh $MODEL_SIZE $DATA_VERSION $TASK $EPOCHS $SEED $JOB_GROUP $SAVE_LAST_EPOCH_ONLY ${@:6}"
+            echo $run_cmd
+            $run_cmd
+        done
+    done
+else
+    for SEED in $SEED_LIST; do
         JOB_NAME="megatron.finetune__${MODEL_FULL_NAME}__${TASK}"
-        run_cmd="sbatch --job-name $JOB_NAME --nodes $NNODES --ntasks-per-node $GPUS_PER_NODE --cpus-per-task $CPU_PER_TASK $PWD/tasks_kogpt/scripts_slurm/_finetune.sh $MODEL_SIZE $DATA_VERSION $TASK $EPOCHS $JOB_GROUP $SAVE_LAST_EPOCH_ONLY ${@:6}"
+        run_cmd="sbatch --job-name $JOB_NAME --nodes $NNODES --ntasks-per-node $GPUS_PER_NODE --cpus-per-task $CPU_PER_TASK $PWD/tasks_kogpt/scripts_slurm/_finetune.sh $MODEL_SIZE $DATA_VERSION $TASK $EPOCHS $SEED $JOB_GROUP $SAVE_LAST_EPOCH_ONLY ${@:6}"
         echo $run_cmd
         $run_cmd
     done
-else
-    JOB_NAME="megatron.finetune__${MODEL_FULL_NAME}__${TASK}"
-    run_cmd="sbatch --job-name $JOB_NAME --nodes $NNODES --ntasks-per-node $GPUS_PER_NODE --cpus-per-task $CPU_PER_TASK $PWD/tasks_kogpt/scripts_slurm/_finetune.sh $MODEL_SIZE $DATA_VERSION $TASK $EPOCHS $JOB_GROUP $SAVE_LAST_EPOCH_ONLY ${@:6}"
-    echo $run_cmd
-    $run_cmd
 fi

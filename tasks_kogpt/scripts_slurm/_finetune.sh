@@ -20,8 +20,9 @@ MODEL_SIZE=$1
 DATA_VERSION=$2
 TASK=$3
 EPOCHS=$4
-JOB_GROUP=$5
-SAVE_LAST_EPOCH_ONLY=$6
+SEED=$5
+JOB_GROUP=$6
+SAVE_LAST_EPOCH_ONLY=$7
 
 source "$PWD/tasks_kogpt/_args_gpt3.sh"
 exit_code=$?
@@ -64,6 +65,7 @@ echo "ENROOT_IMAGE_PATH: $ENROOT_IMAGE_PATH"
 options=" \
     --date $JOB_GROUP \
     --task $TASK \
+    --seed $SEED \
     --finetune \
     --epochs $EPOCHS \
     --train-data $TRAIN_DATA \

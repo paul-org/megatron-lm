@@ -14,6 +14,7 @@ FINETUNE_TASKS="cola klue_mrc klue_nli klue_re klue_sts klue_ynat kobest_boolq k
 FEWSHOT_TASKS="klue_nli klue_re klue_sts klue_ynat kobest_boolq kobest_copa kobest_hellaswag"
 FEWSHOT_GEN_TASKS="kobest_boolq kobest_nsmc"
 DATA_VERSION_LIST="2022.3.2"
+SEED_LIST="1234 2345 3456"
 
 if [[ "kornli nsmc kobest_nsmc kobest_sau" == *"$TASK"* ]]; then
     EPOCHS="5"
