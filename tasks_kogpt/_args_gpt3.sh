@@ -15,6 +15,12 @@ FEWSHOT_TASKS="klue_nli klue_re klue_sts klue_ynat kobest_boolq kobest_copa kobe
 FEWSHOT_GEN_TASKS="kobest_boolq kobest_nsmc"
 DATA_VERSION_LIST="2022.3.2"
 
+if [[ "kornli nsmc kobest_nsmc kobest_sau" == *"$TASK"* ]]; then
+    EPOCHS="5"
+else
+    EPOCHS="10"
+fi
+
 mkdir -p $PWD/tasks_kogpt/logs
 mkdir -p $PWD/tasks_kogpt/result
 

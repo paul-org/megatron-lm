@@ -1,13 +1,12 @@
 #!/bin/bash
+TASK_TYPE="finetune"
 MODEL_SIZE=$1
 DATA_VERSION=$2
 TASK=$3
 JOB_GROUP=$4 # if $JOB_GROUP is empty, set it as current date
 SAVE_LAST_EPOCH_ONLY=$5  # if $SAVE_LAST_EPOCH_ONLY is set, save last checkpoint only
-EPOCHS="10"
 MODEL_FULL_NAME="gpt3_${MODEL_SIZE}_${DATA_VERSION}"
 
-TASK_TYPE="finetune"
 source "$PWD/tasks_kogpt/_args_gpt3.sh"
 exit_code=$?
 if [ $exit_code -ne 0 ]; then
