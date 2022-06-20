@@ -84,8 +84,13 @@ def main(date, output_file, task_type):
 
     df = df.sort_values(by=["pretrained_checkpoint", "task"])
     df = df.reset_index()
-    df = df.pivot('pretrained_checkpoint', 'task', 'score')
+    df = df.pivot("pretrained_checkpoint", "task", "score")
 
+    header_df = pd.DataFrame([{c: c for c in df.columns}])
+    header_df.index = ['task'] * len(header_df)
+    df = pd.concat([header_df, df])  # add header to copy & paste easily
+
+    os.makedirs(os.path.dirname(output_file), exist_ok=True)
     df.to_csv(output_file, index=True)
     print()
     print(df.to_string())
@@ -94,9 +99,9 @@ def main(date, output_file, task_type):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--date", default="2022-06-17")
+    parser.add_argument("--date", default="2022-06-20")
     parser.add_argument(
-        "--output_file", default="tasks_kogpt/result/metrics_finetune.csv"
+        "--output_file", default="tasks_kogpt/repors/metrics_finetune.csv"
     )
     parser.add_argument(
         "--task_type",
