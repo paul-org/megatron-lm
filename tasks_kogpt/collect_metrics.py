@@ -204,9 +204,10 @@ if __name__ == "__main__":
             for in_filepath in in_filepaths:
                 _df = pd.read_csv(in_filepath, sep="\t")
                 if _df["epoch"].max() == args.epochs:
+                    _df = pick_best(_df[columns])
                     df = pd.concat([df, _df], ignore_index=True)
 
             if len(df) > 1:
-                df = pick_best(df[columns])
                 print(df)  # w/ best epoch
+                df = df.sort_values("score").drop_duplicates("task", keep="last")
                 df2leaderboard(df, prefix=job_group)
