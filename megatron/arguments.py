@@ -160,6 +160,12 @@ def parse_args(extra_args_provider=None, defaults={},
             print('setting global batch size to {}'.format(
                 args.global_batch_size), flush=True)
     assert args.global_batch_size > 0
+    if args.valid_micro_batch_size is None:
+        args.valid_micro_batch_size = args.micro_batch_size
+        if args.rank == 0:
+            print('setting valid micro batch size to {}'.format(
+                args.valid_micro_batch_size), flush=True)
+    assert args.valid_micro_batch_size > 0
     if args.valid_global_batch_size is None:
         args.valid_global_batch_size = args.valid_micro_batch_size * args.data_parallel_size
         if args.rank == 0:
