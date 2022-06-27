@@ -6,6 +6,7 @@ if [ $exit_code -ne 0 ]; then
     exit $exit_code
 fi
 
+JOB_GROUP=$(date +"%Y-%m-%d")
 EPOCHS="10"
 if [ "$TASK" == "" ]; then
     for TASK in $FINETUNE_TASKS; do
@@ -17,6 +18,7 @@ if [ "$TASK" == "" ]; then
         VALID_METRIC_FILE="$PWD/tasks_kogpt/result/full/$TASK/$MODEL_SIZE.$DATA_VERSION.tsv"
         CHECKPOINT_PATH="$PWD/checkpoints/$TASK"
         python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks_kogpt/main.py \
+            --date $JOB_GROUP \
             --task $TASK \
             --finetune \
             --epochs $EPOCHS \
@@ -43,6 +45,7 @@ else
     VALID_METRIC_FILE="$PWD/tasks_kogpt/result/full/$TASK/$MODEL_SIZE.$DATA_VERSION.tsv"
     CHECKPOINT_PATH="$PWD/checkpoints/$TASK"
     python -m torch.distributed.launch $DISTRIBUTED_ARGS tasks_kogpt/main.py \
+        --date $JOB_GROUP \
         --task $TASK \
         --finetune \
         --epochs $EPOCHS \
