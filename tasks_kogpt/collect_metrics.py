@@ -57,7 +57,7 @@ def pick_best(
                     best_epoch_df = sub_df.sort_values(
                         by=score_col, ascending=False
                     ).head(1)
-                    out_df = out_df.append(best_epoch_df, ignore_index=True)
+                    out_df = pd.concat([out_df, best_epoch_df], ignore_index=True)
     return out_df.sort_values(by=["model", "task_type", "task"])
 
 
@@ -93,7 +93,7 @@ def group_by_model(
         _, display_name = task2metric(task)
         row[task] = display_name
     metric_df = pd.DataFrame([row])
-    return metric_df.append(data_df, ignore_index=True)
+    return pd.concat([metric_df, data_df], ignore_index=True)
 
 
 def df2leaderboard(df: pd.DataFrame, prefix: str) -> pd.DataFrame:
@@ -174,11 +174,11 @@ if __name__ == "__main__":
             for in_filepath in in_filepaths:
                 _df = pd.read_csv(in_filepath, sep="\t")
                 if _df["epoch"].max() == args.epochs:
-                    df = df.append(_df, ignore_index=True)
+                    df = pd.concat([df, _df], ignore_index=True)
 
             if df["epoch"].max() == args.epochs:
                 df = pick_best(df[columns])
-                merged_df = merged_df.append(df, ignore_index=True)
+                merged_df = pd.concat([merged_df, df], ignore_index=True)
 
         if args.job_groups and len(args.job_groups) == 1:
             job_group = args.job_groups[0]
@@ -204,7 +204,7 @@ if __name__ == "__main__":
             for in_filepath in in_filepaths:
                 _df = pd.read_csv(in_filepath, sep="\t")
                 if _df["epoch"].max() == args.epochs:
-                    df = df.append(_df, ignore_index=True)
+                    df = pd.concat([df, _df], ignore_index=True)
 
             if len(df) > 1:
                 df = pick_best(df[columns])
