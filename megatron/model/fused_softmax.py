@@ -184,7 +184,6 @@ class FusedScaleMaskSoftmax(nn.Module):
         return False
 
     def forward_fused_softmax(self, input, mask):
-        # use `forward_fused_softmax` for all tasks excpet `text generation`
         b, np, sq, sk = input.size()
         scale = self.scale if self.scale is not None else 1.0
 
@@ -203,18 +202,11 @@ class FusedScaleMaskSoftmax(nn.Module):
                 return ScaledSoftmax.apply(input, scale)
 
     def forward_torch_softmax(self, input, mask):
-        # use `forward_torch_softmax` for `text generation` only
         if self.input_in_float16 and self.softmax_in_fp32:
             input = input.float()
 
         if self.scale is not None:
             input = input * self.scale
-
-        # np, b, sq, sk = input.size()
-        # if np == 1: # text generation (klue_mrc)
-        #     # swap [np, b, sq, sk] to [b, np, sq, sk]
-        #     input = torch.swapaxes(input, 0, 1)
-
         mask_output = self.mask_func(input, mask) if mask is not None else input
         probs = torch.nn.Softmax(dim=-1)(mask_output)
 
