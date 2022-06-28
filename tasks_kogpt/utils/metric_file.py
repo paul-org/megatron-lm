@@ -58,8 +58,7 @@ class MetricFile(object):
             return "finetune"
 
     def append_to_tsv(self, row: OrderedDict or pd.DataFrame):
-
-        df = self.df.append(row, ignore_index=True)
+        df = pd.concat([self.df, pd.DataFrame([row])])
         df = df.replace("", np.nan)
         os.makedirs(os.path.dirname(self.tsv_filepath), exist_ok=True)
         df = df.fillna(np.nan)
