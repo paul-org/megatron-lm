@@ -263,17 +263,20 @@ def _train(
     args = get_args()
     timers = get_timers()
 
-    use_last_rank = False if args.task in ["klue_mrc"] else True
-    MLFlowLogger.initialize(f"GLM finetune", use_last_rank=use_last_rank)
+    task_type = "finetune"
+    if bool(args.fewshot):
+        if bool(args.gen_based_eval):
+            task_type = "fewshot_gen"
+        else:
+            task_type = "fewshot"
+
+    print_rank_0("initializing mlflow")
+    use_last_rank = args.task not in ["klue_mrc"]
+    MLFlowLogger.initialize(f"GLM {task_type} {args.task}", use_last_rank=use_last_rank)
+    print_rank_0("initializing mlflow done")
     if args.iteration == 0:
         MLFlowLogger.log_hparams(args)
 
-        task_type = "finetune"
-        if bool(args.fewshot):
-            if bool(args.gen_based_eval):
-                task_type = "fewshot_gen"
-            else:
-                task_type = "fewshot"
         tags = {
             "date": args.date,
             "task_type": task_type,
@@ -412,8 +415,8 @@ def _train(
         if end_of_epoch_callback is not None:
             end_of_epoch_callback(model, epoch, output_predictions=True)
 
-    # if os.getenv("SLURM_JOB_ID"):
-    #     MLFlowLogger.save_checkpoint(model, "Finetuned Model")
+    if os.getenv("SLURM_JOB_ID"):
+        MLFlowLogger.save_checkpoint(model, "Finetuned Model")
     MLFlowLogger.finalize()
 
 
