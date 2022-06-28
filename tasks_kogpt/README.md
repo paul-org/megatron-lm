@@ -2,11 +2,22 @@
 
 ## Install
 
+- Setup python environment
+
+  ```bash
+  # assuming your current working directory is your home
+  pip install torch==1.9.0+cu111 torchvision==0.10.0+cu111 -f https://download.pytorch.org/whl/torch_stable.html
+  git clone https://github.com/NVIDIA/apex.git
+  cd apex
+  pip install -v --disable-pip-version-check --no-cache-dir --global-option="--cpp_ext" --global-option="--cuda_ext" ./
+  cd ..
+  ```
+
 - Install `Megatron-LM` repository
 
   ```bash
   git clone git@github.com:SKT-LSL/Megatron-LM.git
-  pip install -r requirements.txt
+  cd Megatron-LM
   pip install -r tasks_kogpt/requirements.txt
   ```
 
@@ -29,7 +40,9 @@
     $HOME/Megatron-LM
     $HOME/subtask-dataset
     ```
+
   - build datasets and cahe them
+
     ```bash
     python tasks_kogpt/ko_datasets.py
     ```
@@ -135,3 +148,4 @@
 - `finetune_utils.py`: The substitute of `tasks/finetune_utils.py`
 - `ko_datasets.py`: A utility class to load `KoBEST`, `KLUE` and `KoGLUE` datasets on local and slurm
 - `main.py`: Define the `main()` function and arguments
+- `summary.py`: Collect metrics from mlflow experiments and convert them to a 'leaderboard' format. Output `tsv` files are located in `result/` directory
