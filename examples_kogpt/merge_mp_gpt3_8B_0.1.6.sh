@@ -14,7 +14,7 @@ DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
                   --master_port 6000"
 
 # fix below paths
-TOK_PATH=tokenizer/kogpt_2021.8.6_tokenizer-102400.json
+TOK_PATH=tokenizer/kogpt2.5.0_tokenizer-51200.json
 PRETRAINED_CHECKPOINT=checkpoints/gpt3_8B_0.1.6
 
 python -m torch.distributed.launch $DISTRIBUTED_ARGS tools/merge/merge_tp_partitions.py \
