@@ -212,6 +212,7 @@ if __name__ == "__main__":
         prefix = slurm_job_id
     else:
         prefix = "example" if args.examples_data else "full"
+
     if args.valid_predict_file:
         args.valid_predict_file = FileUtil.set_prefix(
             args.valid_predict_file, f"{prefix}."
@@ -220,6 +221,30 @@ if __name__ == "__main__":
         args.valid_metric_file = FileUtil.set_prefix(
             args.valid_metric_file, f"{prefix}."
         )
+
+    if args.valid_micro_batch_size is None:
+        args.valid_micro_batch_size = args.micro_batch_size
+        if args.rank == 0:
+            print(
+                "setting valid micro batch size to {}".format(
+                    args.valid_micro_batch_size
+                ),
+                flush=True,
+            )
+    assert args.valid_micro_batch_size > 0
+
+    if args.valid_global_batch_size is None:
+        args.valid_global_batch_size = (
+            args.valid_micro_batch_size * args.data_parallel_size
+        )
+        if args.rank == 0:
+            print(
+                "setting valid global batch size to {}".format(
+                    args.valid_global_batch_size
+                ),
+                flush=True,
+            )
+    assert args.valid_global_batch_size > 0
 
     try:
         if args.task in TASKS:
