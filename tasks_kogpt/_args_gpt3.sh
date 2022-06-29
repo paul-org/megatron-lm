@@ -12,7 +12,7 @@ FEWSHOT_TASKS="klue_nli klue_re klue_sts klue_ynat kobest_boolq kobest_copa kobe
 FEWSHOT_GEN_TASKS="kobest_boolq kobest_nsmc"
 
 DATA_VERSION_LIST="2021.6.23 2021.6.28 2021.7.23 2021.8.6 2021.11.18 2022.1.26 2022.3.2"
-SEED_LIST="3 7 11 13 17"
+SEED_LIST="42"
 
 if [[ "nsmc kobest_nsmc" == *"$TASK"* ]]; then
     EPOCHS="5"

@@ -76,11 +76,15 @@
   ./tasks_kogpt/scripts/finetune.sh 125M 2021.7.23 kobest_boolq
   ```
 
+- Run a finetune task with different random seeds
+
+  - set `SEED_LIST` in `_args_gpt3.sh`
+
 - Customize parameters
 
   ```bash
   # the fourth and fifth arguments should be provided
-  # the last parameter is applied if there are the same parameters
+  # Megatron-LM accepts the last if some parameters are the same
   ./tasks_kogpt/scripts_slurm/finetune.sh 18B 2021.6.23 kobest_boolq "" "Y" --lr 1e-7
   ```
 
