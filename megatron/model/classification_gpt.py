@@ -83,9 +83,9 @@ class Classification(MegatronModule):
             assert cls_index is not None
 
             # extract end token for each batch
-            swapped_output = torch.swapaxes(lm_output, 0, 1)
             cls_index = cls_index.unsqueeze(-1).unsqueeze(-1)
-            cls_index = cls_index.expand((-1,) * (cls_index.dim() - 1) + (swapped_output.size(-1),))
+            cls_index = cls_index.expand((-1,) * (cls_index.dim() - 1) + (lm_output.size(-1),))
+            swapped_output = torch.swapaxes(lm_output, 0, 1)
             pooled_output = swapped_output.gather(-2, cls_index).squeeze(-2)
 
             classification_output = self.classification_dropout(pooled_output)
