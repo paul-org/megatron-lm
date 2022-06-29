@@ -6,19 +6,13 @@ echo "DATA_VERSION: $DATA_VERSION"
 echo "TASK: $TASK"
 echo
 
-# kobest, klue tasks
-# FINETUNE_TASKS="kobest_boolq kobest_copa kobest_sau klue_mrc klue_re klue_nli klue_sts klue_ynat"
-# FEWSHOT_TASKS="kobest_boolq kobest_copa kobest_hellaswag klue_re klue_nli klue_sts klue_ynat"
-# FEWSHOT_GEN_TASKS="kobest_boolq"
-
 # all tasks
 FINETUNE_TASKS="cola klue_mrc klue_nli klue_re klue_sts klue_ynat kobest_boolq kobest_copa kobest_nsmc kobest_sau kornli korsts nsmc paws qpairs"
 FEWSHOT_TASKS="klue_nli klue_re klue_sts klue_ynat kobest_boolq kobest_copa kobest_hellaswag"
 FEWSHOT_GEN_TASKS="kobest_boolq kobest_nsmc"
 
-# DATA_VERSION_LIST="2021.6.23 2021.6.28 2021.7.23 2021.8.6 2021.11.18"
-DATA_VERSION_LIST="2022.3.2"
-SEED_LIST="1234 2345 3456"
+DATA_VERSION_LIST="2021.6.23 2021.6.28 2021.7.23 2021.8.6 2021.11.18 2022.1.26 2022.3.2"
+SEED_LIST="3 7 11 13 17"
 
 if [[ "nsmc kobest_nsmc" == *"$TASK"* ]]; then
     EPOCHS="5"
