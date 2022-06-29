@@ -81,7 +81,7 @@ def loss_func(loss_mask, output_tensor):
     # Reduce loss for logging.
     averaged_loss = average_losses_across_data_parallel_group([loss])
 
-    return loss, {'loss': averaged_loss[0]}
+    return loss, {'lm loss': averaged_loss[0]}
 
 
 def forward_step(data_iterator, model):
