@@ -77,8 +77,8 @@ LEARNING_RATE_ARGS="--lr 1.0e-4 \
     --lr-warmup-fraction 0.0013 \
     --weight-decay 1.0e-1"
 
-FINETUNE_LEARNING_RATE_ARGS="--lr 1.0e-5 \
-    --min-lr 1e-7 \
+FINETUNE_LEARNING_RATE_ARGS="--lr 1.0e-4 \
+    --min-lr 1e-5 \
     --lr-decay-style cosine \
     --lr-warmup-fraction 0.1 \
     --weight-decay 1.0e-1"
