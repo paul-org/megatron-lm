@@ -36,7 +36,7 @@ def get_tasks_args(parser):
     group = parser.add_argument_group(title="tasks")
 
     group.add_argument(
-        "--date", type=str, required=True, help="Execution date. (Job Group)"
+        "--date", type=str, help="Execution date. (Job Group)"
     )
     group.add_argument("--task", type=str, required=True, help="Task name.")
     group.add_argument(
