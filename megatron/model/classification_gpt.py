@@ -80,13 +80,13 @@ class Classification(MegatronModule):
         if self.post_process:
             # lm output : (seq_len, batch_size, hidden_dim)
             # cls_index : (batch_size)
+            assert lm_output.dim() == 3
             assert cls_index is not None
 
             # extract end token for each batch
-            cls_index = cls_index.unsqueeze(-1).unsqueeze(-1)
-            cls_index = cls_index.expand((-1,) * (cls_index.dim() - 1) + (lm_output.size(-1),))
-            swapped_output = torch.swapaxes(lm_output, 0, 1)
-            pooled_output = swapped_output.gather(-2, cls_index).squeeze(-2)
+            cls_index = cls_index.unsqueeze(-1)
+            cls_index = cls_index.expand((-1, lm_output.size(-1))).unsqueeze(0)
+            pooled_output = lm_output.gather(0, cls_index).squeeze(0)
 
             classification_output = self.classification_dropout(pooled_output)
             classification_logits = self.classification_head(classification_output)
