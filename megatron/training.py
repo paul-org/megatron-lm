@@ -991,20 +991,20 @@ def evaluate_and_print_results(prefix, forward_step_func,
         string += '{} value: {:.6E} | '.format(key, total_loss_dict[key].item())
         ppl = math.exp(min(20, total_loss_dict[key].item()))
         string += '{} PPL: {:.6E} | '.format(key, ppl)
+        MLFlowLogger.log_metric('val_{}'.format(key),
+                                total_loss_dict[key].item(),
+                                iteration)
         if writer:
-            MLFlowLogger.log_metric('val_{}'.format(key),
-                                    total_loss_dict[key].item(),
-                                    iteration)
-            writer.add_scalar('val_{}'.format(key),
+            writer.add_scalar('{} validation'.format(key),
                               total_loss_dict[key].item(),
                               iteration)
-            writer.add_scalar('val_{} vs samples'.format(key),
+            writer.add_scalar('{} validation vs samples'.format(key),
                               total_loss_dict[key].item(),
                               args.consumed_train_samples)
             if args.log_validation_ppl_to_tensorboard:
-                writer.add_scalar('val_{} ppl'.format(key), ppl,
+                writer.add_scalar('{} validation ppl'.format(key), ppl,
                                   iteration)
-                writer.add_scalar('val_{} ppl vs samples'.format(key),
+                writer.add_scalar('{} validation ppl vs samples'.format(key),
                                   ppl, args.consumed_train_samples)
 
     if process_non_loss_data_func is not None and writer and is_last_rank():
