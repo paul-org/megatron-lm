@@ -170,8 +170,8 @@ def calculate_correct_answers(name, model, dataloader, epoch):
             dataloader,
             desc=f"calculate_correct_answers {args.task} epoch {epoch+1}/{args.epochs}",
         ):
-            # batch text generation
-            generated = generate(model, batch['context'], out_seq_length)
+            # batch text generation with greedy decoding
+            generated = generate(model, batch['context'], out_seq_length, top_k_sampling=1)
 
             # decoding
             for i, (_id, label, context, context_len) in enumerate(zip(batch['id'], batch['label_text'], batch['context'], batch['context_len'])):
