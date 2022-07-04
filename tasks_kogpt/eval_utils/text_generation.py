@@ -21,6 +21,10 @@ from tasks_kogpt.finetune_utils import build_data_loader
 from tasks_kogpt.utils.metric_file import MetricFile
 from megatron.text_generation import generate
 
+from torch.nn.parallel.distributed import DistributedDataParallel as torchDDP
+from megatron.model import DistributedDataParallel as LocalDDP
+from megatron.model import Float16Module
+from megatron.utils import unwrap_model
 
 class TextGenerationDataset(Dataset):
     def __init__(
@@ -143,54 +147,36 @@ def calculate_correct_answers(name, model, dataloader, epoch):
     args = get_args()
     tokenizer = get_tokenizer()
     model = model[0]
+
+    # unwrap model: DistributedDataParallel -> Float16Module -> GPT3Model
+    unwrapped_model = unwrap_model(model, (torchDDP, LocalDDP, Float16Module))
+    unwrapped_model.parallel_output = False  # ready to generate text
     model.eval()
 
     # args setting for text generation
     saved_micro_batch_size = args.valid_micro_batch_size
     saved_global_batch_size = args.valid_global_batch_size
-    args.valid_global_batch_size = 1  # micro batch size should be 1 for text generation
-    args.valid_micro_batch_size = 1  # micro batch size should be 1 for text generation
 
-    # dataloader
-    ds = dataloader.dataset
-    out_seq_length = max([_data["label_tokens_len"] for _data in ds])
+    # set seq_length
+    out_seq_length = args.seq_length
 
+    ids = []
+    labels = []
+    predicts = []
+    contexts = []
+    f1s = []
     with torch.no_grad():
-        ids = []
-        labels = []
-        predicts = []
-        contexts = []
-        f1s = []
-
-        for row in tqdm(
-            ds,
+        for batch in tqdm(
+            dataloader,
             desc=f"calculate_correct_answers {args.task} epoch {epoch+1}/{args.epochs}",
         ):
-            _id = row["id"]
-            label = row["label_text"]
-            context = row["context"]
-            context_len = row["context_len"]
+            # batch text generation
+            generated = generate(model, batch['context'], out_seq_length)
 
-            if context_len >= args.seq_length:
-                print(
-                    "\nContext length",
-                    context_len,
-                    "\nPlease give smaller context. the context is longer than sequence length",
-                    flush=True,
-                )
-                continue
-
-            generated = generate(model, [context], out_seq_length)
-
-            if (
-                mpu.get_tensor_model_parallel_rank() == 0
-                and mpu.is_pipeline_first_stage()
-            ):
-                decode_tokens = generated[0][0]
-                decode_tokens = [
-                    t for t in decode_tokens if t not in [tokenizer.eod, tokenizer.pad]
-                ]
-                predict = tokenizer.detokenize(decode_tokens[context_len:])
+            # decoding
+            for i, (_id, label, context, context_len) in enumerate(zip(batch['id'], batch['label_text'], batch['context'], batch['context_len'])):
+                decode_tokens = generated[0][i].tolist()
+                predict = tokenizer.detokenize(decode_tokens[context_len:]).strip()
 
                 if not predict:  # predict string must not be empty.
                     predict = "없음"
@@ -210,76 +196,80 @@ def calculate_correct_answers(name, model, dataloader, epoch):
                 labels.append(label)
                 f1s.append(f1)
 
-    model.train()  # ready for next epoch
-    args.valid_micro_batch_size = saved_micro_batch_size
-    args.valid_global_batch_size = saved_global_batch_size
+        unwrapped_model.parallel_output = True # ready to train
+        model.train()  # ready for next epoch
+        args.valid_micro_batch_size = saved_micro_batch_size
+        args.valid_global_batch_size = saved_global_batch_size
 
-    if mpu.get_tensor_model_parallel_rank() == 0 and mpu.is_pipeline_first_stage():
-        rouge = Rouge()
-        if args.valid_predict_file:
-            args.valid_predict_file = re.sub(
-                "\.e\d+\.", f".e{epoch + 1:02d}.", args.valid_predict_file
-            )
-            os.makedirs(os.path.dirname(args.valid_predict_file), exist_ok=True)
-            predict_dict = [
-                {
-                    "id": int(_id),
-                    "f1": rouge.get_scores([_predict], [_label], avg=True,)[
-                        "rouge-l"
-                    ]["f"],
-                    "label": str(_label),
-                    "predict": str(_predict),
-                    "context": str(_context),
-                }
-                for _id, _label, _predict, _context in zip(
-                    ids, labels, predicts, contexts
+	    # Reduce.
+        if mpu.is_pipeline_last_stage():
+            rouge = Rouge()
+            if args.valid_predict_file:
+                args.valid_predict_file = re.sub(
+                    "\.e\d+\.", f".e{epoch + 1:02d}.", args.valid_predict_file
                 )
-            ]
-            with open(args.valid_predict_file, "w") as f:
-                for line in sorted(predict_dict, key=lambda x: x["id"]):
-                    f.write(json.dumps(line) + "\n")
+                os.makedirs(os.path.dirname(args.valid_predict_file), exist_ok=True)
+                predict_dict = [
+                    {
+                        "id": int(_id),
+                        "f1": rouge.get_scores([_predict], [_label], avg=True,)[
+                            "rouge-l"
+                        ]["f"],
+                        "label": str(_label),
+                        "predict": str(_predict),
+                        "context": str(_context),
+                    }
+                    for _id, _label, _predict, _context in zip(
+                        ids, labels, predicts, contexts
+                    )
+                ]
+                with open(args.valid_predict_file, "w", encoding='utf8') as f:
+                    for line in sorted(predict_dict, key=lambda x: x["id"]):
+                        f.write(json.dumps(line, ensure_ascii=False) + "\n") # for
 
-        accuracy = accuracy_score(predicts, labels)
-        scores = rouge.get_scores(predicts, labels, avg=True)["rouge-l"]
-        precision, recall, f1 = scores["p"], scores["r"], scores["f"]
+            accuracy = accuracy_score(predicts, labels)
+            scores = rouge.get_scores(predicts, labels, avg=True)["rouge-l"]
+            precision, recall, f1 = scores["p"], scores["r"], scores["f"]
 
-        metrics = {
-            "val_accuracy": accuracy,
-            "val_rouge_l_precision": precision,
-            "val_rouge_l_recall": recall,
-            "val_rouge_l_f1": f1,
-        }
-        MLFlowLogger.log_metrics(metrics, step=epoch)
+            metrics = {
+                "val_accuracy": accuracy,
+                "val_rouge_l_precision": precision,
+                "val_rouge_l_recall": recall,
+                "val_rouge_l_f1": f1,
+            }
+            print(f"metrics:{metrics}") # for debug
+            MLFlowLogger.log_metrics(metrics, step=epoch)
 
-        if args.valid_metric_file:
-            metric_file = MetricFile(args.valid_metric_file)
-            dataset = args.valid_dataset if args.task == "ppl" else args.task
-            row = OrderedDict(
-                {
-                    "model": metric_file.model_name,
-                    "task": args.task,
-                    "task_type": MetricFile.get_task_type(args),
-                    "dataset": dataset,  # for ppl evaluation
-                    "epoch": epoch + 1,  # finetune>0, else=0
-                    "fewshot-k": args.fewshot_k,  # fewshot>=0, else=None
-                    "total": len(predicts),
-                    "correct": int(len(predicts) * accuracy),
-                    "accuracy": accuracy * 100,
-                    "precision": precision * 100,
-                    "recall": recall * 100,
-                    "f1": f1 * 100,
-                }
+            if args.valid_metric_file:
+                metric_file = MetricFile(args.valid_metric_file)
+                dataset = args.valid_dataset if args.task == "ppl" else args.task
+                row = OrderedDict(
+                    {
+                        "model": metric_file.model_name,
+                        "task": args.task,
+                        "task_type": MetricFile.get_task_type(args),
+                        "dataset": dataset,  # for ppl evaluation
+                        "epoch": epoch + 1,  # finetune>0, else=0
+                        "fewshot-k": args.fewshot_k,  # fewshot>=0, else=None
+                        "total": len(predicts),
+                        "correct": int(len(predicts) * accuracy),
+                        "accuracy": accuracy * 100,
+                        "precision": precision * 100,
+                        "recall": recall * 100,
+                        "f1": f1 * 100,
+                    }
+                )
+                metric_file.append_to_tsv(row)
+
+            fewshot_info = f"k={args.fewshot_k}" if args.fewshot_k else ""
+            print(
+                f" > |epoch: {epoch+1}| metrics for {name} {fewshot_info}"
+                f" | accuracy = {accuracy*100:.2f} %"
+                f" | rouge_l_precision = {precision*100:.2f} %"
+                f" | rouge_l_recall = {recall*100:.2f} %"
+                f" | rouge_l_f1 = {f1*100:.2f} %"
             )
-            metric_file.append_to_tsv(row)
 
-        fewshot_info = f"k={args.fewshot_k}" if args.fewshot_k else ""
-        print(
-            f" > |epoch: {epoch+1}| metrics for {name} {fewshot_info}"
-            f" | accuracy = {accuracy*100:.2f} %"
-            f" | rouge_l_precision = {precision*100:.2f} %"
-            f" | rouge_l_recall = {recall*100:.2f} %"
-            f" | rouge_l_f1 = {f1*100:.2f} %"
-        )
 
 
 if __name__ == "__main__":
