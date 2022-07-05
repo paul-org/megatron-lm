@@ -19,7 +19,7 @@ from megatron.logger import MLFlowLogger
 from tasks_kogpt.ko_datasets import KoDatasets
 from tasks_kogpt.finetune_utils import build_data_loader
 from tasks_kogpt.utils.metric_file import MetricFile
-from megatron.text_generation import generate
+from megatron.text_generation import generate, beam_search
 
 from torch.nn.parallel.distributed import DistributedDataParallel as torchDDP
 from megatron.model import DistributedDataParallel as LocalDDP
@@ -165,6 +165,7 @@ def calculate_correct_answers(name, model, dataloader, epoch):
     predicts = []
     contexts = []
     f1s = []
+
     with torch.no_grad():
         for batch in tqdm(
             dataloader,
@@ -176,6 +177,12 @@ def calculate_correct_answers(name, model, dataloader, epoch):
             # decoding
             for i, (_id, label, context, context_len) in enumerate(zip(batch['id'], batch['label_text'], batch['context'], batch['context_len'])):
                 decode_tokens = generated[0][i].tolist()
+
+                # beam search case, input batch_size should be 1
+                # eod_id = tokenizer.tokenizer.token_to_id("</d>") # 8
+                # generated = beam_search(model, [context], out_seq_length, beam_size=5, stop_token=eod_id, num_return_gen=1)
+                # decode_tokens = generated[0][0].tolist()
+
                 predict = tokenizer.detokenize(decode_tokens[context_len:]).strip()
 
                 if not predict:  # predict string must not be empty.
