@@ -128,17 +128,20 @@ def read_metadata(tracker_filename):
 
     # Get the max iteration retrieved across the ranks.
     iters_cuda = torch.cuda.LongTensor([iteration])
-    torch.distributed.all_reduce(iters_cuda, op=torch.distributed.ReduceOp.MAX)
+    if torch.distributed.is_initialized():
+        torch.distributed.all_reduce(iters_cuda, op=torch.distributed.ReduceOp.MAX)
     max_iter = iters_cuda[0].item()
 
     # We should now have all the same iteration.
     # If not, print a warning and chose the maximum
     # iteration across all ranks.
-    if iteration != max_iter:
-        print('WARNING: on rank {} found iteration {} in the '
-              'metadata while max iteration across the ranks '
-              'is {}, replacing it with max iteration.'.format(
-                  rank, iteration, max_iter), flush=True)
+    if torch.distributed.is_initialized():
+        rank = torch.distributed.get_rank()
+        if iteration != max_iter:
+            print('WARNING: on rank {} found iteration {} in the '
+                'metadata while max iteration across the ranks '
+                'is {}, replacing it with max iteration.'.format(
+                    rank, iteration, max_iter), flush=True)
     return max_iter, release
 
 
@@ -188,6 +191,9 @@ def save_checkpoint(iteration, model, optimizer, opt_param_scheduler):
         state_dict['args'] = args
         state_dict['checkpoint_version'] = 3.0
         state_dict['iteration'] = iteration
+
+        if not isinstance(model, list):
+            model = [model]
         if len(model) == 1:
             state_dict['model'] = model[0].state_dict_for_save_checkpoint()
         else:
@@ -378,6 +384,8 @@ def load_checkpoint(model, optimizer, opt_param_scheduler, load_arg='load', stri
         print_rank_0('could not find arguments in the checkpoint ...')
 
     # Model.
+    if not isinstance(model, list):
+        model = [model]
     if len(model) == 1:
         model[0].load_state_dict(state_dict['model'], strict=strict)
     else:
