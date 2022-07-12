@@ -22,7 +22,9 @@ class KlueMrcQDataset(TextGenerationDataset):
 
     def template_func(self, row: dict) -> Tuple[str, int]:
         context = f"{row['context']}\n질문:{row['question']}\n답변:"
-        label = row["label"].split('[SEP]')[0] # get longest answer from answers sequence concated with [SEP]
+        label = row["label"].split("[SEP]")[
+            0
+        ]  # get longest answer from answers sequence concatenated with [SEP]
         label_start_idx = len(context)
         return (context + label, label_start_idx)
 
