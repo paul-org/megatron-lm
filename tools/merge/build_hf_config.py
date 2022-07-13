@@ -38,7 +38,7 @@ def get_hf_config(target_size_config):
         n_embd=target_size_config[HF_PARAM_MAP['n_embd']],
         n_layer=target_size_config[HF_PARAM_MAP['n_layer']],
         n_head=target_size_config[HF_PARAM_MAP['n_head']],
-        vocab_size=51200,
+        vocab_size=102400,
         n_positions=1024,
         n_ctx=1024,
         activation_function="gelu_new",
@@ -56,8 +56,8 @@ def get_hf_config(target_size_config):
         gradient_checkpointing=False,
         use_cache=True,
         bos_token_id=0,
-        pad_token_id=8,
-        eos_token_id=8,
+        pad_token_id=3,
+        eos_token_id=1,
     )
 
     return config
