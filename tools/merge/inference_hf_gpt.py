@@ -20,7 +20,7 @@ def main():
         help="Path to the ZIP file containing the checkpoint",
     )
     args = parser.parse_args()
-    tok = KoGPTTokenizer(args.tok_path, 0)
+    tok = KoGPTTokenizer(args.tok_path)
     model = GPT2LMHeadModel.from_pretrained(args.hf_model_path)
     model.eval()
 

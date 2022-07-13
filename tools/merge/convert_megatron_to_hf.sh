@@ -48,7 +48,7 @@ if command -v srun &> /dev/null; then
     srun -l \
         --container-image="$ENROOT_IMAGE_PATH/megatron+22.03.sqsh" \
         --container-mounts="/t1data:/t1data" \
-        --output=$LOG_PATH/%j.convert.e$EPOCHS.log \
+        --output=$LOG_PATH/%j.$SLURM_JOB_NAME.log \
         sh -c "$run_cmd"
 else
     bash -c "$run_cmd"

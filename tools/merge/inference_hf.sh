@@ -20,9 +20,8 @@ printf -v ITER "%07d" $ITER_NUM
 LOG_PATH=$PWD/logs
 ENROOT_IMAGE_PATH=$PWD/enroot_image
 
-run_cmd="python -m pip install --target=$PWD/pip transformers && \
-    export PYTHONPATH=$PWD/pip:$PWD:$PYTHONPATH && \
-    python -u $PWD/tools/merge/inference_hf_gpt.py --tok_path=$PWD/tokenizer/kogpt_2021.8.6_tokenizer-102400.json --hf_model_path=${MODEL_PATH}/pp_merged/merged/iter_${ITER}/mp_rank_00/"
+run_cmd="export PYTHONPATH=$PWD:$PYTHONPATH && \
+    /opt/conda/bin/python -u $PWD/tools/merge/inference_hf_gpt.py --tok_path=$PWD/tokenizer/kogpt_2021.8.6_tokenizer-102400.json --hf_model_path=${MODEL_PATH}/pp_merged/merged/iter_${ITER}/mp_rank_00/"
 
 echo $run_cmd
 
@@ -30,7 +29,7 @@ if command -v srun &> /dev/null; then
     srun -l \
         --container-image="$ENROOT_IMAGE_PATH/megatron+22.03.sqsh" \
         --container-mounts="/t1data:/t1data" \
-        --output=$LOG_PATH/%j.convert.e$EPOCHS.log \
+        --output=$LOG_PATH/%j.$SLURM_JOB_NAME.log \
         sh -c "$run_cmd"
 else
     bash -c "$run_cmd"
