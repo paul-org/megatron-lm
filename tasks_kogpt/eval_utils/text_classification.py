@@ -10,6 +10,7 @@ from tqdm import tqdm
 from functools import partial
 from collections import OrderedDict
 from sklearn.metrics import precision_recall_fscore_support
+from sklearn.metrics import f1_score
 
 from megatron import get_args
 from megatron import print_rank_0
@@ -314,12 +315,20 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
                 beta=1.0,
                 zero_division=0,
             )
+            macro_f1 = f1_score(
+                y_true=np.array(labels), y_pred=np.array(predicts), average="macro"
+            )
+            micro_f1 = f1_score(
+                y_true=np.array(labels), y_pred=np.array(predicts), average="micro"
+            )
 
             metrics = {
                 "val_accuracy": accuracy,
                 "val_precision": precision,
                 "val_recall": recall,
                 "val_weighted_f1": f1,
+                "val_macro_f1": macro_f1,
+                "val_micro_f1": micro_f1,
             }
             MLFlowLogger.log_metrics(metrics, step=epoch)
 
