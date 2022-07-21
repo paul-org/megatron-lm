@@ -412,6 +412,8 @@ def _add_network_size_args(parser):
                        dest='bert_binary_head')
     group.add_argument('--num-experts', type=int, default=None,
                        help='Number of Experts in Switch Transformer (None means no Switch)')
+    group.add_argument('--pos-embed', type=str, default=None,
+                       help='Type of positional embedding to use - choose from "sinusoidal", "alibi"')
     return parser
 
 
