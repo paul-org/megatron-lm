@@ -72,4 +72,7 @@ CATEGORY2TASKS = {
         "klue_sts",
         "korsts",
     ],
+    "multiple_choice": [
+        "kobest_hellaswag",
+    ]
 }

@@ -35,6 +35,10 @@ if [ "$TASK" == "klue_mrc" ]; then
     MICRO_BATCH_SIZE="4"
     ACTIVATION_CHECKPOINTING_ARGS=""
     VALID_MICRO_BATCH_SIZE="32"
+elif [ "$TASK" == "kobest_hellaswag" ]; then
+    MICRO_BATCH_SIZE="4"
+    ACTIVATION_CHECKPOINTING_ARGS="--recompute-granularity full --recompute-method uniform"
+    VALID_MICRO_BATCH_SIZE="16"
 else
     MICRO_BATCH_SIZE="8"
     ACTIVATION_CHECKPOINTING_ARGS="--recompute-granularity full --recompute-method uniform"

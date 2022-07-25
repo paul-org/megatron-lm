@@ -7,7 +7,7 @@ echo "TASK: $TASK"
 echo
 
 # all tasks
-FINETUNE_TASKS="cola klue_mrc klue_nli klue_re klue_sts klue_ynat kobest_boolq kobest_copa kobest_nsmc kobest_sau kornli korsts nsmc paws qpairs"
+FINETUNE_TASKS="cola klue_mrc klue_nli klue_re klue_sts klue_ynat kobest_boolq kobest_copa kobest_nsmc kobest_sau kobest_hellaswag kornli korsts nsmc paws qpairs"
 FEWSHOT_TASKS="klue_nli klue_re klue_sts klue_ynat kobest_boolq kobest_copa kobest_hellaswag"
 FEWSHOT_GEN_TASKS="kobest_boolq kobest_nsmc"
 

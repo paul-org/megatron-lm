@@ -166,6 +166,26 @@ class KoBestDatasets(datasets.GeneratorBasedBuilder):
             citation=textwrap.dedent(""""""),
             url="https://github.com/SKT-LSL/subtask-dataset/tree/main/kobest_wic/finetune",
         ),
+        KoBestConfig(
+            name="kobest_hellaswag",
+            description=textwrap.dedent(
+                """\
+                HellaSwag
+                주어진 문장을 완성 시킬 수 있는 여러가지 엔딩중에서 적합한 엔딩을 고르는 테스트
+                - text: 주어진 문장 + 엔딩_i
+                - 0: 엔딩1 선택
+                - 1: 엔딩2 선택
+                - 2: 엔딩3 선택
+                - 3: 엔딩4 선택
+                """
+            ),
+            text_features={"text": "text"},
+            label_classes=[0, 1, 2, 3],
+            label_column="label",
+            data_dir=os.path.join(SUBTASK_DATASET_DIR, "kobest_hellaswag", "finetune"),
+            citation=textwrap.dedent(""""""),
+            url="https://github.com/SKT-LSL/subtask-dataset/tree/main/kobest_hellaswag/finetune",
+        ),
     ]
 
     def _info(self):
