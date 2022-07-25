@@ -14,7 +14,6 @@ from sklearn.metrics import f1_score
 
 from tasks.data_utils import build_sample
 from tasks.data_utils import build_tokens_types_paddings_from_ids
-from tasks.data_utils import clean_text
 
 from megatron import get_args
 from megatron import print_rank_0
@@ -32,41 +31,46 @@ from tasks_kogpt.utils.metric_file import MetricFile
 from tasks_kogpt.finetune_utils import process_batch
 
 NUM_CHOICES = 4
-# MAX_QA_LENGTH = 128
 
 
 class MultipleChoiceDataset(Dataset):
-
-    def __init__(self, dataset_name, datapaths, tokenizer, max_seq_length,
-                 max_qa_length, eod_token="</d>", pad_token="<pad>", num_classes=NUM_CHOICES):
+    def __init__(
+        self,
+        dataset_name,
+        datapaths,
+        tokenizer,
+        max_seq_length,
+        eod_token="</d>",
+        pad_token="<pad>",
+        num_classes=NUM_CHOICES,
+    ):
 
         self.dataset_name = dataset_name
         self.dataset_name = dataset_name
         self.tokenizer = tokenizer
         self.max_seq_length = max_seq_length
-        self.max_qa_length = max_qa_length
         self.num_classes = num_classes
 
-        print_rank_0(' > building MultipleChoiceDataset for {}:'.format(
-            self.dataset_name))
+        print_rank_0(
+            " > building MultipleChoiceDataset for {}:".format(self.dataset_name)
+        )
 
-        string = '  > paths:'
+        string = "  > paths:"
         for path in datapaths:
-            string += ' ' + path
+            string += " " + path
         print_rank_0(string)
 
         eod_id = self.tokenizer.tokenizer.token_to_id(eod_token)
         pad_id = self.tokenizer.tokenizer.token_to_id(pad_token)
         self.samples = []
         for datapath in datapaths:
-            self.samples.extend(self.process_single_datapath(datapath, tokenizer,
-                                                        max_qa_length,
-                                                        max_seq_length,
-                                                        pad_id,
-                                                        eod_id))
+            self.samples.extend(
+                self.process_single_datapath(
+                    datapath, tokenizer, max_seq_length, pad_id
+                )
+            )
 
-        print_rank_0('  >> total number of samples: {}'.format(
-            len(self.samples)))
+        print_rank_0("  >> total number of samples: {}".format(len(self.samples)))
 
         # This indicates that each "sample" has multiple samples that
         # will collapse into batch dimension
@@ -78,9 +82,8 @@ class MultipleChoiceDataset(Dataset):
     def __getitem__(self, idx):
         return self.samples[idx]
 
-
-    def process_single_datapath(self, datapath, tokenizer, max_qa_length, max_seq_length, pad_id, eod_id):
-        """Read in RACE files, combine, clean-up, tokenize, and convert to
+    def process_single_datapath(self, datapath, tokenizer, max_seq_length, pad_id):
+        """Read in HellaSwag files, combine, clean-up, tokenize, and convert to
         samples."""
 
         def _pad_or_cut(text_ids: List[int]):
@@ -94,10 +97,8 @@ class MultipleChoiceDataset(Dataset):
         n_examples = self.num_classes * 4 if args.examples_data else 0
         dataset = KoDatasets.load_dataset(args.task, args.fewshot, datapath, n_examples)
 
-
-        print_rank_0('   > working on {}'.format(datapath))
+        print_rank_0("   > working on {}".format(datapath))
         start_time = time.time()
-
 
         samples = []
         num_docs = 0
@@ -108,9 +109,8 @@ class MultipleChoiceDataset(Dataset):
             num_docs += 1
             num_questions += 1
             # Label.
-            label = int(row['label'])
-            assert label >= 0
-            assert label < NUM_CHOICES
+            label = int(row["label"])
+            assert 0 <= label < NUM_CHOICES
 
             # For each question, build num-choices samples.
             ids_list = []
@@ -118,12 +118,12 @@ class MultipleChoiceDataset(Dataset):
             paddings_list = []
             end_of_token_index_list = []
             # text가 text_1[SEP]text_2[SEP]면 어떨까
-            choice_sents = row['text'].split('[SEP]')
+            choice_sents = row["text"].split("[SEP]")
             cls_id = self.tokenizer.tokenizer.token_to_id("<s>")
             sep_id = self.tokenizer.tokenizer.token_to_id("</d>")
             pad_id = self.tokenizer.tokenizer.token_to_id("<pad>")
             for choice_sent in choice_sents:
-                for i, text_ids in enumerate(self.template_func({"text":choice_sent})):
+                for i, text_ids in enumerate(self.template_func({"text": choice_sent})):
                     end_of_token_index = int(min(len(text_ids), max_seq_length) - 1)
                     assert end_of_token_index > 0
 
@@ -133,10 +133,9 @@ class MultipleChoiceDataset(Dataset):
                     # Build the sample.
                     # 원래는 None자리가 context자리임. 입력이 query, context로 들어간 뒤 query[SEP]context 구조로 값이 나오는데
                     # 이미 query+context로 합친 값을 text_ids로 사용하기 때문에 context자리는 None으로 입력함
-                    ids, types, paddings \
-                        = build_tokens_types_paddings_from_ids(
-                            text_ids, None, max_seq_length,
-                            cls_id, sep_id, pad_id)
+                    ids, types, paddings = build_tokens_types_paddings_from_ids(
+                        text_ids, None, max_seq_length, cls_id, sep_id, pad_id
+                    )
 
                     ids_list.append(ids)
                     types_list.append(types)
@@ -144,9 +143,12 @@ class MultipleChoiceDataset(Dataset):
                     end_of_token_index_list.append(end_of_token_index)
 
             # Convert to numpy and add to samples
-            sample = build_sample(ids_list, types_list,
-                                    paddings_list, label, num_samples)
-            sample["end_of_token_index"] = np.array(end_of_token_index_list, dtype=np.int64)
+            sample = build_sample(
+                ids_list, types_list, paddings_list, label, num_samples
+            )
+            sample["end_of_token_index"] = np.array(
+                end_of_token_index_list, dtype=np.int64
+            )
             sample["id"] = int(row["id"])
             samples.append(sample)
             num_samples += 1
@@ -157,11 +159,15 @@ class MultipleChoiceDataset(Dataset):
                 print_rank_0(f"<text>\n{text}\n\n<label>\n{label}")
 
         elapsed_time = time.time() - start_time
-        print_rank_0('    > processed {} document, {} questions, and {} samples'
-                    ' in {:.2f} seconds'.format(num_docs, num_questions,
-                                                num_samples, elapsed_time))
+        print_rank_0(
+            "    > processed {} document, {} questions, and {} samples"
+            " in {:.2f} seconds".format(
+                num_docs, num_questions, num_samples, elapsed_time
+            )
+        )
 
         return samples
+
 
 def accuracy_func_provider(single_dataset_provider):
     """Provide function that calculates accuracies."""
@@ -355,7 +361,7 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
                     ids, labels, predicts, corrects, texts, softmaxes
                 )
             ]
-            with open(args.valid_predict_file, "w", encoding='utf8') as f:
+            with open(args.valid_predict_file, "w", encoding="utf8") as f:
                 for line in sorted(predict_dict, key=lambda x: x["id"]):
                     f.write(json.dumps(line, ensure_ascii=False) + "\n")
 

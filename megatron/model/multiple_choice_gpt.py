@@ -20,7 +20,6 @@ import torch
 from megatron import get_args, print_rank_last
 from megatron import mpu
 from megatron.model.enums import AttnMaskType
-from megatron.model.bert_model import bert_extended_attention_mask, bert_position_ids
 from megatron.model.language_model import get_language_model
 from megatron.model.utils import get_linear_layer
 from megatron.model.utils import init_method_normal
@@ -43,8 +42,8 @@ class MultipleChoice(MegatronModule):
 
         self.language_model, self._language_model_key = get_language_model(
             num_tokentypes=num_tokentypes,
-            add_pooler=False,
-            encoder_attn_mask_type=AttnMaskType.causal, #padding,
+            add_pooler=False, # True -> False (gpt settings)
+            encoder_attn_mask_type=AttnMaskType.causal, # padding -> causal (gpt settings)
             init_method=init_method,
             scaled_init_method=scaled_init_method_normal(args.init_method_std,
                                                          args.num_layers),
@@ -70,7 +69,8 @@ class MultipleChoice(MegatronModule):
         # Ensure the shape is [batch-size, choices, sequence]
         input_ids = model_input
 
-        # assert len(attention_mask.shape) == 3
+        # assert len(attention_mask.shape) == 3 # 현재 작동하지 않음 (attention_mask 생성 부분이 달라짐)
+        # 추후에 hellaswag 외의 태스크가 추가될 경우 arg 쓰는 방향으로 수정
         num_choices = 4 # 원래는 attention_mask으로 유추하게 해야되는데, attention_mask이 예시와 다르게 들어와서 4로 셋팅
 
         # Position ids.

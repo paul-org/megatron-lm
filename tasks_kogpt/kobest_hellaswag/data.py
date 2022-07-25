@@ -40,7 +40,6 @@ class KoBestHellaSwagFinetuneDataset(MultipleChoiceDataset):
             [datapath],
             tokenizer,
             max_seq_length=max_seq_length,
-            max_qa_length=max_seq_length,
             num_classes=KoBestHellaSwagFinetuneDataset.num_classes,
         )
 
