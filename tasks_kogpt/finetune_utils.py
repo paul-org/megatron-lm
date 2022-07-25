@@ -61,8 +61,19 @@ def process_batch(batch):
         ):  # text classification
             tokens = batch["text"].long().cuda().contiguous()
             labels = batch["label"].long().cuda().contiguous()  # class id
+        elif (
+            args.task.lower() in CATEGORY2TASKS["multiple_choice"]
+        ):  # multiple choice
+            tokens = batch["text"].long().cuda().contiguous() # context + ending_1 [SEP] context + ending_2 [SEP] ... contex + ending_4
+            labels = batch["label"].long().cuda().contiguous()  # class id
         else:
             raise Exception(f"task '{args.task.lower()}' isn't defined for finetuning.")
+
+        cls_index = batch["end_of_token_index"].long().cuda().contiguous()
+        if len(tokens.size()) == 3: # HellaSwag
+            bs, num_choice, seq_len = tokens.size()
+            tokens = tokens.view(bs * num_choice, seq_len) # reshpae [bs, num_choice, seq_len] -> bs * num_choice, seq_len
+            cls_index = cls_index.view(bs * num_choice) # reshpae [bs, num_choice] -> bs * num_choice
 
         # loss eod mask
         attention_mask, loss_mask, position_ids = get_ltor_masks_and_position_ids(
@@ -73,7 +84,6 @@ def process_batch(batch):
             args.eod_mask_loss,
         )
 
-        cls_index = batch["end_of_token_index"].long().cuda().contiguous()
         if args.fp16:
             attention_mask = attention_mask.half()
 
@@ -130,6 +140,7 @@ def _cross_entropy_forward_step(batch, model):
     elif (
         args.task.lower() in CATEGORY2TASKS["text_similarity"]
         or args.task.lower() in CATEGORY2TASKS["text_classification"]
+        or args.task.lower() in CATEGORY2TASKS["multiple_choice"]
     ):  # regression or classification
         tokens, cls_index, labels, attention_mask, _, _ = process_batch(batch_)
     else:
@@ -145,6 +156,7 @@ def _cross_entropy_forward_step(batch, model):
     elif (
         args.task.lower() in CATEGORY2TASKS["text_similarity"]
         or args.task.lower() in CATEGORY2TASKS["text_classification"]
+        or args.task.lower() in CATEGORY2TASKS["multiple_choice"]
     ):  # regression or classification
         output_tensor = model(tokens, attention_mask, cls_index=cls_index)
         return output_tensor, partial(cross_entropy_loss_func, labels)
@@ -173,7 +185,8 @@ def _mse_forward_step(batch, model):
     return output_tensor, partial(mse_loss_func, labels)
 
 
-def build_data_loader(dataset, micro_batch_size, num_workers, drop_last):
+def build_data_loader(dataset, micro_batch_size, num_workers, drop_last,
+        task_collate_fn=None):
     """Data loader. Note that batch-size is the local (per GPU) batch-size."""
 
     # Sampler.
@@ -192,6 +205,7 @@ def build_data_loader(dataset, micro_batch_size, num_workers, drop_last):
         num_workers=num_workers,
         drop_last=drop_last,
         pin_memory=True,
+        collate_fn=task_collate_fn
     )
 
     return data_loader
@@ -208,14 +222,16 @@ def _build_infinite_size_dataloader(dataloader):
             iterator = dataloader.__iter__()
 
 
-def _build_train_valid_dataloaders(train_dataset, valid_dataset):
+def _build_train_valid_dataloaders(train_dataset, valid_dataset,
+    task_collate_fn=None):
     """Traing and validation dataloaders."""
     args = get_args()
 
     print_rank_0("building train and validation dataloaders ...")
     # Training dataset.
     train_dataloader = build_data_loader(
-        train_dataset, args.micro_batch_size, args.num_workers, True
+        train_dataset, args.micro_batch_size, args.num_workers, True,
+        task_collate_fn
     )
     # Set the training iterations.
     args.train_iters_per_epoch = len(train_dataloader)
@@ -223,7 +239,8 @@ def _build_train_valid_dataloaders(train_dataset, valid_dataset):
     # Validation dataset. For this dataset, we do not need to set up
     # shuffling so we can just use a simple infinite loop.
     valid_dataloader_ = build_data_loader(
-        valid_dataset, args.valid_micro_batch_size, args.num_workers, True
+        valid_dataset, args.valid_micro_batch_size, args.num_workers, True,
+        task_collate_fn
     )
     valid_dataloader = _build_infinite_size_dataloader(valid_dataloader_)
 
