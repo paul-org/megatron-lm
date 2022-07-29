@@ -148,6 +148,23 @@ class KoBestDatasets(datasets.GeneratorBasedBuilder):
             url="https://github.com/SKT-LSL/subtask-dataset/tree/main/kobest_sau/finetune",
         ),
         KoBestConfig(
+            name="kobest_sentineg",
+            description=textwrap.dedent(
+                """\
+                SentiNeg
+                주어진 문장의 감정을 Good/Bad로 추론
+                - 0: 부정 (negative)
+                - 1: 긍정 (positive)
+                """
+            ),
+            text_features={"text": "text"},
+            label_classes=[0, 1],
+            label_column="label",
+            data_dir=os.path.join(SUBTASK_DATASET_DIR, "kobest_sentineg", "finetune"),
+            citation=textwrap.dedent(""""""),
+            url="https://github.com/SKT-LSL/subtask-dataset/tree/main/kobest_sentineg/finetune",
+        ),
+        KoBestConfig(
             name="kobest_wic",
             description=textwrap.dedent(
                 """\

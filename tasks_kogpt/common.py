@@ -9,6 +9,8 @@ DATSET2TASKS = {
         "kobest_copa",
         "kobest_hellaswag",
         "kobest_sau",
+        "kobest_sentineg",
+        "kobest_wic",
     ],
     "klue": [
         "klue_mrc",
@@ -40,6 +42,8 @@ CATEGORY2TASKS = {
     "fewshot_gen": [
         "kobest_boolq",
         "kobest_nsmc",
+        "kobest_sentineg",
+        "kobest_wic",
     ],
     "fewshot": [
         "klue_nli",
@@ -48,6 +52,8 @@ CATEGORY2TASKS = {
         "kobest_boolq",
         "kobest_copa",
         "kobest_hellaswag",
+        "kobest_sentineg",
+        "kobest_wic",
     ],
     "text_classification": [
         "cola",
@@ -58,6 +64,8 @@ CATEGORY2TASKS = {
         "kobest_copa",
         "kobest_nsmc",
         "kobest_sau",
+        "kobest_sentineg",
+        "kobest_wic",
         "kornli",
         "nsmc",
         "paws",

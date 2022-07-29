@@ -7,9 +7,9 @@ echo "TASK: $TASK"
 echo
 
 # all tasks
-FINETUNE_TASKS="cola klue_mrc klue_nli klue_re klue_sts klue_ynat kobest_boolq kobest_copa kobest_hellaswag kornli korsts nsmc paws qpairs"
-FEWSHOT_TASKS="klue_nli klue_re klue_sts klue_ynat kobest_boolq kobest_copa kobest_hellaswag"
-FEWSHOT_GEN_TASKS="kobest_boolq kobest_nsmc"
+FINETUNE_TASKS="cola klue_mrc klue_nli klue_re klue_sts klue_ynat kobest_boolq kobest_copa kobest_hellaswag kobest_sentineg kobest_wic kornli korsts nsmc paws qpairs"
+FEWSHOT_TASKS="klue_nli klue_re klue_sts klue_ynat kobest_boolq kobest_copa kobest_hellaswag kobest_sentineg kobest_wic"
+FEWSHOT_GEN_TASKS="kobest_boolq kobest_nsmc kobest_sentineg kobest_wic"
 
 DATA_VERSION_LIST="2021.6.23 2021.6.28 2021.7.23 2021.8.6 2021.11.18 2022.1.26 2022.3.2"
 SEED_LIST="42"
