@@ -1,6 +1,6 @@
 # coding=utf-8
 
-"""KoBEST NSMC"""
+"""KoBEST SentiNeg"""
 
 from megatron import get_args
 from megatron import print_rank_0

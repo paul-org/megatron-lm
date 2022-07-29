@@ -1,4 +1,3 @@
-from asyncio import ensure_future
 import os
 import time
 import re
@@ -289,7 +288,7 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
                     ids, labels, predicts, corrects, texts, softmaxes
                 )
             ]
-            with open(args.valid_predict_file, "w", encoding='utf8') as f:
+            with open(args.valid_predict_file, "w", encoding="utf8") as f:
                 for line in sorted(predict_dict, key=lambda x: x["id"]):
                     f.write(json.dumps(line, ensure_ascii=False) + "\n")
 
