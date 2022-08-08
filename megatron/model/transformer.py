@@ -245,6 +245,7 @@ class CoreAttention(MegatronModule):
                 key_layer.transpose(0, 1).transpose(1, 2),  # [b * np, hn, sk]
                 beta=0.0, alpha=(1.0/self.norm_factor))
         else:
+            # ALiBi tensor: [b * np, 1, sk]
             matmul_result = alibi[:output_size[0]*output_size[1], :, :output_size[3]]
             if self.apply_query_key_layer_scaling:
                 beta = 1.0 / self.layer_number
@@ -738,7 +739,6 @@ class ParallelTransformerLayer(MegatronModule):
         tp_world_size = mpu.get_tensor_model_parallel_world_size()
         tp_index = mpu.get_tensor_model_parallel_rank()
         alibi = alibi.reshape((tp_world_size, -1, *alibi.shape[1:]))[tp_index]
-
         alibi = alibi.repeat(batch_size, 1, 1)
         return alibi
 

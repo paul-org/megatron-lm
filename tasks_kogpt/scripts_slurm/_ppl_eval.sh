@@ -31,7 +31,7 @@ options=" \
     --task ppl \
     --valid-data $TEST_CORPUS_PATH \
     --data-impl mmap \
-    --micro-batch-size 16 \
+    --micro-batch-size $MICRO_BATCH_SIZE \
     $EVAL_MODEL_ARGS
     "
 
