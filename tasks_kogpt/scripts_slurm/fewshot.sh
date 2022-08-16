@@ -53,8 +53,8 @@ if [ "$TASK" == "" ]; then
     for TASK in $FEWSHOT_TASKS; do
         fewshot_k_list $TASK
         for FEWSHOT_K in $FEWSHOT_K_LIST; do
-            JOB_NAME="megatron.fewshot__${MODEL_FULL_NAME}__${TASK}__k${FEWSHOT_K}"
-            run_cmd="sbatch --job-name $JOB_NAM --nodes $EVAL_NNODES --ntasks-per-node=$EVAL_GPUS_PER_NODE --cpus-per-task $CPU_PER_TASK $PWD/tasks_kogpt/scripts_slurm/_fewshot.sh $MODEL_SIZE $DATA_VERSION $TASK $FEWSHOT_K $JOB_GROUP ${@:5}"
+            JOB_NAME="${FEWSHOT_K}shot_${TASK}_${MODEL_FULL_NAME}"
+            run_cmd="sbatch --job-name $JOB_NAME --nodes $EVAL_NNODES --ntasks-per-node=$EVAL_GPUS_PER_NODE --cpus-per-task $CPU_PER_TASK $PWD/tasks_kogpt/scripts_slurm/_fewshot.sh $MODEL_SIZE $DATA_VERSION $TASK $FEWSHOT_K $JOB_GROUP ${@:5}"
             echo $run_cmd
             $run_cmd
             wait
@@ -63,8 +63,8 @@ if [ "$TASK" == "" ]; then
 else
     fewshot_k_list $TASK
     for FEWSHOT_K in $FEWSHOT_K_LIST; do
-        JOB_NAME="megatron.fewshot__${MODEL_FULL_NAME}__${TASK}__k${FEWSHOT_K}"
-        run_cmd="sbatch --job-name $JOB_NAM --nodes $EVAL_NNODES --ntasks-per-node=$EVAL_GPUS_PER_NODE --cpus-per-task $CPU_PER_TASK $PWD/tasks_kogpt/scripts_slurm/_fewshot.sh $MODEL_SIZE $DATA_VERSION $TASK $FEWSHOT_K $JOB_GROUP ${@:5}"
+        JOB_NAME="${FEWSHOT_K}shot_${TASK}_${MODEL_FULL_NAME}"
+        run_cmd="sbatch --job-name $JOB_NAME --nodes $EVAL_NNODES --ntasks-per-node=$EVAL_GPUS_PER_NODE --cpus-per-task $CPU_PER_TASK $PWD/tasks_kogpt/scripts_slurm/_fewshot.sh $MODEL_SIZE $DATA_VERSION $TASK $FEWSHOT_K $JOB_GROUP ${@:5}"
         echo $run_cmd
         $run_cmd
         wait
