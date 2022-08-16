@@ -51,6 +51,7 @@ MODEL_ARGS="\
     --num-attention-heads 32 \
     --seq-length 1024 \
     --max-position-embeddings 1024 \
+    --pos-embed alibi \
     --no-gradient-accumulation-fusion \
     --fp16"
 
@@ -67,6 +68,7 @@ EVAL_MODEL_ARGS="\
     --num-attention-heads 32 \
     --seq-length 1024 \
     --max-position-embeddings 1024 \
+    --pos-embed alibi \
     --no-load-optim \
     --no-load-rng \
     --fp16"
