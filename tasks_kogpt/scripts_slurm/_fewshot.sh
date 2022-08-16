@@ -2,6 +2,7 @@
 #SBATCH --partition=batch
 #SBATCH --output=tasks_kogpt/logs/%j.%x.info.log
 #SBATCH --error=tasks_kogpt/logs/%j.%x.error.log
+#SBATCH --exclude=GDP-GLM-GPU048
 
 export MASTER_ADDR=$(hostname -i | cut -d' ' -f1)
 export MASTER_PORT=$(comm -23 <(seq 49152 65535 | sort) <(ss -Htan | awk '{print $4}' | cut -d':' -f2 | sort -u) | shuf | head -n 1)
@@ -33,7 +34,6 @@ ENROOT_IMAGE_PATH=$PWD/enroot_image
 VALID_DATA="$PWD/../subtask-dataset/$TASK/fewshot/test.k$FEWSHOT_K.jsonl"
 VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/$JOB_GROUP/$TASK/$MODEL_SIZE.$DATA_VERSION.fewshot.k$FEWSHOT_K.predict.jsonl"
 VALID_METRIC_FILE="$PWD/tasks_kogpt/result/$JOB_GROUP/$TASK/$MODEL_SIZE.$DATA_VERSION.tsv"
-CHECKPOINT_PATH="$PWD/checkpoints/$TASK"
 
 echo "Script executed from: ${PWD}"
 echo "Script location: $(dirname $0)"
@@ -61,13 +61,11 @@ options=" \
     --valid-data $VALID_DATA \
     --valid-predict-file $VALID_PREDICT_FILE \
     --valid-metric-file $VALID_METRIC_FILE \
-    --save $CHECKPOINT_PATH \
-    --tensorboard-dir $CHECKPOINT_PATH \
     --micro-batch-size $MICRO_BATCH_SIZE \
     $EVAL_MODEL_ARGS"
 
 MOUNT="/t1data/com-lib/nvidia/hpcx/hpcx-v2.10-gcc-MLNX_OFED_LINUX-5-redhat8-cuda11-gdrcopy2-nccl2.11-x86_64:/opt/hpcx,/t1data:/t1data"
-run_cmd="HOME=/tmp PWD=$PWD /opt/conda/bin/python -u $PWD/tasks_kogpt/main.py $options ${@:6}"
+run_cmd=". /opt/hpcx/hpcx-init.sh && hpcx_load && PWD=$PWD /opt/conda/bin/python -u ${PWD}/tasks_kogpt/main.py ${options} ${@:6}"
 
 echo $run_cmd
 

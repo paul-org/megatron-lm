@@ -39,7 +39,7 @@ if [ "$JOB_GROUP" == "" ]; then
     JOB_GROUP=$(date +"%Y-%m-%d")
 fi
 
-CPU_PER_TASK=$((128 / $GPUS_PER_NODE))
+CPUS_PER_TASK=$((128 / $GPUS_PER_NODE))
 if [ "$TASK" == "" ]; then
     while true; do
         read -p "Do you want to run all tasks? (y/n) " yn
@@ -53,8 +53,8 @@ if [ "$TASK" == "" ]; then
     for TASK in $FEWSHOT_TASKS; do
         fewshot_k_list $TASK
         for FEWSHOT_K in $FEWSHOT_K_LIST; do
-            JOB_NAME="${FEWSHOT_K}shot_${TASK}_${MODEL_FULL_NAME}"
-            run_cmd="sbatch --job-name $JOB_NAME --nodes $EVAL_NNODES --ntasks-per-node=$EVAL_GPUS_PER_NODE --cpus-per-task $CPU_PER_TASK $PWD/tasks_kogpt/scripts_slurm/_fewshot.sh $MODEL_SIZE $DATA_VERSION $TASK $FEWSHOT_K $JOB_GROUP ${@:5}"
+            JOB_NAME="${FEWSHOT_K}shot-${TASK}-${MODEL_FULL_NAME}"
+            run_cmd="sbatch --job-name $JOB_NAME --nodes $EVAL_NNODES --gpus-per-node=$EVAL_GPUS_PER_NODE --ntasks-per-node=$EVAL_GPUS_PER_NODE --cpus-per-task $CPUS_PER_TASK $PWD/tasks_kogpt/scripts_slurm/_fewshot.sh $MODEL_SIZE $DATA_VERSION $TASK $FEWSHOT_K $JOB_GROUP ${@:5}"
             echo $run_cmd
             $run_cmd
             wait
@@ -63,8 +63,8 @@ if [ "$TASK" == "" ]; then
 else
     fewshot_k_list $TASK
     for FEWSHOT_K in $FEWSHOT_K_LIST; do
-        JOB_NAME="${FEWSHOT_K}shot_${TASK}_${MODEL_FULL_NAME}"
-        run_cmd="sbatch --job-name $JOB_NAME --nodes $EVAL_NNODES --ntasks-per-node=$EVAL_GPUS_PER_NODE --cpus-per-task $CPU_PER_TASK $PWD/tasks_kogpt/scripts_slurm/_fewshot.sh $MODEL_SIZE $DATA_VERSION $TASK $FEWSHOT_K $JOB_GROUP ${@:5}"
+        JOB_NAME="${FEWSHOT_K}shot-${TASK}-${MODEL_FULL_NAME}"
+        run_cmd="sbatch --job-name $JOB_NAME --nodes $EVAL_NNODES --gpus-per-node=$EVAL_GPUS_PER_NODE --ntasks-per-node=$EVAL_GPUS_PER_NODE --cpus-per-task $CPUS_PER_TASK $PWD/tasks_kogpt/scripts_slurm/_fewshot.sh $MODEL_SIZE $DATA_VERSION $TASK $FEWSHOT_K $JOB_GROUP ${@:5}"
         echo $run_cmd
         $run_cmd
         wait
