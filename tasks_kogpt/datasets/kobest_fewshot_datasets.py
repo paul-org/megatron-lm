@@ -142,6 +142,42 @@ class KoBestFewshotDatasets(datasets.GeneratorBasedBuilder):
             citation=textwrap.dedent(""""""),
             url="https://github.com/SKT-LSL/subtask-dataset/tree/main/kobest_nsmc/fewshot",
         ),
+        KoBestFewshotConfig(
+            name="kobest_sentineg",
+            description=textwrap.dedent(
+                """\
+                SentiNeg
+                주어진 문장의 감정을 Good/Bad로 추론
+                - 0: 부정 (negative)
+                - 1: 긍정 (positive)
+                """
+            ),
+            text_features={"text": "text"},
+            label_classes=[0, 1],
+            label_column="label",
+            data_dir=os.path.join(SUBTASK_DATASET_DIR, "kobest_sentineg", "fewshot"),
+            citation=textwrap.dedent(""""""),
+            url="https://github.com/SKT-LSL/subtask-dataset/tree/main/kobest_sentineg/fewshot",
+        ),
+        KoBestFewshotConfig(
+            name="kobest_wic",
+            description=textwrap.dedent(
+                """\
+                WiC(Word in Context)
+                두 문장에 쓰인 다의어 단어가 동일한 의미인지 다른 의미인지를 판단하는 테스트
+                - text1: target 단어
+                - text2: 문장 1, 문장 2 free-text concatenation
+                - 0: False
+                - 1: True
+                """
+            ),
+            text_features={"text": "text"},
+            label_classes=[0, 1],
+            label_column="label",
+            data_dir=os.path.join(SUBTASK_DATASET_DIR, "kobest_wic", "fewshot"),
+            citation=textwrap.dedent(""""""),
+            url="https://github.com/SKT-LSL/subtask-dataset/tree/main/kobest_wic/fewshot",
+        ),
     ]
 
     def _info(self):
