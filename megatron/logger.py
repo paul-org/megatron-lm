@@ -30,7 +30,7 @@ class MLFlowLogger:
                 mlflow.start_run(run_name=slurm_job_id, run_id=args.mlflow_run_id)
             except mlflow.exceptions.MlflowException as e:
                 print("MLFlow initialization failed. Please check the server.")
-                raise e
+                print(e)
 
     @classmethod
     def log_hparams(cls, hparams):
