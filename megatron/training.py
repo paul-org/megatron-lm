@@ -159,12 +159,13 @@ def pretrain(train_valid_test_dataset_provider,
         timers('ppl data iterators').stop()
         print_datetime('after ppl dataloaders are built')
 
-    # Initialize MLFlow
-    MLFlowLogger.initialize("GLM pretrain")
-    if args.mlflow_run_id is None:
-        MLFlowLogger.log_hparams(args)
     if is_last_rank():
         save_settings(args)
+
+    # Initialize MLFlow
+    MLFlowLogger.initialize("GLM pretrain")
+    if args.save_settings_path:
+        MLFlowLogger.log_artifact(args.save_settings_path)
 
     # Print setup timing.
     print_rank_0('done with setup ...')
