@@ -54,7 +54,7 @@ if [ "$TASK" == "" ]; then
         fewshot_k_list $TASK
         for FEWSHOT_K in $FEWSHOT_K_LIST; do
             JOB_NAME="${FEWSHOT_K}shot-${TASK}-${MODEL_FULL_NAME}"
-            run_cmd="sbatch --job-name $JOB_NAME --nodes $EVAL_NNODES --gpus-per-node=$EVAL_GPUS_PER_NODE --ntasks-per-node=$EVAL_GPUS_PER_NODE --cpus-per-task $CPUS_PER_TASK $PWD/tasks_kogpt/scripts_slurm/_fewshot.sh $MODEL_SIZE $DATA_VERSION $TASK $FEWSHOT_K $JOB_GROUP ${@:5}"
+            run_cmd="sbatch --job-name $JOB_NAME --nodes=$EVAL_NNODES --gpus-per-node=$EVAL_GPUS_PER_NODE --ntasks-per-node=$EVAL_GPUS_PER_NODE --cpus-per-task=$CPUS_PER_TASK $PWD/tasks_kogpt/scripts_slurm/_fewshot.sh $MODEL_SIZE $DATA_VERSION $TASK $FEWSHOT_K $JOB_GROUP ${@:5}"
             echo $run_cmd
             $run_cmd
             wait
@@ -64,7 +64,7 @@ else
     fewshot_k_list $TASK
     for FEWSHOT_K in $FEWSHOT_K_LIST; do
         JOB_NAME="${FEWSHOT_K}shot-${TASK}-${MODEL_FULL_NAME}"
-        run_cmd="sbatch --job-name $JOB_NAME --nodes $EVAL_NNODES --gpus-per-node=$EVAL_GPUS_PER_NODE --ntasks-per-node=$EVAL_GPUS_PER_NODE --cpus-per-task $CPUS_PER_TASK $PWD/tasks_kogpt/scripts_slurm/_fewshot.sh $MODEL_SIZE $DATA_VERSION $TASK $FEWSHOT_K $JOB_GROUP ${@:5}"
+        run_cmd="sbatch --job-name $JOB_NAME --nodes=$EVAL_NNODES --gpus-per-node=$EVAL_GPUS_PER_NODE --ntasks-per-node=$EVAL_GPUS_PER_NODE --cpus-per-task=$CPUS_PER_TASK $PWD/tasks_kogpt/scripts_slurm/_fewshot.sh $MODEL_SIZE $DATA_VERSION $TASK $FEWSHOT_K $JOB_GROUP ${@:5}"
         echo $run_cmd
         $run_cmd
         wait
