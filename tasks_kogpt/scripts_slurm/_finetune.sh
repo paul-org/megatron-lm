@@ -71,7 +71,6 @@ options=" \
     --valid-data $VALID_DATA \
     --valid-predict-file $VALID_PREDICT_FILE \
     --valid-metric-file $VALID_METRIC_FILE \
-    --save $CHECKPOINT_PATH \
     --tensorboard-dir $CHECKPOINT_PATH \
     --micro-batch-size $MICRO_BATCH_SIZE \
     --valid-micro-batch-size $VALID_MICRO_BATCH_SIZE \

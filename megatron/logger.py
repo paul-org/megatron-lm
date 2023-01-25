@@ -19,7 +19,7 @@ class MLFlowLogger:
         )
 
     @classmethod
-    def initialize(cls, exp_name, use_last_rank=True, uri="http://10.40.21.13:32910"):
+    def initialize(cls, exp_name, use_last_rank=True, uri="http://10.40.21.234:32910"):
         cls.use_last_rank = use_last_rank
         args = get_args()
         if cls.can_log() and not args.disable_mlflow:
@@ -31,6 +31,11 @@ class MLFlowLogger:
             except mlflow.exceptions.MlflowException as e:
                 print("MLFlow initialization failed. Please check the server.")
                 print(e)
+
+    @classmethod
+    def log_artifact(cls, path):
+        if cls.can_log() and mlflow.active_run():
+            mlflow.log_artifact(path)
 
     @classmethod
     def log_hparams(cls, hparams):

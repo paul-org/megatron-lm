@@ -30,7 +30,7 @@ def generate_text_from_file(url: str, filename: str):
                 print(f"Context: \n{prompt}")
 
                 resp_json = speak_to_lm(url, prompt)
-                print("Output: \n{}\n".format(resp_json["text"][0]))
+                print("Output: \n{}\n".format(resp_json["text"][0]), flush=True)
 
 
 def speak_to_lm(url, prompt, seed=42):
@@ -51,8 +51,8 @@ if __name__ == "__main__":
         print("Please tell the ip address")
         sys.exit(0)
 
-    ip = sys.argv[1]
-    url = f"http://{ip}:5000/api"
+    ip_port = sys.argv[1]
+    url = f"http://{ip_port}/api"
     if len(sys.argv) > 2:
         filename = sys.argv[2]
         generate_text_from_file(url, filename)

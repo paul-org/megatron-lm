@@ -2,17 +2,17 @@
 
 # Finetuning
 GPUS_PER_NODE=8
-NNODES=4
+NNODES=2
 WORLD_SIZE=$(($GPUS_PER_NODE * $NNODES))
 PRETRAINED_CHECKPOINT="$PWD/checkpoints/gpt3_39B_${DATA_VERSION}"
 TP=8
-PP=4
+PP=2
 
 # Fewshot / PPL Evaluation
 EVAL_GPUS_PER_NODE=8
 EVAL_NNODES=1
 EVAL_WORLD_SIZE=$(($EVAL_GPUS_PER_NODE * $EVAL_NNODES))
-EVAL_PRETRAINED_CHECKPOINT="$PRETRAINED_CHECKPOINT"
+EVAL_PRETRAINED_CHECKPOINT=$PRETRAINED_CHECKPOINT/pp_merged
 EVAL_TP=8
 EVAL_PP=1
 
@@ -29,14 +29,13 @@ EVAL_DISTRIBUTED_ARGS="--nproc_per_node $EVAL_GPUS_PER_NODE \
                   --master_port 6000"
 
 # batch_size must be a multiplier of 4. because we want to use `forward_fused_softmax()` function.
+MICRO_BATCH_SIZE="4"
+VALID_MICRO_BATCH_SIZE=$MICRO_BATCH_SIZE
 if [ "$TASK" == "klue_mrc" ]; then
-    MICRO_BATCH_SIZE="4"
     ACTIVATION_CHECKPOINTING_ARGS=""
 else
-    MICRO_BATCH_SIZE="8"
     ACTIVATION_CHECKPOINTING_ARGS="--recompute-granularity full --recompute-method uniform"
 fi
-VALID_MICRO_BATCH_SIZE="64"
 
 MODEL_ARGS="\
     --save-interval 100000 \
@@ -44,6 +43,7 @@ MODEL_ARGS="\
     --tensor-model-parallel-size $TP \
     --pipeline-model-parallel-size $PP \
     $ACTIVATION_CHECKPOINTING_ARGS \
+    --DDP-impl local \
     --tokenizer-type KoGPTTokenizer \
     --vocab-file $PWD/tokenizer/kogpt_2021.8.6_tokenizer-102400.json \
     --num-layers 48 \
@@ -51,16 +51,16 @@ MODEL_ARGS="\
     --num-attention-heads 64 \
     --seq-length 1024 \
     --max-position-embeddings 1024 \
-    --pos-embed alibi \
+    --pos-embed sinusoidal \
     --no-gradient-accumulation-fusion \
-    --fp16"
+    --bf16"
 
 EVAL_MODEL_ARGS="\
     --pretrained-checkpoint $EVAL_PRETRAINED_CHECKPOINT \
     --tensor-model-parallel-size $EVAL_TP \
     --pipeline-model-parallel-size $EVAL_PP \
     $ACTIVATION_CHECKPOINTING_ARGS \
-    --DDP-impl torch \
+    --DDP-impl local \
     --tokenizer-type KoGPTTokenizer \
     --vocab-file $PWD/tokenizer/kogpt_2021.8.6_tokenizer-102400.json \
     --num-layers 48 \
@@ -68,10 +68,10 @@ EVAL_MODEL_ARGS="\
     --num-attention-heads 64 \
     --seq-length 1024 \
     --max-position-embeddings 1024 \
-    --pos-embed alibi \
+    --pos-embed sinusoidal \
     --no-load-optim \
     --no-load-rng \
-    --fp16"
+    --bf16"
 
 LEARNING_RATE_ARGS="--lr 1e-4 \
     --min-lr 1e-5 \

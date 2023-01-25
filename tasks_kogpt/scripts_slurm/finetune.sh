@@ -18,7 +18,7 @@ if [ "$JOB_GROUP" == "" ]; then
 fi
 
 CPU_PER_TASK=$((128 / $GPUS_PER_NODE))
-if [ "$TASK" == "" ]; then
+if [ "$TASK" == "" ] || [ "$TASK" == "all" ]; then
     while true; do
         read -p "Do you want to run all tasks? (y/n) " yn
         case $yn in

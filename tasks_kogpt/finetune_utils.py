@@ -72,8 +72,8 @@ def process_batch(batch):
         cls_index = batch["end_of_token_index"].long().cuda().contiguous()
         if len(tokens.size()) == 3: # HellaSwag
             bs, num_choice, seq_len = tokens.size()
-            tokens = tokens.view(bs * num_choice, seq_len) # reshpae [bs, num_choice, seq_len] -> bs * num_choice, seq_len
-            cls_index = cls_index.view(bs * num_choice) # reshpae [bs, num_choice] -> bs * num_choice
+            tokens = tokens.view(bs * num_choice, seq_len) # reshape [bs, num_choice, seq_len] -> bs * num_choice, seq_len
+            cls_index = cls_index.view(bs * num_choice) # reshape [bs, num_choice] -> bs * num_choice
 
         # loss eod mask
         attention_mask, loss_mask, position_ids = get_ltor_masks_and_position_ids(
