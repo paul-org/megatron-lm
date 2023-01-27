@@ -61,6 +61,7 @@ options=" \
     --valid-predict-file $VALID_PREDICT_FILE \
     --valid-metric-file $VALID_METRIC_FILE \
     --micro-batch-size $MICRO_BATCH_SIZE \
+    --num-workers 1 \
     $EVAL_MODEL_ARGS"
 
 MOUNT="/t1data/com-lib/nvidia/hpcx/hpcx-v2.10-gcc-MLNX_OFED_LINUX-5-redhat8-cuda11-gdrcopy2-nccl2.11-x86_64:/opt/hpcx,/t1data:/t1data"

@@ -2,19 +2,18 @@
 
 """Finetune utilities."""
 
-import datetime
 from functools import partial
 import os
 
 import torch
 
-from megatron import get_args
+from megatron import get_args, get_num_microbatches
 from megatron import print_rank_0
 from megatron import get_timers
 from megatron import get_tokenizer
-from megatron import mpu
 from megatron.checkpointing import load_checkpoint
 from megatron.checkpointing import save_checkpoint
+from megatron.core import mpu
 from megatron.logger import MLFlowLogger
 from megatron.model import ModelType
 from megatron.training import evaluate_and_print_results
@@ -102,7 +101,7 @@ def cross_entropy_loss_func(labels, output_tensor):
     # Reduce loss for logging.
     averaged_loss = average_losses_across_data_parallel_group([loss])
 
-    return loss, {"loss": averaged_loss[0]}
+    return loss, {"lm loss": averaged_loss[0]}
 
 
 def mse_loss_func(labels, output_tensor):
@@ -115,7 +114,7 @@ def mse_loss_func(labels, output_tensor):
     # Reduce loss for logging.
     averaged_loss = average_losses_across_data_parallel_group([loss])
 
-    return loss, {"loss": averaged_loss[0]}
+    return loss, {"lm loss": averaged_loss[0]}
 
 
 def _cross_entropy_forward_step(batch, model):
@@ -169,7 +168,7 @@ def _mse_forward_step(batch, model):
     timers = get_timers()
 
     # Get the batch.
-    timers("batch-generator").start()
+    timers("batch-generator", log_level=2).start()
     try:
         batch_ = next(batch)
     except BaseException:
@@ -280,6 +279,8 @@ def _train(
     args = get_args()
     timers = get_timers()
 
+    assert get_num_microbatches() == 1, "finetuning with gradient accumulation doesn't currently work"
+
     task_type = "finetune"
     if bool(args.fewshot):
         if bool(args.gen_based_eval):
@@ -350,7 +351,7 @@ def _train(
     report_memory_flag = True
 
     # For each remaining epoch
-    timers("interval-time").start()
+    timers("interval-time", log_level=0).start(barrier=True)
     for epoch in range(start_epoch, args.epochs):
         print_rank_0("working on epoch {} ...".format(epoch + 1))
 
@@ -432,8 +433,6 @@ def _train(
         if end_of_epoch_callback is not None:
             end_of_epoch_callback(model, epoch, output_predictions=True)
 
-    if os.getenv("SLURM_JOB_ID"):
-        MLFlowLogger.save_checkpoint(model, "Finetuned Model")
     MLFlowLogger.finalize()
 
 
@@ -452,7 +451,7 @@ def finetune(
     ), "batch size scaling is not supported for finetuning"
 
     # Train and validation data loaders.
-    timers("train/valid/test dataset/dataloder").start()
+    timers("train/valid/test dataset/dataloder", log_level=0).start()
     if args.epochs > 0:
         train_dataset, valid_dataset = train_valid_datasets_provider()
         train_dataloader, valid_dataloader = _build_train_valid_dataloaders(
@@ -463,14 +462,14 @@ def finetune(
     timers("train/valid/test dataset/dataloder").stop()
 
     # Build calback function.
-    timers("callback function").start()
+    timers("callback function", log_level=0).start()
     end_of_epoch_callback = None
     if end_of_epoch_callback_provider is not None:
         end_of_epoch_callback = end_of_epoch_callback_provider()
     timers("callback function").stop()
 
     # Build model, optimizer and learning rate scheduler.
-    timers("model and optimizer").start()
+    timers("model and optimizer", log_level=0).start()
     if args.epochs > 0:
         args.finetune = False
         model, optimizer, lr_scheduler = setup_model_and_optimizer(
@@ -485,7 +484,7 @@ def finetune(
     # If pretrained checkpoint is provided and we have not trained for
     # any iteration (i.e., iteration is zero), then load the pretrained
     # checkpoint.
-    timers("pretrained checkpoint").start()
+    timers("pretrained checkpoint", log_level=0).start(barrier=True)
     if args.iteration == 0 and args.pretrained_checkpoint is not None:
         original_load = args.load
         args.load = args.pretrained_checkpoint
@@ -506,7 +505,7 @@ def finetune(
             "model and optimizer",
             "pretrained checkpoint",
         ]
-    )
+    , barrier=True)
     print_rank_0("training ...")
 
     # Finetune the model.

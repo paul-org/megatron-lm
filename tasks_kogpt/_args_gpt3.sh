@@ -6,8 +6,11 @@ echo "DATA_VERSION: $DATA_VERSION"
 echo "TASK: $TASK"
 echo
 
+# common variables
+export CUDA_DEVICE_MAX_CONNECTIONS=1
+
 # all tasks
-FINETUNE_TASKS="cola klue_nli klue_re klue_sts klue_ynat kobest_boolq kobest_copa kobest_hellaswag kobest_sentineg kobest_wic paws qpairs"
+FINETUNE_TASKS="cola klue_mrc klue_nli klue_re klue_sts klue_ynat kobest_boolq kobest_copa kobest_hellaswag kobest_sentineg kobest_wic paws qpairs"
 FEWSHOT_TASKS="cola klue_nli klue_re klue_sts klue_ynat kobest_boolq kobest_copa kobest_hellaswag kobest_sentineg kobest_wic korsts paws qpairs"
 FEWSHOT_GEN_TASKS="kobest_boolq kobest_nsmc kobest_sentineg kobest_wic"
 
