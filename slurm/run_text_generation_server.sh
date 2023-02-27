@@ -1,18 +1,18 @@
 #!/bin/bash
 #SBATCH --job-name=serv_textgen
-#SBATCH --nodes=<SLURM_NNODES>
-#SBATCH --gpus-per-node=<SLURM_GPUS_PER_NODE>
-#SBATCH --ntasks-per-node=<SLURM_TASKS_PER_NODE>
+#SBATCH --nodes=1
+#SBATCH --gpus-per-node=8
+#SBATCH --ntasks-per-node=8
 #SBATCH --output=logs/%j.%x.info.log
 #SBATCH --error=logs/%j.%x.error.log
 
 export MASTER_ADDR=`hostname -i | cut -d' ' -f1`
 export MASTER_PORT=`comm -23 <(seq 49152 65535 | sort) <(ss -Htan | awk '{print $4}' | cut -d':' -f2 | sort -u) | shuf | head -n 1`
 export WORLD_SIZE=$((SLURM_JOB_NUM_NODES * SLURM_GPUS_PER_NODE))
-TP=<tensor parallel size>
-PP=<pipeline parallel size>
+TP=8
+PP=1
 
-CHECKPOINT_PATH=<checkpoint path>
+CHECKPOINT_PATH=/t1data/checkpoints/gpt3_18B_2022.7.29_alibi
 
 LOG_PATH=$PWD/logs
 ENROOT_IMAGE_PATH=$PWD/enroot_image
@@ -21,10 +21,10 @@ TOK_PATH=$PWD/tokenizer/kogpt_2021.8.6_tokenizer-102400.json
 run_cmd="python $PWD/tools/run_text_generation_server.py \
        --tensor-model-parallel-size $TP \
        --pipeline-model-parallel-size $PP \
-       --num-layers <number of layers> \
-       --hidden-size <size of a hidden layer> \
+       --num-layers 40 \
+       --hidden-size 6144 \
        --load $CHECKPOINT_PATH \
-       --num-attention-heads <number of attention heads> \
+       --num-attention-heads 48 \
        --max-position-embeddings 1024 \
        --tokenizer-type KoGPTTokenizer \
        --fp16 \
@@ -35,9 +35,11 @@ run_cmd="python $PWD/tools/run_text_generation_server.py \
        --tokenizer-type KoGPTTokenizer \
        --vocab-file $TOK_PATH \
        --top_p 0.9 \
+       --pos-embed alibi \
        --seed 42 "
 
 srun -l \
+     --no-container-mount-home \
      --container-image="$ENROOT_IMAGE_PATH/megatron+22.03.sqsh" \
      --container-mounts="/t1data:/t1data,/tmp/enroot-data/user-$UID:/tmp" \
      --output=$LOG_PATH/%j.%x.log \

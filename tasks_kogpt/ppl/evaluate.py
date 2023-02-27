@@ -22,8 +22,8 @@ import torch
 from megatron import get_args
 from megatron import print_rank_0, is_last_rank, print_rank_last
 from megatron import get_tokenizer
-from megatron import mpu
 from megatron.checkpointing import load_checkpoint
+from megatron.core import mpu
 from megatron.model import GPTModel
 from megatron.training import get_model
 from megatron.utils import get_ltor_masks_and_position_ids, unwrap_model

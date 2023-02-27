@@ -30,13 +30,18 @@ EVAL_DISTRIBUTED_ARGS="--nproc_per_node $EVAL_GPUS_PER_NODE \
 
 # batch_size must be a multiplier of 4. because we want to use `forward_fused_softmax()` function.
 if [ "$TASK" == "klue_mrc" ]; then
-    MICRO_BATCH_SIZE="32"
+    MICRO_BATCH_SIZE="16"
+    VALID_MICRO_BATCH_SIZE="16"
     ACTIVATION_CHECKPOINTING_ARGS=""
+elif [ "$TASK" == "kobest_hellaswag" ]; then
+    MICRO_BATCH_SIZE="16"
+    VALID_MICRO_BATCH_SIZE="8"
+    ACTIVATION_CHECKPOINTING_ARGS="--recompute-granularity full --recompute-method uniform"
 else
-    MICRO_BATCH_SIZE="64"
+    MICRO_BATCH_SIZE="32"
+    VALID_MICRO_BATCH_SIZE="32"
     ACTIVATION_CHECKPOINTING_ARGS="--recompute-granularity full --recompute-method uniform"
 fi
-VALID_MICRO_BATCH_SIZE="64"
 
 MODEL_ARGS="\
     --save-interval 100000 \
@@ -51,8 +56,8 @@ MODEL_ARGS="\
     --num-attention-heads 12 \
     --seq-length 1024 \
     --max-position-embeddings 1024 \
-    --pos-embed alibi \
-    --no-gradient-accumulation-fusion \
+    --pos-embed sinusoidal \
+    --DDP-impl local \
     --fp16"
 
 EVAL_MODEL_ARGS="\
@@ -68,7 +73,7 @@ EVAL_MODEL_ARGS="\
     --num-attention-heads 12 \
     --seq-length 1024 \
     --max-position-embeddings 1024 \
-    --pos-embed alibi \
+    --pos-embed sinusoidal \
     --no-load-optim \
     --no-load-rng \
     --fp16"
@@ -79,8 +84,8 @@ LEARNING_RATE_ARGS="--lr 1.0e-4 \
     --lr-warmup-fraction 0.0013 \
     --weight-decay 1.0e-1"
 
-FINETUNE_LEARNING_RATE_ARGS="--lr 1.0e-4 \
-    --min-lr 1e-5 \
+FINETUNE_LEARNING_RATE_ARGS="--lr 1.0e-5 \
+    --min-lr 1e-6 \
     --lr-decay-style cosine \
     --lr-warmup-fraction 0.1 \
     --weight-decay 1.0e-1"

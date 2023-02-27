@@ -20,7 +20,7 @@ from megatron import print_rank_0
 from megatron import print_rank_last
 from megatron import is_last_rank
 from megatron import get_tokenizer
-from megatron import mpu
+from megatron.core import mpu
 from megatron.logger import MLFlowLogger
 from megatron.schedules import get_forward_backward_func
 

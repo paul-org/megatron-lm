@@ -1,18 +1,3 @@
-# coding=utf-8
-# Copyright (c) 2020, NVIDIA CORPORATION.  All rights reserved.
-#
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
-#
-#     http://www.apache.org/licenses/LICENSE-2.0
-#
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
-
 """Processing data for pretraining."""
 
 import argparse
@@ -92,11 +77,10 @@ class Encoder(object):
             if self.args.tokenizer_type == 'KoGPTTokenizer':
                 splitter = WrapperSplitter(kss.split_sentences)
             else:
-                splitter = nltk.load("tokenizers/punkt/english.pickle")
+                library = "tokenizers/punkt/{}.pickle".format(self.args.lang)
+                print("loading: " + library)
+                splitter = nltk.load(library)
             if self.args.keep_newlines:
-                if self.args.tokenizer_type == 'KoGPTTokenizer':
-                    print("kss is not available to split sentences with newlines.")
-                    exit()
                 # this prevents punkt from eating newlines after sentences
                 Encoder.splitter = nltk.tokenize.punkt.PunktSentenceTokenizer(
                     train_text = splitter._params,
@@ -117,8 +101,6 @@ class Encoder(object):
             doc_ids = []
             for sentence in Encoder.splitter.tokenize(text):
                 sentence_ids = Encoder.tokenizer.tokenize(sentence)
-                if self.args.append_eos:
-                    sentence_ids.append(Encoder.tokenizer.eos)
                 if len(sentence_ids) > 0:
                     doc_ids.append(sentence_ids)
             if self.args.fast_tokenizing:
@@ -158,7 +140,8 @@ def get_args():
     group.add_argument('--tokenizer-type', type=str, required=True,
                        choices=['BertWordPieceLowerCase', 'BertWordPieceCase',
                                 'GPT2BPETokenizer',
-                                'KoGPTTokenizer'],
+                                'KoGPTTokenizer',
+                                'SentencePieceTokenizer'],
                        help='What type of tokenizer to use.')
     group.add_argument('--vocab-file', type=str, default=None,
                        help='Path to the vocab file')
@@ -166,8 +149,8 @@ def get_args():
                        help='Path to the BPE merge file (if necessary).')
     group.add_argument('--append-eod', action='store_true',
                        help='Append an <eod> token to the end of a document.')
-    group.add_argument('--append-eos', action='store_true',
-                       help='Append an <eos> token to the end of a sentence.')
+    group.add_argument('--lang', type=str, default='english',
+                       help='Language to use for NLTK-powered sentence splitting.')
     group.add_argument('--fast-tokenizing', action='store_true',
                        help='Make pre-tokenization faster by splitting documents into paragraphs.')
 
@@ -253,6 +236,7 @@ def main():
             print(f"Processed {i} documents",
                   f"({i/elapsed} docs/s, {mbs} MB/s).",
                   file=sys.stderr)
+    print("Done! Now finalizing.")
 
     for key in args.json_keys:
         builders[key].finalize(output_idx_files[key])

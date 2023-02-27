@@ -10,7 +10,7 @@ from megatron import get_args
 from megatron import print_rank_0
 from megatron import print_rank_last
 from megatron import get_tokenizer
-from megatron import mpu
+from megatron.core import mpu
 from megatron.logger import MLFlowLogger
 
 from tasks_kogpt.ko_datasets import KoDatasets
