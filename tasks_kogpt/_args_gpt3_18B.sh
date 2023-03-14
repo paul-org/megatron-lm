@@ -5,8 +5,8 @@ GPUS_PER_NODE=8
 NNODES=1
 WORLD_SIZE=$(($GPUS_PER_NODE * $NNODES))
 PRETRAINED_CHECKPOINT="$PWD/checkpoints/gpt3_18B_${DATA_VERSION}"
-TP=8
-PP=1
+TP=4
+PP=2
 
 # Fewshot / PPL Evaluation
 EVAL_GPUS_PER_NODE=8
@@ -57,7 +57,7 @@ MODEL_ARGS="\
     --num-attention-heads 48 \
     --seq-length 1024 \
     --max-position-embeddings 1024 \
-    --pos-embed alibi \
+    --pos-embed sinusoidal \
     --no-gradient-accumulation-fusion \
     --fp16"
 
@@ -74,7 +74,7 @@ EVAL_MODEL_ARGS="\
     --num-attention-heads 48 \
     --seq-length 1024 \
     --max-position-embeddings 1024 \
-    --pos-embed alibi \
+    --pos-embed sinusoidal \
     --no-load-optim \
     --no-load-rng \
     --fp16"

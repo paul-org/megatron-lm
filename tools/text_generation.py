@@ -55,8 +55,8 @@ if __name__ == "__main__":
         print("Please tell the ip address")
         sys.exit(0)
 
-    ip = sys.argv[1]
-    url = f"http://{ip}/api"
+    ip_port = sys.argv[1]
+    url = f"http://{ip_port}/api"
     if len(sys.argv) > 2:
         filename = sys.argv[2]
         generate_text_from_file(url, filename)

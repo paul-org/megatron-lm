@@ -9,11 +9,12 @@ from tasks_kogpt.common import MODEL_SIZE_LIST, DATSET2TASKS, CATEGORY2TASKS
 
 
 def task2metric(task: str, task_type: str = "finetune") -> Tuple[str, str]:
-    if task_type == "finetune":
+    if task_type in "finetune":
         for category, column, display_name in [
-            ("text_similarity", "pearson", "Pearon's r"),
-            ("text_generation", "f1", "F1"),
+            ("multiple_choice", "accuracy", "Acc."),
             ("text_classification", "accuracy", "Acc."),
+            ("text_generation", "f1", "F1"),
+            ("text_similarity", "pearson", "Pearon's r"),
         ]:
             if task in CATEGORY2TASKS[category]:
                 return column, display_name

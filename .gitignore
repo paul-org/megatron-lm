@@ -1,29 +1,29 @@
 __pycache__
+*.so
+build
+.coverage_*
+*.egg-info
+helpers
 
 # Distribution / packaging
-build/
 dist/
-*.egg-info/
-/megatron/data/helpers*
 
-# pyenv, autoenv
-.python-version
+# env
 .env
+.python-version
 Pipfile
+/pip
 
-# train with srun, enroot, pyxis
+# logs
 /checkpoint
 /checkpoints
-/data
 /enroot_image
 /idx
-/logs
-/tasks_kogpt/logs
-tensorboard/
-outputs/
-samples/
+/outputs
+/samples
+/tensorboard
+logs/
 result/
-/pip/
 
 # settings
 .devcontainer

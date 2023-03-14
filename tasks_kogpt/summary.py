@@ -5,7 +5,7 @@ from mlflow.entities import ViewType
 import pandas as pd
 
 client = MlflowClient(
-    tracking_uri=os.getenv("MLFLOW_TRACKING_URI", "http://10.40.21.13:32910")
+    tracking_uri=os.getenv("MLFLOW_TRACKING_URI", "http://10.40.21.234:32910")
 )
 
 megatron_tasks = ["GLM finetune"]

@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Sequence, Tuple
 
 from megatron import get_args
 from megatron import get_tokenizer
-from megatron import mpu
+from megatron.core import mpu
 from megatron.logger import MLFlowLogger
 
 from tasks_kogpt.utils.metric_file import MetricFile

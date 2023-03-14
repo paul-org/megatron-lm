@@ -1,17 +1,4 @@
-# coding=utf-8
-# Copyright (c) 2020, NVIDIA CORPORATION.  All rights reserved.
-#
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
-#
-#     http://www.apache.org/licenses/LICENSE-2.0
-#
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
+# Copyright (c) 2022, NVIDIA CORPORATION. All rights reserved.
 
 """Forward step utilities."""
 
@@ -19,18 +6,13 @@ from collections.abc import Iterable
 
 import torch
 
-from megatron import (
-    get_args,
-    mpu)
-from megatron.utils import unwrap_model
+from megatron import get_args
+from megatron.core import mpu
 from .communication import (
     send_to_next_pipeline_rank,
     recv_from_prev_pipeline_rank_)
 
-# These are needed to unwrap the model, would be nice to put these in megatron.utils if possible?
-from torch.nn.parallel.distributed import DistributedDataParallel as torchDDP
-from megatron.model import DistributedDataParallel as LocalDDP
-from megatron.model import Float16Module
+
 
 class InferenceParams:
     """Inference parameters that are passed to the main model in order
@@ -50,7 +32,7 @@ class InferenceParams:
         "swap between batches"
         if len(self.key_value_memory_dict) == 0:
             raise ValueError("should not swap when dict in empty")
-
+        
         for layer_number in self.key_value_memory_dict.keys():
             inference_key_memory, inference_value_memory = self.key_value_memory_dict[layer_number]
             assert len(batch_idx) == inference_key_memory.shape[1] ## make sure batch size is the same
@@ -58,7 +40,6 @@ class InferenceParams:
             new_inference_value_memory = inference_value_memory[:, batch_idx]
             self.key_value_memory_dict[layer_number] = (
                     new_inference_key_memory, new_inference_value_memory)
-
 
 class ForwardStep:
     """Forward step function with all the communications.
@@ -141,8 +122,7 @@ def _forward_step_helper(model, tokens, position_ids, attention_mask,
     recv_from_prev_pipeline_rank_(recv_buffer)
 
     # Forward pass through the model.
-    unwrapped_model = unwrap_model(model, (torchDDP, LocalDDP, Float16Module))
-    unwrapped_model.set_input_tensor(recv_buffer) # FIXME: 'DistributedDataParallel' object has no attribute 'set_input_tensor'
+    model.set_input_tensor(recv_buffer)
     output_tensor = model(tokens, position_ids, attention_mask,
                           inference_params=inference_params)
 
