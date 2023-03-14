@@ -1,8 +1,12 @@
 import json
 import sys
 import requests
+from transformers import GPT2TokenizerFast
 
-TOKENS_TO_GENERATE = 64  # default
+TOKENS_TO_GENERATE = 512  # default
+tokenizer = GPT2TokenizerFast(
+    tokenizer_file="tokenizer/kogpt_2021.8.6_tokenizer-102400.json"
+)
 
 
 def generate_text_interactive(url: str):
@@ -12,9 +16,8 @@ def generate_text_interactive(url: str):
         if prompt.strip() == "quit":
             sys.exit(0)
 
-        resp_json = speak_to_lm(url, prompt)
-        print("입력을 포함한 출력: ")
-        print(resp_json["text"][0])
+        text = speak_to_lm(url, prompt)
+        print(f"\nMegatron-LM API 출력:\n{text}")
 
 
 def generate_text_from_file(url: str, filename: str):
@@ -29,11 +32,12 @@ def generate_text_from_file(url: str, filename: str):
                 inputs = []
                 print(f"Context: \n{prompt}")
 
-                resp_json = speak_to_lm(url, prompt)
-                print("Output: \n{}\n".format(resp_json["text"][0]))
+                text = speak_to_lm(url, prompt)
+                print(f"Output: \n{text}\n")
 
 
-def speak_to_lm(url, prompt, seed=42):
+def speak_to_lm(url: str, prompt: str, seed: int = 42):
+    input_length = len(tokenizer.tokenize(prompt))
     data = json.dumps(
         {
             "prompts": [prompt],
@@ -43,7 +47,7 @@ def speak_to_lm(url, prompt, seed=42):
     )
     response = requests.put(url, data, headers={"Content-Type": "application/json"})
     resp_json = response.json()
-    return resp_json
+    return ''.join(resp_json["segments"][0][input_length:]).replace('▁', ' ').strip()
 
 
 if __name__ == "__main__":
@@ -52,7 +56,7 @@ if __name__ == "__main__":
         sys.exit(0)
 
     ip = sys.argv[1]
-    url = f"http://{ip}:5000/api"
+    url = f"http://{ip}/api"
     if len(sys.argv) > 2:
         filename = sys.argv[2]
         generate_text_from_file(url, filename)
