@@ -35,11 +35,19 @@ echo "${MODEL_SIZE} NUM_LAYER: $NUM_LAYER"
 echo "${MODEL_SIZE} HIDDEN_SIZE: $HIDDEN_SIZE"
 echo "${MODEL_SIZE} NUM_ATTENTION_HEADS: $NUM_ATTENTION_HEADS"
 
-CONFIG_FN=${MODEL_PATH}/pp_merged/merged/iter_${ITER}/mp_rank_00/model_config.json
+if [ -d ${MODEL_PATH}/merged ]; then
+    CHECKPOINT_PATH=${MODEL_PATH}/merged
+else
+    CHECKPOINT_PATH=${MODEL_PATH}
+fi
+CHECKPOINT_PATH=${CHECKPOINT_PATH}/iter_${ITER}/mp_rank_00
+CONFIG_FN=${CHECKPOINT_PATH}/model_config.json
+echo "MODEL_PATH: $MODEL_PATH"
+echo "CHECKPOINT_PATH: $CHECKPOINT_PATH"
 
 run_cmd="export PYTHONPATH=$PWD:$PYTHONPATH && \
     /opt/conda/bin/python $PWD/tools/merge/build_hf_config.py $PWD/tools/merge/args_models.sh ${CONFIG_FN} ${MODEL_SIZE}
-    /opt/conda/bin/python -u $PWD/tools/merge/convert_megatron_gpt2_checkpoint.py ${MODEL_PATH}/pp_merged/merged/iter_${ITER}/mp_rank_00/model_optim_rng.pt \
+    /opt/conda/bin/python -u $PWD/tools/merge/convert_megatron_gpt2_checkpoint.py ${CHECKPOINT_PATH}/model_optim_rng.pt \
     --config_file ${CONFIG_FN}"
 
 echo $run_cmd

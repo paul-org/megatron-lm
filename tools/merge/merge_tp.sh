@@ -65,8 +65,7 @@ options=" \
     --max-position-embeddings 1024 \
     --micro-batch-size 8 \
     --load $CHECKPOINT_PATH \
-    --save $CHECKPOINT_PATH/merged \
-    --DDP-impl torch \
+    --save $MODEL_PATH/merged \
     --target-pipeline-model-parallel-size 1 \
     --fp16"
 
@@ -79,10 +78,11 @@ ENROOT_IMAGE_PATH=$PWD/enroot_image
 
 if command -v srun &> /dev/null; then
     srun -l \
+        --no-container-mount-home \
         --container-image="$ENROOT_IMAGE_PATH/megatron+22.03.sqsh" \
         --container-mounts="/t1data:/t1data" \
-        --output=$LOG_PATH/%j.merge.e$EPOCHS.log \
-        sh -c "$run_cmd"
+        --output=$LOG_PATH/%j.%x.log \
+        bash -c "$run_cmd"
 else
     bash -c "$run_cmd"
 fi

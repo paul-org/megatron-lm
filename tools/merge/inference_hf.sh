@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=convert_megatron_to_hf
+#SBATCH --job-name=inference_hf
 #SBATCH --nodes=1
 #SBATCH --gpus-per-node=1
 #SBATCH --ntasks-per-node=1
@@ -20,8 +20,14 @@ printf -v ITER "%07d" $ITER_NUM
 LOG_PATH=$PWD/logs
 ENROOT_IMAGE_PATH=$PWD/enroot_image
 
+if [ -d ${MODEL_PATH}/merged ]; then
+    CHECKPOINT_PATH=${MODEL_PATH}/merged
+else
+    CHECKPOINT_PATH=${MODEL_PATH}
+fi
+
 run_cmd="export PYTHONPATH=$PWD:$PYTHONPATH && \
-    /opt/conda/bin/python -u $PWD/tools/merge/inference_hf_gpt.py --tok_path=$PWD/tokenizer/kogpt_2021.8.6_tokenizer-102400.json --hf_model_path=${MODEL_PATH}/pp_merged/merged/iter_${ITER}/mp_rank_00/"
+    /opt/conda/bin/python -u $PWD/tools/merge/inference_hf_gpt.py --tok_path=$PWD/tokenizer/kogpt_2021.8.6_tokenizer-102400.json --hf_model_path=${CHECKPOINT_PATH}/iter_${ITER}/mp_rank_00/"
 
 echo $run_cmd
 
