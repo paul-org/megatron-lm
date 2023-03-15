@@ -10,17 +10,20 @@ echo
 export CUDA_DEVICE_MAX_CONNECTIONS=1
 
 # all tasks
-FINETUNE_TASKS="cola klue_mrc klue_nli klue_re klue_sts klue_ynat kobest_boolq kobest_copa kobest_hellaswag kobest_sentineg kobest_wic paws qpairs"
+FINETUNE_TASKS="cola klue_mrc klue_nli klue_re klue_sts klue_ynat kobest_boolq kobest_copa kobest_hellaswag kobest_sentineg kobest_wic paws qpairs sft"
 FEWSHOT_TASKS="cola klue_nli klue_re klue_sts klue_ynat kobest_boolq kobest_copa kobest_hellaswag kobest_sentineg kobest_wic korsts paws qpairs"
 FEWSHOT_GEN_TASKS="kobest_boolq kobest_nsmc kobest_sentineg kobest_wic"
 
 DATA_VERSION_LIST="2021.6.23 2021.6.28 2021.7.23 2021.8.6 2021.11.18 2022.1.26 2022.3.2 2022.7.29 2022.10.06 2022.12.15"
-SEED_LIST="3 7 11 13 17"
+# SEED_LIST="3 7 11 13 17"
+SEED_LIST="42"
 
 if [[ "nsmc kobest_nsmc" == *"$TASK"* ]]; then
     EPOCHS="5"
 elif [[ "kornli" == *"$TASK"* ]]; then
     EPOCHS="2"
+elif [[ "sft" == *"$TASK"* ]]; then
+    EPOCHS="16"
 else
     EPOCHS="10"
 fi

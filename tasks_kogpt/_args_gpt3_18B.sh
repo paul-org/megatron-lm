@@ -5,8 +5,8 @@ GPUS_PER_NODE=8
 NNODES=1
 WORLD_SIZE=$(($GPUS_PER_NODE * $NNODES))
 PRETRAINED_CHECKPOINT="$PWD/checkpoints/gpt3_18B_${DATA_VERSION}"
-TP=4
-PP=2
+TP=8
+PP=1
 
 # Fewshot / PPL Evaluation
 EVAL_GPUS_PER_NODE=8
@@ -35,6 +35,10 @@ if [ "$TASK" == "klue_mrc" ]; then
     MICRO_BATCH_SIZE="4"
     ACTIVATION_CHECKPOINTING_ARGS=""
     VALID_MICRO_BATCH_SIZE="32"
+elif [ "$TASK" == "sft" ]; then
+    MICRO_BATCH_SIZE="4"
+    ACTIVATION_CHECKPOINTING_ARGS=""
+    VALID_MICRO_BATCH_SIZE="16"
 elif [ "$TASK" == "kobest_hellaswag" ]; then
     MICRO_BATCH_SIZE="4"
     ACTIVATION_CHECKPOINTING_ARGS="--recompute-granularity full --recompute-method uniform"
@@ -45,7 +49,6 @@ else
 fi
 
 MODEL_ARGS="\
-    --save-interval 100000 \
     --pretrained-checkpoint $PRETRAINED_CHECKPOINT \
     --tensor-model-parallel-size $TP \
     --pipeline-model-parallel-size $PP \
@@ -55,7 +58,7 @@ MODEL_ARGS="\
     --num-layers 40 \
     --hidden-size 6144 \
     --num-attention-heads 48 \
-    --seq-length 1024 \
+    --seq-length 200 \
     --max-position-embeddings 1024 \
     --pos-embed sinusoidal \
     --no-gradient-accumulation-fusion \
