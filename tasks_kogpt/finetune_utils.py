@@ -289,7 +289,7 @@ def _train(
             task_type = "fewshot"
 
     print_rank_0("initializing mlflow")
-    use_last_rank = args.task not in ["klue_mrc"]
+    use_last_rank = args.task not in ["klue_mrc", "sft"]
     MLFlowLogger.initialize(f"GLM {task_type} {args.task}", use_last_rank=use_last_rank)
     print_rank_0("initializing mlflow done")
     if args.iteration == 0:

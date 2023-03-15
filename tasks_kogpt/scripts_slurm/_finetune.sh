@@ -61,6 +61,7 @@ echo "OPENBLAS_NUM_THREADS: $OPENBLAS_NUM_THREADS"
 echo "LOG_PATH: $LOG_PATH"
 echo "ENROOT_IMAGE_PATH: $ENROOT_IMAGE_PATH"
 
+# --valid-interval 6000 \
 options=" \
     --date $JOB_GROUP \
     --task $TASK \
@@ -75,6 +76,8 @@ options=" \
     --micro-batch-size $MICRO_BATCH_SIZE \
     --valid-micro-batch-size $VALID_MICRO_BATCH_SIZE \
     --num-workers 1 \
+    --save-interval 3000 \
+    --save $CHECKPOINT_PATH \
     $MODEL_ARGS $FINETUNE_LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS $ADDITIONAL_ARGS"
 
 MOUNT="/t1data/com-lib/nvidia/hpcx/hpcx-v2.10-gcc-MLNX_OFED_LINUX-5-redhat8-cuda11-gdrcopy2-nccl2.11-x86_64:/opt/hpcx,/t1data:/t1data"

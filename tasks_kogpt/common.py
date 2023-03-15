@@ -34,6 +34,7 @@ DATSET2TASKS = {
     "custom": [
         # "dacon_sum",  # not implemented
         # "sk_marketing_mms",  # not implemented
+        "sft"
     ],
 }
 TASKS = list(itertools.chain(*[DATSET2TASKS[t] for t in DATSET2TASKS.keys()]))
@@ -73,6 +74,7 @@ CATEGORY2TASKS = {
     ],
     "text_generation": [
         "klue_mrc",
+        "sft",
         # "dacon_sum",  # not implemented
         # "sk_marketing_mms",  # not implemented
     ],

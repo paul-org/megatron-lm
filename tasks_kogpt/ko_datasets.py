@@ -45,7 +45,12 @@ class KoDatasets(object):
                     KoGlueDatasets as dataset_cls,
                 )
         elif task in DATSET2TASKS["custom"]:
-            raise Exception(f"task '{task}' is not implemented.")
+            if fewshot:
+                raise Exception(f"task '{task}' is not implemented.")
+            else:
+                from tasks_kogpt.datasets.sft_datasets import (
+                    SFTDatasets as dataset_cls,
+                )
         else:
             raise Exception(
                 f"task '{task}' is not defined. please add the task into 'tasks_kogpt/common.py'."
@@ -83,7 +88,10 @@ class KoDatasets(object):
             else:
                 loader_path = f"tasks_kogpt/datasets/koglue_datasets.py"
         elif task in DATSET2TASKS["custom"]:
-            raise Exception(f"task '{task}' is not implemented.")
+            if fewshot:
+                raise Exception(f"task '{task}' is not implemented.")
+            else:
+                loader_path = f"tasks_kogpt/datasets/sft_datasets.py"            
         else:
             raise Exception(
                 f"task '{task}' is not defined. please add the task into 'tasks_kogpt/common.py'."
@@ -127,7 +135,7 @@ class KoDatasets(object):
 
     @staticmethod
     def get_tasks(dataset_name="kobest", fewshot=False):
-        if dataset_name not in ["kobest", "klue", "koglue"]:
+        if dataset_name not in ["kobest", "klue", "koglue", "sft"]:
             raise Exception(
                 f"""dataset_name must be "kobest", "klue", "koglue". but dataset_name='{dataset_name}'"""
             )
