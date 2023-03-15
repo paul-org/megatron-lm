@@ -109,10 +109,31 @@ def _tokenize_prompts_and_batch(prompts, tokens_to_generate, add_BOS):
     max_prompt_len = max(prompts_length)
     # Number of tokens in the each sample of the batch.
     samples_length = max_prompt_len + tokens_to_generate
-    # Now update the list of list to be of the same size: samples_length.
-    for prompt_tokens, prompt_length in zip(prompts_tokens, prompts_length):
-        padding_size = samples_length - prompt_length
-        prompt_tokens.extend([tokenizer.eod] * padding_size)
+
+    args = get_args()
+    if samples_length > args.max_position_embeddings:
+        truncated_prompts_length = []
+        pad_size = []
+        for prompt_tokens, prompt_length in zip(prompts_tokens, prompts_length):                        
+            # max_position_embeddings보다 길이가 긴지 계산
+            diff_len = prompt_length + tokens_to_generate - args.max_position_embeddings
+
+            # 넘는 길이만큼 prompt 짜른다
+            if diff_len > 0:
+                # 앞에서부터 짜른다
+                del prompt_tokens[:diff_len]
+                prompt_length = max(prompt_length - diff_len, 0)
+            
+            padding_size = min(samples_length, args.max_position_embeddings) - prompt_length
+            prompt_tokens.extend([tokenizer.eod] * padding_size)
+            truncated_prompts_length.append(prompt_length)
+            pad_size.append(padding_size)
+        prompts_length = truncated_prompts_length
+    else:
+        # Now update the list of list to be of the same size: samples_length.
+        for prompt_tokens, prompt_length in zip(prompts_tokens, prompts_length):
+            padding_size = samples_length - prompt_length
+            prompt_tokens.extend([tokenizer.eod] * padding_size)
 
     # Now we are in a structured format, we can convert to tensors.
     prompts_tokens_tensor = torch.cuda.LongTensor(prompts_tokens)
