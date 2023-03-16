@@ -28,8 +28,6 @@ def read_sh_config(fn):
                         var_name: var_value
                     }
 
-    print(config)
-
     return config
 
 
