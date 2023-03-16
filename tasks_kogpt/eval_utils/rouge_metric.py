@@ -17,8 +17,21 @@ class RougeScorer:
 
     def compute_rouge(self, predictions, references):
         scores = self.rouge_evaluator.get_scores(predictions, references)
-        #str_scores = self.format_rouge_scores(scores)
-        #self.save_rouge_scores(str_scores)
+        '''
+        Example:
+        ```
+        python
+        >>> from rouge_metric import RougeScorer
+        >>> rouge = RougeScorer()
+        >>> rouge.compute_rouge('안녕','안녕하세요')
+        {'rouge-1': {'f': 0.5714285714285715, 'p': 1.0, 'r': 0.4}, 'rouge-2': {'f': 0.4, 'p': 1.0, 'r': 0.25}, 'rouge-l': {'f': 0.5714285714285715, 'p': 1.0, 'r': 0.4}}
+        >>> rouge.compute_rouge('안녕','안녕하세요')['rouge-l']
+        {'f': 0.5714285714285715, 'p': 1.0, 'r': 0.4}
+        >>> rouge.compute_rouge('안녕','안녕하세요')['rouge-l'][f']
+        >>> rouge.compute_rouge('안녕','안녕하세요')['rouge-l']['f']
+        0.5714285714285715
+        ```
+        '''
         return scores
 
     def format_rouge_scores(self, scores):
