@@ -19,3 +19,4 @@ tokenizers==0.11.6
 torch
 tqdm==4.63.0
 transformers
+pecab
