@@ -23,7 +23,7 @@ if [[ "nsmc kobest_nsmc" == *"$TASK"* ]]; then
 elif [[ "kornli" == *"$TASK"* ]]; then
     EPOCHS="2"
 elif [[ "sft" == *"$TASK"* ]]; then
-    EPOCHS="16"
+    EPOCHS="3"
 else
     EPOCHS="10"
 fi

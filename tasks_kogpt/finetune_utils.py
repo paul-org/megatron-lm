@@ -83,6 +83,10 @@ def process_batch(batch):
             args.eod_mask_loss,
         )
 
+        # context loss mask for text generation
+        if args.task.lower() in CATEGORY2TASKS["text_generation"]:
+            for loss_mask_item, ctx_len in zip(loss_mask, batch['context_len']):
+                loss_mask_item[:ctx_len-1] = 0
         if args.fp16:
             attention_mask = attention_mask.half()
 
