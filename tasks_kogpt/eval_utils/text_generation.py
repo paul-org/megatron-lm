@@ -167,11 +167,12 @@ def calculate_correct_answers(name, model, dataloader, epoch):
     saved_global_batch_size = args.valid_global_batch_size
 
     # set seq_length
-    out_seq_length = args.seq_length
+    out_seq_length = args.out_seq_length
     ids = []
     labels = []
     predicts = []
     contexts = []
+    f1s = []
 
     with torch.no_grad():
 
@@ -213,13 +214,12 @@ def calculate_correct_answers(name, model, dataloader, epoch):
                     f1 = 0.0
                     print(f"{e} _id: {_id}, predict: '{predict}', label: '{label}'")
                     predict = "없음"
-
-
+                    
                 ids.append(_id)
                 contexts.append(context)
                 predicts.append(predict)
                 labels.append(label)
-                # f1s.append(f1)
+                f1s.append(f1)
 
         unwrapped_model.parallel_output = True  # ready to train
         model.train()  # ready for next epoch
