@@ -15,15 +15,14 @@ Pipfile
 /pip
 
 # logs
-/checkpoint
 /checkpoints
 /enroot_image
 /idx
-/outputs
-/samples
 /tensorboard
 logs/
+outputs/
 result/
+samples/
 
 # settings
 .devcontainer

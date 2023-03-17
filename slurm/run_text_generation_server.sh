@@ -1,6 +1,7 @@
 #!/bin/bash
 #SBATCH --job-name=serv_textgen
 #SBATCH --nodes=1
+#SBATCH --cpus-per-task=16
 #SBATCH --gpus-per-node=8
 #SBATCH --ntasks-per-node=8
 #SBATCH --output=logs/%j.%x.info.log
@@ -12,30 +13,31 @@ export WORLD_SIZE=$((SLURM_JOB_NUM_NODES * SLURM_GPUS_PER_NODE))
 TP=8
 PP=1
 
-CHECKPOINT_PATH=/t1data/checkpoints/gpt3_18B_2022.7.29_alibi
+CHECKPOINT_PATH=/t1data/project/checkpoints/gpt3_39B_2022.12.15/pp_merged
 
 LOG_PATH=$PWD/logs
 ENROOT_IMAGE_PATH=$PWD/enroot_image
 TOK_PATH=$PWD/tokenizer/kogpt_2021.8.6_tokenizer-102400.json
 
 run_cmd="python $PWD/tools/run_text_generation_server.py \
-       --tensor-model-parallel-size $TP \
-       --pipeline-model-parallel-size $PP \
-       --num-layers 40 \
-       --hidden-size 6144 \
-       --load $CHECKPOINT_PATH \
-       --num-attention-heads 48 \
-       --max-position-embeddings 1024 \
-       --tokenizer-type KoGPTTokenizer \
-       --fp16 \
-       --micro-batch-size 1 \
-       --seq-length 1024 \
-       --out-seq-length 128 \
-       --temperature 1.0 \
-       --tokenizer-type KoGPTTokenizer \
-       --vocab-file $TOK_PATH \
-       --top_p 0.9 \
-       --pos-embed alibi \
+        --tensor-model-parallel-size $TP \
+        --pipeline-model-parallel-size $PP \
+        --DDP-impl local \
+        --num-layers 48 \
+        --hidden-size 8192 \
+        --load $CHECKPOINT_PATH \
+        --num-attention-heads 64 \
+        --max-position-embeddings 2048 \
+        --seq-length 2048 \
+        --out-seq-length 256 \
+        --pos-embed sinusoidal \
+        --tokenizer-type KoGPTTokenizer \
+        --bf16 \
+        --micro-batch-size 1 \
+        --tokenizer-type KoGPTTokenizer \
+        --vocab-file $TOK_PATH \
+        --temperature 1.0 \
+        --top_k 1 \
        --seed 42 "
 
 srun -l \

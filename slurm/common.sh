@@ -1,0 +1,13 @@
+export MASTER_ADDR=`hostname -i | cut -d' ' -f1`
+export MASTER_PORT=`comm -23 <(seq 49152 65535 | sort) <(ss -Htan | awk '{print $4}' | cut -d':' -f2 | sort -u) | shuf | head -n 1`
+export WORLD_SIZE=$((SLURM_JOB_NUM_NODES * SLURM_GPUS_PER_NODE))
+
+# for sequence parallelism
+export CUDA_DEVICE_MAX_CONNECTIONS=1
+
+LOG_PATH=$PWD/logs
+ENROOT_IMAGE_PATH=$PWD/enroot_image
+CHECKPOINT_PATH=$PWD/checkpoints/$SLURM_JOB_ID.$SLURM_JOB_NAME
+IDX_PATH=$PWD/idx
+TOK_PATH=$PWD/tokenizer/kogpt_2021.8.6_tokenizer-102400.json
+TENSORBOARD_PATH=$PWD/tensorboard/$SLURM_JOB_ID.$SLURM_JOB_NAME

@@ -2,15 +2,8 @@
 #SBATCH --output=tasks_kogpt/logs/%j.%x.info.log
 #SBATCH --error=tasks_kogpt/logs/%j.%x.error.log
 
-export MASTER_ADDR=`hostname -i | cut -d' ' -f1`
-export MASTER_PORT=`comm -23 <(seq 49152 65535 | sort) <(ss -Htan | awk '{print $4}' | cut -d':' -f2 | sort -u) | shuf | head -n 1`
-
-export UCX_TLS=rc
-export NCCL_DEBUG=WARN
-export NCCL_IGNORE_CPU_AFFINITY=1
-export NCCL_SOCKET_IFNAME=bond0
-export NCCL_MIN_NCHANNELS=16
-export NCCL_BUFFSIZE=4194304
+source $PWD/slurm/common.sh
+source $PWD/slurm/platform/titan.sh
 
 MODEL_SIZE=$1
 DATA_VERSION=$2
@@ -42,8 +35,9 @@ echo WORLD_SIZE:$WORLD_SIZE
 echo $run_cmd
 
 srun -l \
+    --no-container-mount-home \
     --container-image="$ENROOT_IMAGE_PATH/megatron+22.11.sqsh" \
-    --container-mounts="/t1data:/t1data,/tmp/enroot-data/user-$UID:/tmp" \
+    --container-mounts=$MOUNT \
     --output=$PPL_LOG_PATH/%j.%x.log \
     sh -c "$run_cmd"
 set +x
