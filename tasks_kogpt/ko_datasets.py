@@ -97,7 +97,7 @@ class KoDatasets(object):
                 f"task '{task}' is not defined. please add the task into 'tasks_kogpt/common.py'."
             )
         return datasets.load_dataset(
-            loader_path, task, split=split, download_mode=download_mode
+            loader_path, task, split=split, download_mode=download_mode, cache_dir="/t1data/users/luke/.cache/huggingface"
         )
 
     @staticmethod

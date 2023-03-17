@@ -168,19 +168,20 @@ def calculate_correct_answers(name, model, dataloader, epoch):
 
     # set seq_length
     out_seq_length = args.seq_length
-
     ids = []
     labels = []
     predicts = []
     contexts = []
-    f1s = []
 
     with torch.no_grad():
+
         for batch in tqdm(
             dataloader,
             desc=f"calculate_correct_answers {args.task} epoch {epoch+1}/{args.epochs}",
         ):
+            
             # batch text generation with greedy decoding
+            # print(f'batch["context"] out:{batch["context"]}')
             generated = generate(
                 unwrapped_eval_model, batch["context"], out_seq_length, top_k_sampling=1
             )
@@ -213,11 +214,12 @@ def calculate_correct_answers(name, model, dataloader, epoch):
                     print(f"{e} _id: {_id}, predict: '{predict}', label: '{label}'")
                     predict = "없음"
 
+
                 ids.append(_id)
                 contexts.append(context)
                 predicts.append(predict)
                 labels.append(label)
-                f1s.append(f1)
+                # f1s.append(f1)
 
         unwrapped_model.parallel_output = True  # ready to train
         model.train()  # ready for next epoch
@@ -282,7 +284,6 @@ def calculate_correct_answers(name, model, dataloader, epoch):
                         "f1": f1 * 100,
                     }
                 )
-                # metric_file.append_to_tsv(row)
                 try:
                     with open(
                         args.valid_predict_file.replace(
@@ -294,7 +295,6 @@ def calculate_correct_answers(name, model, dataloader, epoch):
                         f.write(json.dumps(row, ensure_ascii=False) + "\n")  # for
                 except:
                     pass
-
             fewshot_info = f"k={args.fewshot_k}" if args.fewshot_k else ""
             print(
                 f" > |epoch: {epoch+1}| metrics for {name} {fewshot_info}"

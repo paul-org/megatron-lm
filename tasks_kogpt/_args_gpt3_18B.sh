@@ -49,6 +49,7 @@ else
 fi
 
 MODEL_ARGS="\
+    --save-interval 3000 \
     --pretrained-checkpoint $PRETRAINED_CHECKPOINT \
     --tensor-model-parallel-size $TP \
     --pipeline-model-parallel-size $PP \
@@ -58,7 +59,8 @@ MODEL_ARGS="\
     --num-layers 40 \
     --hidden-size 6144 \
     --num-attention-heads 48 \
-    --seq-length 200 \
+    --seq-length 1024 \
+    --out-seq-length 200 \
     --max-position-embeddings 1024 \
     --pos-embed sinusoidal \
     --no-gradient-accumulation-fusion \
