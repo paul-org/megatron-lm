@@ -23,12 +23,12 @@ else
 fi
 
 ENROOT_IMAGE_PATH=$DIR/enroot_image
-if [ ! -f "$ENROOT_IMAGE_PATH/megatron+22.03.sqsh" ]; then
+if [ ! -f "$ENROOT_IMAGE_PATH/megatron+22.11.sqsh" ]; then
     echo "enroot import dockerd://megatron:0.2"
     mkdir -p $ENROOT_IMAGE_PATH
-    enroot import --output $ENROOT_IMAGE_PATH/megatron+22.03.sqsh dockerd://megatron:0.2
+    enroot import --output $ENROOT_IMAGE_PATH/megatron+22.11.sqsh dockerd://megatron:0.2
 else
-    echo "$ENROOT_IMAGE_PATH/megatron+22.03.sqsh exists"
+    echo "$ENROOT_IMAGE_PATH/megatron+22.11.sqsh exists"
 fi
 
 # download slurm data

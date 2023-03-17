@@ -79,7 +79,7 @@ options=" \
     $MODEL_ARGS $FINETUNE_LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS $ADDITIONAL_ARGS"
 
 MOUNT="/t1data/com-lib/nvidia/hpcx/hpcx-v2.10-gcc-MLNX_OFED_LINUX-5-redhat8-cuda11-gdrcopy2-nccl2.11-x86_64:/opt/hpcx,/t1data:/t1data"
-run_cmd=". /opt/hpcx/hpcx-init.sh && hpcx_load && PWD=$PWD /opt/conda/bin/python -u ${PWD}/tasks_kogpt/main.py ${options} ${@:8}"
+run_cmd=". /opt/hpcx/hpcx-init.sh && hpcx_load && PWD=$PWD python -u ${PWD}/tasks_kogpt/main.py ${options} ${@:8}"
 
 echo $run_cmd
 

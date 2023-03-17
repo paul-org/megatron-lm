@@ -40,7 +40,7 @@ run_cmd="python $PWD/tools/run_text_generation_server.py \
 
 srun -l \
      --no-container-mount-home \
-     --container-image="$ENROOT_IMAGE_PATH/megatron+22.03.sqsh" \
+     --container-image="$ENROOT_IMAGE_PATH/megatron+22.11.sqsh" \
      --container-mounts="/t1data:/t1data,/tmp/enroot-data/user-$UID:/tmp" \
      --output=$LOG_PATH/%j.%x.log \
      sh -c "$run_cmd"

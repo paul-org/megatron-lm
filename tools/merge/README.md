@@ -13,7 +13,7 @@ aws s3 cp s3://skt-lsl-apne2/model/gpt3_125M_0.1.6/ ~/Megatron-LM/checkpoints/gp
 Locate Enroot Image file:
 
 ```sh
-~/Megatron-LM/enroot_image/megatron+22.03.sqsh
+~/Megatron-LM/enroot_image/megatron+22.11.sqsh
 ```
 
 ## Run

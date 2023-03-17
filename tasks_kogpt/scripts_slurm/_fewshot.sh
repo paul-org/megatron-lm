@@ -65,14 +65,14 @@ options=" \
     $EVAL_MODEL_ARGS"
 
 MOUNT="/t1data/com-lib/nvidia/hpcx/hpcx-v2.10-gcc-MLNX_OFED_LINUX-5-redhat8-cuda11-gdrcopy2-nccl2.11-x86_64:/opt/hpcx,/t1data:/t1data"
-run_cmd=". /opt/hpcx/hpcx-init.sh && hpcx_load && PWD=$PWD /opt/conda/bin/python -u ${PWD}/tasks_kogpt/main.py ${options} ${@:6}"
+run_cmd=". /opt/hpcx/hpcx-init.sh && hpcx_load && PWD=$PWD python -u ${PWD}/tasks_kogpt/main.py ${options} ${@:6}"
 
 echo $run_cmd
 
 srun -l \
     --mpi=pmix --exclusive \
     --container-workdir="$HOME/Megatron-LM" \
-    --container-image="$ENROOT_IMAGE_PATH/megatron+22.03.sqsh" \
+    --container-image="$ENROOT_IMAGE_PATH/megatron+22.11.sqsh" \
     --container-mounts="${MOUNT}" \
     --output=$LOG_PATH/%j.%x.log \
     bash -c "$run_cmd"

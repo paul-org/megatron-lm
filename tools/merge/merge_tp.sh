@@ -69,7 +69,7 @@ options=" \
     --target-pipeline-model-parallel-size 1 \
     --fp16"
 
-run_cmd="PYTHONPATH=$PWD /opt/conda/bin/python -u $PWD/tools/merge/merge_tp_partitions.py ${options}"
+run_cmd="PYTHONPATH=$PWD python -u $PWD/tools/merge/merge_tp_partitions.py ${options}"
 
 echo $run_cmd
 
@@ -79,7 +79,7 @@ ENROOT_IMAGE_PATH=$PWD/enroot_image
 if command -v srun &> /dev/null; then
     srun -l \
         --no-container-mount-home \
-        --container-image="$ENROOT_IMAGE_PATH/megatron+22.03.sqsh" \
+        --container-image="$ENROOT_IMAGE_PATH/megatron+22.11.sqsh" \
         --container-mounts="/t1data:/t1data" \
         --output=$LOG_PATH/%j.%x.log \
         bash -c "$run_cmd"

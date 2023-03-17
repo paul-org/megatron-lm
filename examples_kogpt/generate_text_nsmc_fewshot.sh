@@ -20,7 +20,7 @@ CHECKPOINT_PATH=checkpoints/gpt3_8B_2.5
 SAMPLE_INPUT_FILE=$PWD/tasks/nsmc/samples/fewshot_samples.in.txt
 SAMPLE_OUTPUT_FILE=$PWD/tasks/nsmc/samples/fewshot_samples.out.txt
 
-python /opt/conda/lib/python3.8/site-packages/torch/distributed/launch.py $DISTRIBUTED_ARGS tools/generate_samples_gpt.py \
+python -m torch.distributed.launch $DISTRIBUTED_ARGS tools/generate_samples_gpt.py \
        --tokenizer-type KoGPTTokenizer \
        --vocab-file $TOK_PATH  \
        --tensor-model-parallel-size $TENSOR_MP_SIZE \
