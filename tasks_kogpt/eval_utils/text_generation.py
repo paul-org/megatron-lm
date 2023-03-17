@@ -7,7 +7,7 @@ import numpy as np
 from tqdm import tqdm
 from collections import OrderedDict
 from sklearn.metrics import accuracy_score
-from rouge import Rouge
+from rouge_metric import RougeScorer
 
 from megatron import get_args
 from megatron import print_rank_0
@@ -194,9 +194,7 @@ def calculate_correct_answers(name, model, dataloader, epoch):
                     predict = "없음"
 
                 try:
-                    f1 = Rouge().get_scores([predict], [label], avg=True,)[
-                        "rouge-l"
-                    ]["f"]
+                    f1 = RougeScorer().compute_rouge([predict], [label])
                 except ValueError as e:
                     f1 = 0.0
                     print(f"{e} _id: {_id}, predict: '{predict}', label: '{label}'")
@@ -215,7 +213,7 @@ def calculate_correct_answers(name, model, dataloader, epoch):
 
 	    # Reduce.
         if mpu.is_pipeline_last_stage():
-            rouge = Rouge()
+            rouge = RougeScorer()
             if args.valid_predict_file:
                 args.valid_predict_file = re.sub(
                     "\.e\d+\.", f".e{epoch + 1:02d}.", args.valid_predict_file
@@ -224,7 +222,7 @@ def calculate_correct_answers(name, model, dataloader, epoch):
                 predict_dict = [
                     {
                         "id": int(_id),
-                        "f1": rouge.get_scores([_predict], [_label], avg=True,)[
+                        "f1": rouge.compute_rouge([_predict], [_label])[
                             "rouge-l"
                         ]["f"],
                         "label": str(_label),
@@ -240,7 +238,7 @@ def calculate_correct_answers(name, model, dataloader, epoch):
                         f.write(json.dumps(line, ensure_ascii=False) + "\n") # for
 
             accuracy = accuracy_score(predicts, labels)
-            scores = rouge.get_scores(predicts, labels, avg=True)["rouge-l"]
+            scores = rouge.compute_rouge(predicts, labels)["rouge-l"]
             precision, recall, f1 = scores["p"], scores["r"], scores["f"]
 
             metrics = {
