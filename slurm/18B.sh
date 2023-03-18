@@ -1,6 +1,6 @@
 #!/bin/bash
-#SBATCH --job-name=18B-2022.7.29
-#SBATCH --nodes=32
+#SBATCH --job-name=18B
+#SBATCH --nodes=64
 #SBATCH --cpus-per-task=16
 #SBATCH --gpus-per-node=8
 #SBATCH --ntasks-per-node=8
@@ -11,7 +11,7 @@ source $PWD/slurm/common.sh
 source $PWD/slurm/platform/titan.sh
 source $PWD/slurm/dataset/2022.12.15.sh
 
-export NCCL_DEBUG=INFO
+export NCCL_DEBUG=WARN
 
 options=" \
     --tensor-model-parallel-size 8 \
@@ -19,12 +19,12 @@ options=" \
     --num-layers 40 \
     --hidden-size 6144 \
     --num-attention-heads 48 \
-    --seq-length 1024 \
-    --max-position-embeddings 1024 \
-    --pos-embed alibi \
+    --seq-length 2048 \
+    --max-position-embeddings 2048 \
+    --pos-embed sinusoidal \
     --micro-batch-size 2 \
     --global-batch-size 2048 \
-    --rampup-batch-size 64 64 $RAMPUP_SAMPLES \
+    --rampup-batch-size 128 128 $RAMPUP_SAMPLES \
     --train-samples $TRAIN_SAMPLES \
     --lr-decay-samples $LR_DECAY_SAMPLES \
     --lr-warmup-fraction 0.01 \
@@ -53,10 +53,9 @@ options=" \
 	--init-method-std 0.006 \
     --tensorboard-dir $TENSORBOARD_PATH \
     --fp16 \
+    --DDP-impl local \
     --sequence-parallel \
-    --DDP-impl torch \
     --recompute-activations \
-    --num-workers 1 \
     "
 
 run_cmd="$RUN_PREFIX PWD=$PWD python -u ${PWD}/pretrain_gpt.py ${options} $@"
