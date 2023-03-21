@@ -2,7 +2,8 @@
 
 # Finetuning
 GPUS_PER_NODE=8
-NNODES=2
+# NNODES=2
+NNODES=4
 WORLD_SIZE=$(($GPUS_PER_NODE * $NNODES))
 PRETRAINED_CHECKPOINT="$PWD/checkpoints/gpt3_39B_${DATA_VERSION}"
 TP=8
@@ -33,6 +34,8 @@ MICRO_BATCH_SIZE="4"
 VALID_MICRO_BATCH_SIZE=$MICRO_BATCH_SIZE
 if [ "$TASK" == "klue_mrc" ]; then
     ACTIVATION_CHECKPOINTING_ARGS=""
+elif [ "$TASK" == "sft" ]; then
+    ACTIVATION_CHECKPOINTING_ARGS=""
 else
     ACTIVATION_CHECKPOINTING_ARGS="--recompute-granularity full --recompute-method uniform"
 fi
@@ -49,8 +52,9 @@ MODEL_ARGS="\
     --num-layers 48 \
     --hidden-size 8192 \
     --num-attention-heads 64 \
-    --seq-length 1024 \
-    --max-position-embeddings 1024 \
+    --seq-length 2048 \
+    --out-seq-length 200 \
+    --max-position-embeddings 2048 \
     --pos-embed sinusoidal \
     --no-gradient-accumulation-fusion \
     --bf16"

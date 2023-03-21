@@ -19,7 +19,7 @@ from megatron.logger import MLFlowLogger
 from tasks_kogpt.ko_datasets import KoDatasets
 from tasks_kogpt.finetune_utils import build_data_loader
 from tasks_kogpt.utils.metric_file import MetricFile
-from megatron.text_generation import generate, beam_search
+from megatron.text_generation import generate
 
 from torch.nn.parallel.distributed import DistributedDataParallel as torchDDP
 from megatron.model import DistributedDataParallel as LocalDDP
@@ -97,7 +97,7 @@ class TextGenerationDataset(Dataset):
                 "label_text": str(label_text),  # label only (logest answer)
                 "label_tokens_len": int(len(label_tokens)),
                 "end_of_token_index": int(end_of_token_index),
-                "answers": str(row["label"]), # label text answers concat with [SEP]
+                "answers": str(row["label"]),  # label text answers concat with [SEP]
             }
             samples.append(sample)
 
@@ -134,14 +134,18 @@ def accuracy_func_provider(single_dataset_provider):
         print_rank_last("calculating metrics ...")
 
         if output_predictions:
-            assert mpu.get_data_parallel_world_size() == 1
+            # assert mpu.get_data_parallel_world_size() == 1 # for DP
             named_predictions = []
             names = "predictions"
         for name, dataloader in dataloaders:
-            if args.task == "klue_mrc":
-                output = calculate_squad_correct_answers(name, model, dataloader, epoch) # for klue mrc
+            if args.task in ["klue_mrc"]:
+                output = calculate_squad_correct_answers(
+                    name, model, dataloader, epoch
+                )  # for klue mrc
             else:
-                output = calculate_correct_answers(name, model, dataloader, epoch) # for other generation task
+                output = calculate_correct_answers(
+                    name, model, dataloader, epoch
+                )  # for other generation task
 
     return metrics_func
 
@@ -156,15 +160,14 @@ def calculate_correct_answers(name, model, dataloader, epoch):
     # unwrap model: DistributedDataParallel -> Float16Module -> GPT3Model
     unwrapped_model = unwrap_model(model, (torchDDP, LocalDDP, Float16Module))
     unwrapped_model.parallel_output = False  # ready to generate text
+    unwrapped_eval_model = unwrap_model(model, (torchDDP, LocalDDP))
     model.eval()
-
     # args setting for text generation
     saved_micro_batch_size = args.valid_micro_batch_size
     saved_global_batch_size = args.valid_global_batch_size
 
     # set seq_length
-    out_seq_length = args.seq_length
-
+    out_seq_length = args.out_seq_length
     ids = []
     labels = []
     predicts = []
@@ -172,15 +175,27 @@ def calculate_correct_answers(name, model, dataloader, epoch):
     f1s = []
 
     with torch.no_grad():
+
         for batch in tqdm(
             dataloader,
             desc=f"calculate_correct_answers {args.task} epoch {epoch+1}/{args.epochs}",
         ):
+            
             # batch text generation with greedy decoding
-            generated = generate(model, batch['context'], out_seq_length, top_k_sampling=1)
+            # print(f'batch["context"] out:{batch["context"]}')
+            generated = generate(
+                unwrapped_eval_model, batch["context"], out_seq_length, top_k_sampling=1
+            )
 
             # decoding
-            for i, (_id, label, context, context_len) in enumerate(zip(batch['id'], batch['label_text'], batch['context'], batch['context_len'])):
+            for i, (_id, label, context, context_len) in enumerate(
+                zip(
+                    batch["id"],
+                    batch["label_text"],
+                    batch["context"],
+                    batch["context_len"],
+                )
+            ):
                 decode_tokens = generated[0][i].tolist()
 
                 # beam search case, input batch_size should be 1
@@ -199,19 +214,19 @@ def calculate_correct_answers(name, model, dataloader, epoch):
                     f1 = 0.0
                     print(f"{e} _id: {_id}, predict: '{predict}', label: '{label}'")
                     predict = "없음"
-
+                    
                 ids.append(_id)
                 contexts.append(context)
                 predicts.append(predict)
                 labels.append(label)
                 f1s.append(f1)
 
-        unwrapped_model.parallel_output = True # ready to train
+        unwrapped_model.parallel_output = True  # ready to train
         model.train()  # ready for next epoch
         args.valid_micro_batch_size = saved_micro_batch_size
         args.valid_global_batch_size = saved_global_batch_size
 
-	    # Reduce.
+        # Reduce.
         if mpu.is_pipeline_last_stage():
             rouge = RougeScorer()
             if args.valid_predict_file:
@@ -233,9 +248,9 @@ def calculate_correct_answers(name, model, dataloader, epoch):
                         ids, labels, predicts, contexts
                     )
                 ]
-                with open(args.valid_predict_file, "w", encoding='utf8') as f:
+                with open(args.valid_predict_file, "w", encoding="utf8") as f:
                     for line in sorted(predict_dict, key=lambda x: x["id"]):
-                        f.write(json.dumps(line, ensure_ascii=False) + "\n") # for
+                        f.write(json.dumps(line, ensure_ascii=False) + "\n")  # for
 
             accuracy = accuracy_score(predicts, labels)
             scores = rouge.compute_rouge(predicts, labels)["rouge-l"]
@@ -247,7 +262,7 @@ def calculate_correct_answers(name, model, dataloader, epoch):
                 "val_rouge_l_recall": recall,
                 "val_rouge_l_f1": f1,
             }
-            print(f"metrics:{metrics}") # for debug
+            print(f"metrics:{metrics}")  # for debug
             MLFlowLogger.log_metrics(metrics, step=epoch)
 
             if args.valid_metric_file:
@@ -269,8 +284,17 @@ def calculate_correct_answers(name, model, dataloader, epoch):
                         "f1": f1 * 100,
                     }
                 )
-                metric_file.append_to_tsv(row)
-
+                try:
+                    with open(
+                        args.valid_predict_file.replace(
+                            ".jsonl", "." + str(row["epoch"]) + ".metric.jsonl"
+                        ),
+                        "w",
+                        encoding="utf8",
+                    ) as f:
+                        f.write(json.dumps(row, ensure_ascii=False) + "\n")  # for
+                except:
+                    pass
             fewshot_info = f"k={args.fewshot_k}" if args.fewshot_k else ""
             print(
                 f" > |epoch: {epoch+1}| metrics for {name} {fewshot_info}"

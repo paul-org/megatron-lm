@@ -180,7 +180,7 @@ class MegatronGenerate(Resource):
 
             if not no_log:
                 print("request IP: " + str(request.remote_addr))
-                print(json.dumps(request.get_json()),flush=True)
+                print(json.dumps(request.get_json(), ensure_ascii=False),flush=True)
                 print("start time: ", datetime.datetime.now())
 
             try:

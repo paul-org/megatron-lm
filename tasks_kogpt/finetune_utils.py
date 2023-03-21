@@ -83,6 +83,10 @@ def process_batch(batch):
             args.eod_mask_loss,
         )
 
+        # context loss mask for text generation
+        if args.task.lower() in CATEGORY2TASKS["text_generation"]:
+            for loss_mask_item, ctx_len in zip(loss_mask, batch['context_len']):
+                loss_mask_item[:ctx_len-1] = 0
         if args.fp16:
             attention_mask = attention_mask.half()
 
@@ -289,7 +293,7 @@ def _train(
             task_type = "fewshot"
 
     print_rank_0("initializing mlflow")
-    use_last_rank = args.task not in ["klue_mrc"]
+    use_last_rank = args.task not in ["klue_mrc", "sft"]
     MLFlowLogger.initialize(f"GLM {task_type} {args.task}", use_last_rank=use_last_rank)
     print_rank_0("initializing mlflow done")
     if args.iteration == 0:

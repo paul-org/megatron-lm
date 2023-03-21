@@ -75,6 +75,7 @@ options=" \
     --micro-batch-size $MICRO_BATCH_SIZE \
     --valid-micro-batch-size $VALID_MICRO_BATCH_SIZE \
     --num-workers 1 \
+    --save $CHECKPOINT_PATH \
     $MODEL_ARGS $FINETUNE_LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS $ADDITIONAL_ARGS"
 
 MOUNT="/t1data/com-lib/nvidia/hpcx/hpcx-v2.10-gcc-MLNX_OFED_LINUX-5-redhat8-cuda11-gdrcopy2-nccl2.11-x86_64:/opt/hpcx,/t1data:/t1data"
@@ -85,7 +86,7 @@ echo $run_cmd
 srun -l \
     --mpi=pmix --exclusive \
     --container-workdir="$HOME/Megatron-LM" \
-    --container-image="$ENROOT_IMAGE_PATH/megatron+22.03.sqsh" \
+    --container-image="$ENROOT_IMAGE_PATH/megatron+22.11.sqsh" \
     --container-mounts="${MOUNT}" \
     --output=$LOG_PATH/%j.%x.log \
     bash -c "$run_cmd"

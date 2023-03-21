@@ -32,6 +32,10 @@ EVAL_DISTRIBUTED_ARGS="--nproc_per_node $EVAL_GPUS_PER_NODE \
 if [ "$TASK" == "klue_mrc" ]; then
     MICRO_BATCH_SIZE="8"
     ACTIVATION_CHECKPOINTING_ARGS=""
+elif [ "$TASK" == "sft" ]; then
+    # MICRO_BATCH_SIZE="16"
+    MICRO_BATCH_SIZE="8"
+    ACTIVATION_CHECKPOINTING_ARGS=""
 else
     MICRO_BATCH_SIZE="16"
     ACTIVATION_CHECKPOINTING_ARGS="--recompute-granularity full --recompute-method uniform"
@@ -39,6 +43,7 @@ fi
 VALID_MICRO_BATCH_SIZE="16"
 
 MODEL_ARGS="\
+    --save-interval 2000 \
     --pretrained-checkpoint $PRETRAINED_CHECKPOINT \
     --tensor-model-parallel-size $TP \
     --pipeline-model-parallel-size $PP \
@@ -49,6 +54,7 @@ MODEL_ARGS="\
     --hidden-size 2048 \
     --num-attention-heads 16 \
     --seq-length 1024 \
+    --out-seq-length 200 \
     --max-position-embeddings 1024 \
     --pos-embed sinusoidal \
     --no-gradient-accumulation-fusion \
