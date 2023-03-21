@@ -61,7 +61,6 @@ echo "OPENBLAS_NUM_THREADS: $OPENBLAS_NUM_THREADS"
 echo "LOG_PATH: $LOG_PATH"
 echo "ENROOT_IMAGE_PATH: $ENROOT_IMAGE_PATH"
 
-# --valid-interval 6000 \
 options=" \
     --date $JOB_GROUP \
     --task $TASK \
@@ -87,7 +86,7 @@ echo $run_cmd
 srun -l \
     --mpi=pmix --exclusive \
     --container-workdir="$HOME/Megatron-LM" \
-    --container-image="$ENROOT_IMAGE_PATH/megatron+22.03.sqsh" \
+    --container-image="$ENROOT_IMAGE_PATH/megatron+22.11.sqsh" \
     --container-mounts="${MOUNT}" \
     --output=$LOG_PATH/%j.%x.log \
     bash -c "$run_cmd"
