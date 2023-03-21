@@ -70,8 +70,8 @@ EVAL_MODEL_ARGS="\
     --num-layers 48 \
     --hidden-size 8192 \
     --num-attention-heads 64 \
-    --seq-length 1024 \
-    --max-position-embeddings 1024 \
+    --seq-length 2048 \
+    --max-position-embeddings 2048 \
     --pos-embed sinusoidal \
     --no-load-optim \
     --no-load-rng \

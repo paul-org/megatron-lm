@@ -60,7 +60,7 @@ EVAL_MODEL_ARGS="\
     --tensor-model-parallel-size $EVAL_TP \
     --pipeline-model-parallel-size $EVAL_PP \
     $ACTIVATION_CHECKPOINTING_ARGS \
-    --DDP-impl torch \
+    --DDP-impl local \
     --tokenizer-type KoGPTTokenizer \
     --vocab-file $PWD/tokenizer/kogpt_2021.8.6_tokenizer-102400.json \
     --num-layers 36 \

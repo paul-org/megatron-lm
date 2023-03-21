@@ -7,17 +7,12 @@
 #SBATCH --output=logs/%j.%x.info.log
 #SBATCH --error=logs/%j.%x.error.log
 
-export MASTER_ADDR=`hostname -i | cut -d' ' -f1`
-export MASTER_PORT=`comm -23 <(seq 49152 65535 | sort) <(ss -Htan | awk '{print $4}' | cut -d':' -f2 | sort -u) | shuf | head -n 1`
-export WORLD_SIZE=$((SLURM_JOB_NUM_NODES * SLURM_GPUS_PER_NODE))
+source $PWD/slurm/common.sh
+
 TP=8
 PP=1
 
 CHECKPOINT_PATH=/t1data/project/checkpoints/gpt3_39B_2022.12.15/pp_merged
-
-LOG_PATH=$PWD/logs
-ENROOT_IMAGE_PATH=$PWD/enroot_image
-TOK_PATH=$PWD/tokenizer/kogpt_2021.8.6_tokenizer-102400.json
 
 run_cmd="python $PWD/tools/run_text_generation_server.py \
         --tensor-model-parallel-size $TP \
@@ -38,7 +33,7 @@ run_cmd="python $PWD/tools/run_text_generation_server.py \
         --vocab-file $TOK_PATH \
         --temperature 1.0 \
         --top_k 1 \
-       --seed 42 "
+        --seed 42 "
 
 srun -l \
      --no-container-mount-home \
