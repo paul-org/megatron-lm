@@ -5,7 +5,7 @@ import itertools
 import collections
 import pkg_resources  # pip install py-rouge
 from io import open
-from pecab import Pecab
+from pecab import PeCab
 
 class Rouge:
     DEFAULT_METRICS = {"rouge-n"}
@@ -58,7 +58,7 @@ class Rouge:
 
         self.use_tokenizer = use_tokenizer
         if use_tokenizer:
-            self.tokenizer = Pecab()
+            self.tokenizer = PeCab()
 
 
         self.apply_avg = apply_avg
