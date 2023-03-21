@@ -58,7 +58,7 @@ echo WORLD_SIZE:$WORLD_SIZE
 echo $run_cmd
 
 srun -l \
-    --container-image="$ENROOT_IMAGE_PATH/megatron+22.03.sqsh" \
+    --container-image="$ENROOT_IMAGE_PATH/megatron+22.11.sqsh" \
     --container-mounts="/t1data:/t1data,/tmp/enroot-data/user-$UID:/tmp" \
     --output=$LOG_PATH/%j.$MODEL_SIZE.$TASK.fewshot.k$FEWSHOT_K.log \
     sh -c "$run_cmd"

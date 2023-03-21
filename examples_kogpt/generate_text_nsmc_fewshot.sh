@@ -9,9 +9,9 @@ PIPELINE_MP_SIZE=1
 
 DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
                   --nnodes $NNODES \
-                  --node_rank 0 \
-                  --master_addr localhost \
-                  --master_port 6000"
+                  --rdzv_id 42 \
+                  --rdzv_backend=c10d \
+                  --rdzv_endpoint localhost:6000"
 
 # fix below paths
 TOK_PATH=tokenizer/kogpt2.5.0_tokenizer-51200.json
@@ -20,7 +20,7 @@ CHECKPOINT_PATH=checkpoints/gpt3_8B_2.5
 SAMPLE_INPUT_FILE=$PWD/tasks/nsmc/samples/fewshot_samples.in.txt
 SAMPLE_OUTPUT_FILE=$PWD/tasks/nsmc/samples/fewshot_samples.out.txt
 
-python /opt/conda/lib/python3.8/site-packages/torch/distributed/launch.py $DISTRIBUTED_ARGS tools/generate_samples_gpt.py \
+torchrun $DISTRIBUTED_ARGS tools/generate_samples_gpt.py \
        --tokenizer-type KoGPTTokenizer \
        --vocab-file $TOK_PATH  \
        --tensor-model-parallel-size $TENSOR_MP_SIZE \

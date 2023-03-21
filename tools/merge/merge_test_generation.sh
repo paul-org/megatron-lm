@@ -51,7 +51,7 @@ options=" \
     --max-position-embeddings 1024 \
     --micro-batch-size 1 \
     --load $CHECKPOINT_PATH \
-    --DDP-impl torch \
+    --DDP-impl local \
     --pipeline-model-parallel-size 1 \
     --fp16 \
     --genfile $PWD/unconditional_samples.json \
@@ -67,7 +67,7 @@ echo $run_cmd
 # bash -c "$run_cmd"
 
 srun -l \
-    --container-image="$ENROOT_IMAGE_PATH/megatron+22.03.sqsh" \
+    --container-image="$ENROOT_IMAGE_PATH/megatron+22.11.sqsh" \
     --container-mounts="/t1data:/t1data" \
     --output=$LOG_PATH/%j.merge.e$EPOCHS.log \
     sh -c "$run_cmd"

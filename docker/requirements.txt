@@ -7,7 +7,8 @@ ninja==1.10.2.3
 nltk==3.7
 numpy==1.22.3
 pandas
-protobuf==3.19.4
+pecab
+protobuf
 pybind11==2.9.1
 regex
 requests==2.27.1
@@ -19,4 +20,3 @@ tokenizers==0.11.6
 torch
 tqdm==4.63.0
 transformers
-pecab

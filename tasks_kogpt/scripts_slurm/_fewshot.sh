@@ -3,16 +3,8 @@
 #SBATCH --output=tasks_kogpt/logs/%j.%x.info.log
 #SBATCH --error=tasks_kogpt/logs/%j.%x.error.log
 
-export MASTER_ADDR=$(hostname -i | cut -d' ' -f1)
-export MASTER_PORT=$(comm -23 <(seq 49152 65535 | sort) <(ss -Htan | awk '{print $4}' | cut -d':' -f2 | sort -u) | shuf | head -n 1)
-export WORLD_SIZE=$((SLURM_JOB_NUM_NODES * SLURM_GPUS_PER_NODE))
-
-export UCX_TLS=rc
-export NCCL_DEBUG=WARN
-export NCCL_IGNORE_CPU_AFFINITY=1
-export NCCL_SOCKET_IFNAME=bond0
-export NCCL_MIN_NCHANNELS=16
-export NCCL_BUFFSIZE=4194304
+source $PWD/slurm/common.sh
+source $PWD/slurm/platform/titan.sh
 
 MODEL_SIZE=$1
 DATA_VERSION=$2
@@ -64,15 +56,15 @@ options=" \
     --num-workers 1 \
     $EVAL_MODEL_ARGS"
 
-MOUNT="/t1data/com-lib/nvidia/hpcx/hpcx-v2.10-gcc-MLNX_OFED_LINUX-5-redhat8-cuda11-gdrcopy2-nccl2.11-x86_64:/opt/hpcx,/t1data:/t1data"
-run_cmd=". /opt/hpcx/hpcx-init.sh && hpcx_load && PWD=$PWD /opt/conda/bin/python -u ${PWD}/tasks_kogpt/main.py ${options} ${@:6}"
+run_cmd="$RUN_PREFIX PWD=$PWD python -u ${PWD}/tasks_kogpt/main.py ${options} ${@:6}"
 
 echo $run_cmd
 
 srun -l \
     --mpi=pmix --exclusive \
+    --no-container-mount-home \
     --container-workdir="$HOME/Megatron-LM" \
-    --container-image="$ENROOT_IMAGE_PATH/megatron+22.03.sqsh" \
+    --container-image="$ENROOT_IMAGE_PATH/megatron+22.11.sqsh" \
     --container-mounts="${MOUNT}" \
     --output=$LOG_PATH/%j.%x.log \
     bash -c "$run_cmd"

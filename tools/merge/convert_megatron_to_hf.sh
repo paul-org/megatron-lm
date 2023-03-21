@@ -46,15 +46,15 @@ echo "MODEL_PATH: $MODEL_PATH"
 echo "CHECKPOINT_PATH: $CHECKPOINT_PATH"
 
 run_cmd="export PYTHONPATH=$PWD:$PYTHONPATH && \
-    /opt/conda/bin/python $PWD/tools/merge/build_hf_config.py $PWD/tools/merge/args_models.sh ${CONFIG_FN} ${MODEL_SIZE}
-    /opt/conda/bin/python -u $PWD/tools/merge/convert_megatron_gpt2_checkpoint.py ${CHECKPOINT_PATH}/model_optim_rng.pt \
+    python $PWD/tools/merge/build_hf_config.py $PWD/tools/merge/args_models.sh ${CONFIG_FN} ${MODEL_SIZE}
+    python -u $PWD/tools/merge/convert_megatron_gpt2_checkpoint.py ${CHECKPOINT_PATH}/model_optim_rng.pt \
     --config_file ${CONFIG_FN}"
 
 echo $run_cmd
 
 if command -v srun &> /dev/null; then
     srun -l \
-        --container-image="$ENROOT_IMAGE_PATH/megatron+22.03.sqsh" \
+        --container-image="$ENROOT_IMAGE_PATH/megatron+22.11.sqsh" \
         --container-mounts="/t1data:/t1data" \
         --output=$LOG_PATH/%j.$SLURM_JOB_NAME.log \
         sh -c "$run_cmd"

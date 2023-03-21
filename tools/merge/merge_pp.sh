@@ -81,7 +81,7 @@ else
         if command -v srun &> /dev/null; then
             srun -l \
                 --no-container-mount-home \
-                --container-image="$ENROOT_IMAGE_PATH/megatron+22.03.sqsh" \
+                --container-image="$ENROOT_IMAGE_PATH/megatron+22.11.sqsh" \
                 --container-mounts="/t1data:/t1data" \
                 --output=$LOG_PATH/%j.%x.log \
                 sh -c "$run_cmd"

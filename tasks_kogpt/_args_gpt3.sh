@@ -45,7 +45,7 @@ if [ ! "$TASK" == "" ] && [ ! "$TASK" == "all" ]; then
         fi
     fi
     if [ "$TASK_TYPE" == "fewshot" ]; then
-        if [[ ! "$FEWSHOT_TASKS" == *"$TASK"* ]]; then
+        if [[ ! "$FEWSHOT_TASKS" == *"$TASK"* ]] && [ ! "$TASK" == "all" ]; then
             ARGUMENT_INVALID="TASK is invalid. choose one of '$FEWSHOT_TASKS'"
         fi
     fi
@@ -75,18 +75,15 @@ else
     echo "[Usage]"
     echo "$0 <model_size> <data_version> <task>"
     echo " <model_size>: one of '$MODEL_SIZE_LIST'"
-    echo " <data_version>: one of '$DATA_VERSION_LIST'"
     echo " <task> : if you want to finetune, one of '$FINETUNE_TASKS'"
     echo "          if you want to fewshot, one of '$FEWSHOT_TASKS'"
     echo
     echo "[Examples]"
     for MODEL_SIZE in $MODEL_SIZE_LIST; do
-        for DATA_VERSION in $DATA_VERSION_LIST; do
-            PRETRAINED_CHECKPOINT="$PWD/checkpoints/gpt3_${MODEL_SIZE}_${DATA_VERSION}"
-            if [ -d $PRETRAINED_CHECKPOINT ]; then
-                echo "$0 $MODEL_SIZE $DATA_VERSION kobest_copa"
-            fi
-        done
+        PRETRAINED_CHECKPOINT="$PWD/checkpoints/gpt3_${MODEL_SIZE}_${DATA_VERSION}"
+        if [ -d $PRETRAINED_CHECKPOINT ]; then
+            echo "$0 $MODEL_SIZE $DATA_VERSION kobest_copa"
+        fi
     done
     return 1
 fi
