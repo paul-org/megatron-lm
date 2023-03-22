@@ -4,7 +4,6 @@ import json
 import pandas as pd
 from tasks_kogpt.common import DATSET2TASKS
 
-
 class KoDatasets(object):
     @staticmethod
     def _load_dataset_on_slurm(
@@ -97,7 +96,7 @@ class KoDatasets(object):
                 f"task '{task}' is not defined. please add the task into 'tasks_kogpt/common.py'."
             )
         return datasets.load_dataset(
-            loader_path, task, split=split, download_mode=download_mode, cache_dir="/t1data/users/luke/.cache/huggingface"
+            loader_path, task, split=split, download_mode=download_mode, cache_dir=os.path.expanduser('~')+"/.cache/huggingface"
         )
 
     @staticmethod
