@@ -1,4 +1,4 @@
-from metrics.rouge_score import Rouge
+from tasks_kogpt.eval_utils.rouge_score import Rouge
 
 class RougeScorer:
     def __init__(self, use_tokenizer=False):

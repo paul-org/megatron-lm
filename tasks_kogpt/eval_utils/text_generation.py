@@ -7,7 +7,7 @@ import numpy as np
 from tqdm import tqdm
 from collections import OrderedDict
 from sklearn.metrics import accuracy_score
-from rouge_metric import RougeScorer
+from tasks_kogpt.eval_utils.rouge_metric import RougeScorer
 
 from megatron import get_args
 from megatron import print_rank_0
