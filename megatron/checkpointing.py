@@ -210,6 +210,8 @@ def save_checkpoint(iteration, model, optimizer, opt_param_scheduler):
 
     # Only rank zero of the data parallel writes to the disk.
     model = unwrap_model(model)
+    if type(model) is not list:
+        model = [model]
 
     print_rank_0('saving checkpoint at iteration {:7d} to {}'.format(
         iteration, args.save))
@@ -503,6 +505,8 @@ def load_checkpoint(model, optimizer, opt_param_scheduler, load_arg='load', stri
     load_dir = getattr(args, load_arg)
 
     model = unwrap_model(model)
+    if type(model) is not list:
+        model = [model]
 
     model_state_dict, optim_state_dict, release = \
         _load_base_checkpoint(load_dir,
