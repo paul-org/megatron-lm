@@ -11,10 +11,10 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__),
 import torch
 
 from megatron import fused_kernels
-from megatron.core import mpu
+from megatron.arguments import parse_args, validate_args
+from megatron.core import parallel_state, utils
 from megatron.checkpointing import load_checkpoint, save_checkpoint
-from megatron.checkpointing import ensure_directory_exists
-from megatron.checkpointing import get_checkpoint_name
+from megatron.checkpointing import get_checkpoint_names
 from megatron.checkpointing import get_checkpoint_version
 from megatron.checkpointing import get_checkpoint_tracker_filename
 from megatron.global_vars import set_global_variables, get_args
@@ -23,9 +23,9 @@ from megatron.global_vars import rebuild_tokenizer
 
 def split_into_partitions(tensor, num_partitions, partition_dim, stride):
 
-    per_partition_size = mpu.utils.divide(tensor.size(partition_dim),
-                                          num_partitions)
-    per_partition_per_stride_size = mpu.utils.divide(per_partition_size, stride)
+    per_partition_size = utils.divide(tensor.size(partition_dim),
+                                      num_partitions)
+    per_partition_per_stride_size = utils.divide(per_partition_size, stride)
 
     partitions_list = torch.split(tensor,
                                   per_partition_per_stride_size,
@@ -77,7 +77,7 @@ def merge_partitions(merged, partitions, partition_dim, stride):
         return
 
     # For none unity strides, first split based on stride and then group.
-    per_partition_per_stride_size = mpu.utils.divide(per_partition_size, stride)
+    per_partition_per_stride_size = utils.divide(per_partition_size, stride)
     # Chunk and build a list.
     chunks = None
     for i, partition in enumerate(partitions):
@@ -127,7 +127,7 @@ def get_parallel_checkpoint_name(path):
         metastring = f.read().strip()
         iteration = int(metastring)
     assert iteration > 0
-    checkpoint_name = get_checkpoint_name(path, iteration)
+    checkpoint_name, _ = get_checkpoint_names(path, iteration, False)
 
     return checkpoint_name, iteration
 
@@ -169,7 +169,7 @@ def get_mp_merge_args(parser):
 
     group.add_argument('--model-type', type=str, required=True,
                        choices=['BERT', 'GPT', 'RACE', 'MNLI', 'QQP'],
-                       help='Type of the mdoel.')
+                       help='Type of the model.')
     group.add_argument('--target-pipeline-model-parallel-size', type=int, default=1,
                        help='Degree of pipeline model parallelism in output model.')
 
@@ -183,14 +183,18 @@ def main():
     os.environ["WORLD_SIZE"] = f'{2**31}'
 
     # Args
-    set_global_variables(extra_args_provider=get_mp_merge_args,
-                         args_defaults = {'use_cpu_initialization': True,
-                                          'micro_batch_size': 1,
-                                          'no_load_optim': True,
-                                          'no_load_rng': True,
-                                          'no_save_optim': True,
-                                          'no_save_rng': True,
-                                          'save_interval': 1})
+    args = parse_args(extra_args_provider=get_mp_merge_args)
+    args = validate_args(args,
+                         defaults={'use_cpu_initialization': True,
+                                   'data_parallel_size': 1,  # MUST set this
+                                   'micro_batch_size': 1,
+                                   'no_load_optim': True,
+                                   'no_load_rng': True,
+                                   'no_save_optim': True,
+                                   'no_save_rng': True,
+                                   'save_interval': 1,
+                                   })
+    set_global_variables(args)
     args = get_args()
 
     if args.pipeline_model_parallel_size > 1:
@@ -220,10 +224,10 @@ def main():
 
     # Full model.
     print('> building the full model ...')
-    mpu.initialize.set_tensor_model_parallel_world_size(1)
-    mpu.initialize.set_tensor_model_parallel_rank(0)
-    mpu.initialize.set_pipeline_model_parallel_world_size(1)
-    mpu.initialize.set_pipeline_model_parallel_rank(0)
+    parallel_state.set_tensor_model_parallel_world_size(1)
+    parallel_state.set_tensor_model_parallel_rank(0)
+    parallel_state.set_pipeline_model_parallel_world_size(1)
+    parallel_state.set_pipeline_model_parallel_rank(0)
     merged_model = get_model(model_type)
 
     # Build and load partitions.
@@ -231,14 +235,14 @@ def main():
     iteration = 0
     args.tensor_model_parallel_size = orig_tensor_model_parallel_size
     tokenizer = rebuild_tokenizer(args)
-    mpu.initialize.set_tensor_model_parallel_world_size(args.tensor_model_parallel_size)
+    parallel_state.set_tensor_model_parallel_world_size(args.tensor_model_parallel_size)
     for rank in range(args.tensor_model_parallel_size):
         # Reset these since load_checkpoint asserts they are 0, but we are loading
         # multiple checkpoints in the same process and they get set each time
         args.consumed_train_samples = 0
         args.consumed_valid_samples = 0
 
-        mpu.initialize.set_tensor_model_parallel_rank(rank)
+        parallel_state.set_tensor_model_parallel_rank(rank)
         checkpoint_name, iteration = get_parallel_checkpoint_name(args.load)
         model_ = get_model(model_type)
         print(f'> loading {checkpoint_name} ...')
@@ -294,9 +298,9 @@ def main():
     layers_per_part = args.num_layers // args.pipeline_model_parallel_size
 
     tokenizer = rebuild_tokenizer(args)
-    mpu.initialize.set_tensor_model_parallel_world_size(args.tensor_model_parallel_size)
-    mpu.initialize.set_tensor_model_parallel_rank(0)
-    mpu.initialize.set_pipeline_model_parallel_world_size(args.pipeline_model_parallel_size)
+    parallel_state.set_tensor_model_parallel_world_size(args.tensor_model_parallel_size)
+    parallel_state.set_tensor_model_parallel_rank(0)
+    parallel_state.set_pipeline_model_parallel_world_size(args.pipeline_model_parallel_size)
 
     # regex to parse out layer number from param name
     layer_re = re.compile('layers\.([0-9]+)')
@@ -307,7 +311,7 @@ def main():
             merged_params[name] = merged_param
 
         for rank in range(args.pipeline_model_parallel_size):
-            mpu.initialize.set_pipeline_model_parallel_rank(rank)
+            parallel_state.set_pipeline_model_parallel_rank(rank)
             model = get_model(model_type)
             def update_layer_num(m):
                 # TODO! This assumes no interleaved pipeline execution
@@ -331,7 +335,7 @@ def main():
         partitions = [merged_model]
 
     for rank, model in enumerate(partitions):
-        mpu.initialize.set_pipeline_model_parallel_rank(rank)
+        parallel_state.set_pipeline_model_parallel_rank(rank)
         print(f"> saving rank {rank}'s model")
         save_checkpoint(iteration, model, None, None)
 

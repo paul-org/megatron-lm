@@ -6,6 +6,8 @@
 #SBATCH --output=logs/%j.%x.info.log
 #SBATCH --error=logs/%j.%x.error.log
 
+export CUDA_DEVICE_MAX_CONNECTIONS=1
+
 # k mp -> 1 mp
 if [ $# -eq 0 ]; then
     MODEL_SIZE=125M
@@ -68,6 +70,7 @@ options=" \
     --save $MODEL_PATH/merged \
     --target-pipeline-model-parallel-size 1 \
     --fp16"
+# if model size >= 39B please change fp16 to bf16
 
 run_cmd="PYTHONPATH=$PWD python -u $PWD/tools/merge/merge_tp_partitions.py ${options}"
 
