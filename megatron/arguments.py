@@ -533,9 +533,12 @@ def _add_logging_args(parser):
                        help='Path to load settings')
     group.add_argument('--save-settings-path', type=str, default=None,
                        help='Path to save settings')
-    group.add_argument('--disable-mlflow', action='store_true',
-                       help='Disable mlflow logging')
-    group.add_argument('--mlflow-run-id', help='Set run id for mlflow')
+    group.add_argument('--disable-mlflow', action='store_false',
+                       help='Disable MLflow logging', dest='mlflow_is_enabled')
+    group.add_argument('--mlflow-run-id',
+                       help='Set the run id of MLflow if continuing a run')
+    group.add_argument('--mlflow-uri', help='Set the URI for MLflow',
+                       default="http://10.40.21.234:32910")
 
     return parser
 
