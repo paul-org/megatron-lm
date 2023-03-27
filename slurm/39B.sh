@@ -11,7 +11,7 @@ source $PWD/slurm/common.sh
 source $PWD/slurm/platform/titan.sh
 source $PWD/slurm/dataset/2022.12.15.sh
 
-export NCCL_DEBUG=INFO
+export NCCL_DEBUG=WARN
 
 options=" \
     --tensor-model-parallel-size 8 \
@@ -35,7 +35,6 @@ options=" \
     --eval-iters 10 \
     --eval-interval 1000 \
     --data-impl mmap \
-    --eod-mask-loss \
     --reset-attention-mask \
     --reset-position-ids \
     --data-path $TRAIN_DATASET_PATH \
@@ -52,11 +51,11 @@ options=" \
 	--adam-beta2 0.95 \
 	--init-method-std 0.006 \
     --tensorboard-dir $TENSORBOARD_PATH \
+    --log-validation-ppl-to-tensorboard \
     --bf16 \
-    --sequence-parallel \
     --DDP-impl local \
+    --sequence-parallel \
     --recompute-activations \
-    --num-workers 1 \
     "
 
 run_cmd="$RUN_PREFIX PWD=$PWD python -u ${PWD}/pretrain_gpt.py ${options} $@"
