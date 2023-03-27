@@ -51,6 +51,7 @@ options=" \
 	--adam-beta2 0.95 \
 	--init-method-std 0.006 \
     --tensorboard-dir $TENSORBOARD_PATH \
+    --log-validation-ppl-to-tensorboard \
     --fp16 \
     --DDP-impl local \
     --sequence-parallel \
