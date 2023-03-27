@@ -61,13 +61,9 @@ class MLFlowLogger:
                 MLFlowLogger.log_tag(key, value)
 
     @classmethod
-    def log_artifact(cls, path):
-        if cls.can_log() and mlflow.active_run():
-            mlflow.log_artifact(path)
-
-    @classmethod
     def log_hparam(cls, key: str, value: Any):
         if cls.can_log() and mlflow.active_run():
+            value = str(value)[:500]  # mlflow does not support long strings
             mlflow.log_param(key, value)
 
     @classmethod
