@@ -35,7 +35,6 @@ options=" \
     --eval-iters 10 \
     --eval-interval 1000 \
     --data-impl mmap \
-    --eod-mask-loss \
     --reset-attention-mask \
     --reset-position-ids \
     --data-path $TRAIN_DATASET_PATH \
