@@ -157,8 +157,8 @@ def pretrain(train_valid_test_dataset_provider,
 
     # Initialize MLFlow
     MLFlowLogger.initialize("GLM pretrain")
-    if args.save_settings_path:
-        MLFlowLogger.log_artifact(args.save_settings_path)
+    if args.mlflow_run_id is None:  # log only for the first run
+        MLFlowLogger.log_hparams(args)
 
     # Print setup timing.
     print_rank_0('done with setup ...')

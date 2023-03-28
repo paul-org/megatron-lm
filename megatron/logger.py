@@ -19,17 +19,19 @@ class MLFlowLogger:
         )
 
     @classmethod
-    def initialize(cls, exp_name, use_last_rank=True, uri="http://10.40.21.234:32910"):
+    def initialize(cls, exp_name, use_last_rank=True):
         cls.use_last_rank = use_last_rank
         args = get_args()
-        if cls.can_log() and not args.disable_mlflow:
+        if cls.can_log() and args.mlflow_is_enabled:
             try:
-                mlflow.set_tracking_uri(uri)
+                mlflow.set_tracking_uri(args.mlflow_uri)
                 mlflow.set_experiment(exp_name)
-                slurm_job_id = os.environ.get("SLURM_JOB_ID", None)
-                mlflow.start_run(run_name=slurm_job_id, run_id=args.mlflow_run_id)
+                slurm_job_id = os.environ.get("SLURM_JOB_ID", "")
+                slurm_job_name = os.environ.get("SLURM_JOB_NAME", "")
+                run_name = f"{slurm_job_id} {slurm_job_name}"
+                mlflow.start_run(run_name=run_name, run_id=args.mlflow_run_id)
             except mlflow.exceptions.MlflowException as e:
-                print("MLFlow initialization failed. Please check the server.")
+                print("MLflow initialization failed. Please check the server.")
                 print(e)
 
     @classmethod
@@ -59,13 +61,9 @@ class MLFlowLogger:
                 MLFlowLogger.log_tag(key, value)
 
     @classmethod
-    def log_artifact(cls, path):
-        if cls.can_log() and mlflow.active_run():
-            mlflow.log_artifact(path)
-
-    @classmethod
     def log_hparam(cls, key: str, value: Any):
         if cls.can_log() and mlflow.active_run():
+            value = str(value)[:500]  # mlflow does not support long strings
             mlflow.log_param(key, value)
 
     @classmethod
