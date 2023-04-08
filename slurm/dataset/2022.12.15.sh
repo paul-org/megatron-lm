@@ -67,3 +67,18 @@ TRAIN_DATASET_PATH="\
 	0.001744 ${PREFIX}/ko_skt_wiki_namu \
 	0.001716 ${PREFIX}/ko_skt_wiki_wikipedia \
     "
+
+PREFIX=/t1data/project/dataset/2022.12.15/BIN/test
+PPL_DATASET_PATH="\
+	${PREFIX}/ko_everyonecorpus_news_paper \
+	${PREFIX}/ko_everyonecorpus_spoken \
+	${PREFIX}/ko_everyonecorpus_web \
+	${PREFIX}/ko_everyonecorpus_written \
+	${PREFIX}/ko_os2_dailydialogue \
+	${PREFIX}/ko_os2_empatheticdialogue \
+	${PREFIX}/ko_os2_knowledgedialogue \
+	${PREFIX}/ko_os2_personadialogue \
+	${PREFIX}/ko_os1_blog \
+	${PREFIX}/ko_os4_blog \
+	${PREFIX}/ko_os4_news \
+    "
