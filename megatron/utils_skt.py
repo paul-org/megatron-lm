@@ -1,10 +1,8 @@
 import json
-import math
+import numpy as np
 import os
 
 from megatron import get_args
-from megatron import get_tensorboard_writer
-from megatron import is_last_rank
 from megatron import print_rank_last
 from megatron.core import mpu
 from megatron.data.data_samplers import build_pretraining_data_loader
@@ -71,7 +69,6 @@ def build_ppl_datasets(
     return ppl_datasets
 
 
-
 def ppl_datasets_provider(num_samples):
     args = get_args()
 
@@ -91,7 +88,6 @@ def ppl_datasets_provider(num_samples):
 
 
 def save_settings(args):
-
     settings_path = args.save_settings_path
     if not settings_path:
         return
