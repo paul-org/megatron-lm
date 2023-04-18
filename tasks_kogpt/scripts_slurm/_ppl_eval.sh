@@ -26,6 +26,8 @@ options=" \
     --data-impl mmap \
     --micro-batch-size $MICRO_BATCH_SIZE \
     --num-workers 1 \
+    --reset-attention-mask \
+    --reset-position-ids \
     $EVAL_MODEL_ARGS
     "
 
