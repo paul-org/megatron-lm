@@ -751,7 +751,7 @@ def train(forward_step_func, model, optimizer, opt_param_scheduler,
                                        False)
 
             if args.ppl_data_path and iteration % args.ppl_eval_interval == 0:
-                timers('eval-ppl').start()
+                timers('eval-ppl', log_level=0).start()
                 evaluate_and_print_results_for_ppl(prefix, forward_step_func,
                                                    ppl_data_iterators, model,
                                                    iteration, 20, False)

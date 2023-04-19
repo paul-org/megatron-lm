@@ -4,6 +4,7 @@ import json
 import pandas as pd
 from tasks_kogpt.common import DATSET2TASKS
 
+
 class KoDatasets(object):
     @staticmethod
     def _load_dataset_on_slurm(
@@ -45,7 +46,9 @@ class KoDatasets(object):
                 )
         elif task in DATSET2TASKS["custom"]:
             if fewshot:
-                raise Exception(f"task '{task}' is not implemented.")
+                from tasks_kogpt.datasets.custom_fewshot_datasets import (
+                    CustomFewshotDatasets as dataset_cls,
+                )
             else:
                 from tasks_kogpt.datasets.sft_datasets import (
                     SFTDatasets as dataset_cls,
@@ -88,9 +91,9 @@ class KoDatasets(object):
                 loader_path = f"tasks_kogpt/datasets/koglue_datasets.py"
         elif task in DATSET2TASKS["custom"]:
             if fewshot:
-                raise Exception(f"task '{task}' is not implemented.")
+                loader_path = f"tasks_kogpt/datasets/custom_fewshot_datasets.py"
             else:
-                loader_path = f"tasks_kogpt/datasets/sft_datasets.py"            
+                loader_path = f"tasks_kogpt/datasets/sft_datasets.py"
         else:
             raise Exception(
                 f"task '{task}' is not defined. please add the task into 'tasks_kogpt/common.py'."

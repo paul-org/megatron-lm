@@ -34,7 +34,8 @@ DATSET2TASKS = {
     "custom": [
         # "dacon_sum",  # not implemented
         # "sk_marketing_mms",  # not implemented
-        "sft"
+        "mmlu",
+        "sft",
     ],
 }
 TASKS = list(itertools.chain(*[DATSET2TASKS[t] for t in DATSET2TASKS.keys()]))
@@ -55,6 +56,7 @@ CATEGORY2TASKS = {
         "kobest_hellaswag",
         "kobest_sentineg",
         "kobest_wic",
+        "mmlu",
     ],
     "text_classification": [
         "cola",
@@ -84,5 +86,6 @@ CATEGORY2TASKS = {
     ],
     "multiple_choice": [
         "kobest_hellaswag",
+        "mmlu",
     ]
 }
