@@ -350,7 +350,7 @@ def validate_args(args, defaults={}):
                 "Using async gradient all reduce requires setting the environment "
                 "variable CUDA_DEVICE_MAX_CONNECTIONS to 1")
 
-    if not args.task or 'ppl' in args.task:      
+    if not hasattr(args, 'task'):  # for pretraining
         # check for ppl eval interval
         assert args.ppl_eval_interval % args.eval_interval == 0, \
             'ppl eval interval must be a multiple of eval interval'
