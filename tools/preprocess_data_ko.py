@@ -74,7 +74,7 @@ class Encoder(object):
             if not nltk_available:
                 print("NLTK is not available to split sentences.")
                 exit()
-            if self.args.tokenizer_type == 'KoGPTTokenizer':
+            if self.args.tokenizer_type == 'HFTokenizer':
                 splitter = WrapperSplitter(kss.split_sentences)
             else:
                 library = "tokenizers/punkt/{}.pickle".format(self.args.lang)
@@ -140,9 +140,8 @@ def get_args():
     group.add_argument('--tokenizer-type', type=str, required=True,
                        choices=['BertWordPieceLowerCase', 'BertWordPieceCase',
                                 'GPT2BPETokenizer',
-                                'KoGPTTokenizer',
-                                'SentencePieceTokenizer',
-                                'HFTokenizer'],
+                                'HFTokenizer',
+                                'SentencePieceTokenizer'],
                        help='What type of tokenizer to use.')
     group.add_argument('--vocab-file', type=str, default=None,
                        help='Path to the vocab file')

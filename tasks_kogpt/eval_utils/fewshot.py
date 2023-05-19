@@ -33,8 +33,6 @@ class FewshotDataset(Dataset):
         datapath,
         tokenizer,
         max_seq_length,
-        eod_token="</d>",
-        pad_token="<pad>",
         num_classes=2,
     ):
         self.dataset_name = dataset_name
@@ -42,8 +40,8 @@ class FewshotDataset(Dataset):
         self.max_seq_length = max_seq_length
         self.num_classes = num_classes
 
-        eod_id = self.tokenizer.tokenizer.token_to_id(eod_token)
-        pad_id = self.tokenizer.tokenizer.token_to_id(pad_token)
+        eod_id = self.tokenizer.eod_id
+        pad_id = self.tokenizer.pad_id
         self.samples = self.process_single_datapath(
             datapath, tokenizer, max_seq_length, pad_id, eod_id
         )
@@ -120,7 +118,7 @@ def process_batch(batch):
     args = get_args()
     tokenizer = get_tokenizer()
 
-    assert args.tokenizer_type == "KoGPTTokenizer"
+    assert args.tokenizer_type == "HFTokenizer"
 
     text = batch["text"].long().cuda().contiguous()  # [bs, seq]
     tokens_x = text[:, :-1].contiguous()  # [bs, seq], prev text
@@ -204,7 +202,7 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
     """Calculate correct over total answers and return prediction if the
     `output_predictions` is true."""
     args = get_args()
-    assert args.tokenizer_type == "KoGPTTokenizer"
+    assert args.tokenizer_type == "HFTokenizer"
     forward_backward_func = get_forward_backward_func()
     start_time = time.time()
     for m in model:

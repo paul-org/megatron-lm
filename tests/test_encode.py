@@ -19,8 +19,8 @@ def args():
     args.rank = 0
     args.split_sentences = False
     args.tensor_model_parallel_size = 1
-    args.vocab_file = "tokenizer/kogpt_2021.8.6_tokenizer-102400.json"
-    args.tokenizer_type = "KoGPTTokenizer"
+    args.vocab_file = "/t1data/project/tokenizers/hf"
+    args.tokenizer_type = "HFTokenizer"
     return args
 
 

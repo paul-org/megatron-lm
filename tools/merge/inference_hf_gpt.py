@@ -1,7 +1,7 @@
 import argparse
 import torch
 from transformers import GPT2LMHeadModel
-from megatron.tokenizer.tokenizer import _KoGPTTokenizer as KoGPTTokenizer
+from megatron.tokenizer.tokenizer import _HFTokenizer as HFTokenizer
 
 
 def main():
@@ -10,7 +10,7 @@ def main():
     parser.add_argument(
         "--tok_path",
         type=str,
-        default="tokenizer/kogpt_2021.8.6_tokenizer-102400.json",
+        default="/t1data/project/tokenizers/hf",
         help="tokenizer path",
     )
     parser.add_argument(
@@ -20,7 +20,7 @@ def main():
         help="Path to the ZIP file containing the checkpoint",
     )
     args = parser.parse_args()
-    tok = KoGPTTokenizer(args.tok_path)
+    tok = HFTokenizer(args.tok_path)
     model = GPT2LMHeadModel.from_pretrained(args.hf_model_path)
     model.eval()
 

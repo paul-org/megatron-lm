@@ -27,12 +27,13 @@ else
 fi
 
 run_cmd="export PYTHONPATH=$PWD:$PYTHONPATH && \
-    python -u $PWD/tools/merge/inference_hf_gpt.py --tok_path=$PWD/tokenizer/kogpt_2021.8.6_tokenizer-102400.json --hf_model_path=${CHECKPOINT_PATH}/iter_${ITER}/mp_rank_00/"
+    python -u $PWD/tools/merge/inference_hf_gpt.py --tok_path=/t1data/project/tokenizers/hf --hf_model_path=${CHECKPOINT_PATH}/iter_${ITER}/mp_rank_00/"
 
 echo $run_cmd
 
 if command -v srun &> /dev/null; then
     srun -l \
+        --no-container-mount-home \
         --container-image="$ENROOT_IMAGE_PATH/megatron+22.11.sqsh" \
         --container-mounts="/t1data:/t1data" \
         --output=$LOG_PATH/%j.$SLURM_JOB_NAME.log \

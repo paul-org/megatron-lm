@@ -107,7 +107,6 @@ class DialogueEvaluationDataset(Dataset):
         datapath,
         tokenizer,
         max_seq_length=1024,
-        pad_token='<pad>',
         target_speaker_id=[
             "화자1: ",
             "화자2: ",
@@ -116,7 +115,7 @@ class DialogueEvaluationDataset(Dataset):
         self.dataset_name = dataset_name
         self.tokenizer = tokenizer
         self.max_seq_length = max_seq_length
-        pad_id = self.tokenizer.tokenizer.token_to_id(pad_token)
+        pad_id = self.tokenizer.pad_id
 
         self.samples = process_single_datapath(
             datapath,

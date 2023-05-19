@@ -46,8 +46,8 @@ MODEL_ARGS="\
     --pipeline-model-parallel-size $PP \
     $ACTIVATION_CHECKPOINTING_ARGS \
     --DDP-impl local \
-    --tokenizer-type KoGPTTokenizer \
-    --vocab-file $PWD/tokenizer/kogpt_2021.8.6_tokenizer-102400.json \
+    --tokenizer-type HFTokenizer \
+    --vocab-file /t1data/project/tokenizers/hf \
     --num-layers 48 \
     --hidden-size 8192 \
     --num-attention-heads 64 \
@@ -64,8 +64,8 @@ EVAL_MODEL_ARGS="\
     --pipeline-model-parallel-size $EVAL_PP \
     $ACTIVATION_CHECKPOINTING_ARGS \
     --DDP-impl local \
-    --tokenizer-type KoGPTTokenizer \
-    --vocab-file $PWD/tokenizer/kogpt_2021.8.6_tokenizer-102400.json \
+    --tokenizer-type HFTokenizer \
+    --vocab-file /t1data/project/tokenizers/hf \
     --num-layers 48 \
     --hidden-size 8192 \
     --num-attention-heads 64 \
