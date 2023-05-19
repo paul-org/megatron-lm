@@ -17,7 +17,7 @@ else
     POST_FIX=$2
 fi
 MODEL_PATH=$PWD/checkpoints/gpt3_${MODEL_SIZE}_${POST_FIX}
-TOK_MODEL=$PWD/tokenizer/kogpt_2021.8.6_tokenizer-102400.json
+TOK_MODEL=/t1data/project/tokenizers/hf
 if [ -d ${MODEL_PATH}/pp_merged ]; then
     CHECKPOINT_PATH=${MODEL_PATH}/pp_merged
 else
@@ -58,13 +58,13 @@ done
 options=" \
     --model-type GPT \
     --tensor-model-parallel-size $TP_SIZE \
-    --tokenizer-type KoGPTTokenizer \
+    --tokenizer-type HFTokenizer \
     --vocab-file $TOK_MODEL \
     --num-layers $NUM_LAYER \
     --hidden-size $HIDDEN_SIZE \
     --num-attention-heads $NUM_ATTENTION_HEADS \
-    --seq-length 1024 \
-    --max-position-embeddings 1024 \
+    --seq-length 2048 \
+    --max-position-embeddings 2048 \
     --micro-batch-size 8 \
     --load $CHECKPOINT_PATH \
     --save $MODEL_PATH/merged \

@@ -12,7 +12,7 @@ source $PWD/slurm/common.sh
 TP=8
 PP=1
 
-CHECKPOINT_PATH=/t1data/project/checkpoints/gpt3_39B_2022.12.15/pp_merged
+CHECKPOINT_PATH=/t1data/project/checkpoints/gpt3_39B_20230302/pp_merged
 
 run_cmd="python $PWD/tools/run_text_generation_server.py \
         --tensor-model-parallel-size $TP \
@@ -26,10 +26,9 @@ run_cmd="python $PWD/tools/run_text_generation_server.py \
         --seq-length 2048 \
         --out-seq-length 256 \
         --pos-embed sinusoidal \
-        --tokenizer-type KoGPTTokenizer \
         --bf16 \
         --micro-batch-size 1 \
-        --tokenizer-type KoGPTTokenizer \
+        --tokenizer-type HFTokenizer \
         --vocab-file $TOK_PATH \
         --temperature 1.0 \
         --top_k 1 \

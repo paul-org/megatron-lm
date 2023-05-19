@@ -5,6 +5,7 @@
 from abc import ABC
 from abc import abstractmethod
 from tokenizers import Tokenizer
+from transformers import AutoTokenizer
 
 from .bert_tokenization import FullTokenizer as FullBertTokenizer
 from .gpt2_tokenization import GPT2Tokenizer
@@ -31,8 +32,8 @@ def build_tokenizer(args):
     elif args.tokenizer_type == 'GPT2BPETokenizer':
         assert args.merge_file is not None
         tokenizer = _GPT2BPETokenizer(args.vocab_file, args.merge_file)
-    elif args.tokenizer_type == 'KoGPTTokenizer':
-        tokenizer = _KoGPTTokenizer(args.vocab_file)
+    elif args.tokenizer_type == 'HFTokenizer':
+        tokenizer = _HFTokenizer(args.vocab_file)
     elif args.tokenizer_type == 'SentencePieceTokenizer':
         assert args.tokenizer_model is not None
         tokenizer = _SentencePieceTokenizer(args.tokenizer_model, vocab_extra_ids=args.vocab_extra_ids)
@@ -286,20 +287,27 @@ class _GPT2BPETokenizer(AbstractTokenizer):
         return self.eod_id
 
 
-class _KoGPTTokenizer(AbstractTokenizer):
-    def __init__(self, model_file):
-        name = 'KoGPT CBPE'
+class _HFTokenizer(AbstractTokenizer):
+    def __init__(self, model_path):
+        name = 'HFTokenizer'
         super().__init__(name)
-
-        self.tokenizer = Tokenizer.from_file(model_file)
-        self.eod_id = self.tokenizer.token_to_id('</d>')
-        self.eos_id = self.tokenizer.token_to_id('</s>')
-        self.pad_id = self.tokenizer.token_to_id('<pad>')
+        self.tokenizer = AutoTokenizer.from_pretrained(model_path)
+        self.eod_id = (
+            self.tokenizer._tokenizer.token_to_id(self.tokenizer.eod_token)
+            if hasattr(self.tokenizer, "eod_token") and self.tokenizer.eod_token
+            else self.tokenizer.eos_token_id
+        )
+        self.eos_id = self.tokenizer.eos_token_id
+        self.pad_id = (
+            self.tokenizer.pad_token_id
+            if self.tokenizer.pad_token_id is not None
+            else self.tokenizer.eos_token_id
+        )
         self._inv_vocab = {v: k for k, v in self.vocab.items()}
 
     @property
     def vocab_size(self):
-        return self.tokenizer.get_vocab_size()
+        return self.tokenizer.vocab_size
 
     @property
     def vocab(self):
@@ -310,10 +318,10 @@ class _KoGPTTokenizer(AbstractTokenizer):
         return self._inv_vocab
 
     def tokenize(self, text, **kwargs):
-        return self.tokenizer.encode(text, **kwargs).ids
+        return self.tokenizer._tokenizer.encode(text, **kwargs).ids
 
     def detokenize(self, token_ids, **kwargs):
-        return self.tokenizer.decode(token_ids, **kwargs)
+        return self.tokenizer._tokenizer.decode(token_ids, **kwargs)
 
     @property
     def eod(self):
@@ -326,6 +334,7 @@ class _KoGPTTokenizer(AbstractTokenizer):
     @property
     def pad(self):
         return self.pad_id
+
 
 
 class _SentencePieceTokenizer(AbstractTokenizer):

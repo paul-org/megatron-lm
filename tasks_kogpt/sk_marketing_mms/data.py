@@ -77,12 +77,12 @@ def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, end_id)
 
 class MMSDataset(Dataset):
 
-    def __init__(self, dataset_name, datapath, tokenizer, max_seq_length=1024, end_token='</d>', pad_token = '<pad>'):
+    def __init__(self, dataset_name, datapath, tokenizer, max_seq_length=1024):
         self.dataset_name = dataset_name
         self.tokenizer = tokenizer
         self.max_seq_length = max_seq_length
-        end_id = self.tokenizer.tokenizer.token_to_id(end_token)
-        pad_id = self.tokenizer.tokenizer.token_to_id(pad_token)
+        end_id = self.tokenizer.eod_id
+        pad_id = self.tokenizer.pad_id
 
         self.samples = process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, end_id)
 

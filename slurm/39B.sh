@@ -34,11 +34,13 @@ options=" \
     --log-interval 10 \
     --eval-iters 10 \
     --eval-interval 1000 \
+    --ppl-eval-interval 5000 \
     --data-impl mmap \
     --reset-attention-mask \
     --reset-position-ids \
     --data-path $TRAIN_DATASET_PATH \
-    --tokenizer-type KoGPTTokenizer \
+    --ppl-data-path $PPL_DATASET_PATH \
+    --tokenizer-type HFTokenizer \
     --vocab-file $TOK_PATH \
 	--idx-path $IDX_PATH \
     --save-interval 1000 \

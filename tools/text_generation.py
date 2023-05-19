@@ -1,11 +1,11 @@
 import json
 import sys
 import requests
-from transformers import GPT2TokenizerFast
+from transformers import AutoTokenizer
 
 TOKENS_TO_GENERATE = 512  # default
-tokenizer = GPT2TokenizerFast(
-    tokenizer_file="tokenizer/kogpt_2021.8.6_tokenizer-102400.json"
+tokenizer = AutoTokenizer()(
+    tokenizer_file="/t1data/project/tokenizers/hf"
 )
 
 

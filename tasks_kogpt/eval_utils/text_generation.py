@@ -34,8 +34,6 @@ class TextGenerationDataset(Dataset):
         datapath,
         tokenizer,
         max_seq_length,
-        eod_token="</d>",
-        pad_token="<pad>",
         num_classes=0,
     ):
         self.dataset_name = dataset_name
@@ -43,8 +41,8 @@ class TextGenerationDataset(Dataset):
         self.max_seq_length = max_seq_length
         self.num_classes = num_classes
 
-        eod_id = self.tokenizer.tokenizer.token_to_id(eod_token)
-        pad_id = self.tokenizer.tokenizer.token_to_id(pad_token)
+        eod_id = self.tokenizer.eod_id
+        pad_id = self.tokenizer.pad_id
         self.samples = self.process_single_datapath(
             datapath, tokenizer, max_seq_length, pad_id, eod_id
         )
@@ -180,7 +178,7 @@ def calculate_correct_answers(name, model, dataloader, epoch):
             dataloader,
             desc=f"calculate_correct_answers {args.task} epoch {epoch+1}/{args.epochs}",
         ):
-            
+
             # batch text generation with greedy decoding
             # print(f'batch["context"] out:{batch["context"]}')
             generated = generate(
@@ -199,7 +197,7 @@ def calculate_correct_answers(name, model, dataloader, epoch):
                 decode_tokens = generated[0][i].tolist()
 
                 # beam search case, input batch_size should be 1
-                # eod_id = tokenizer.tokenizer.token_to_id("</d>") # 8
+                # eod_id = tokenizer.eod_id # 8
                 # generated = beam_search(model, [context], out_seq_length, beam_size=5, stop_token=eod_id, num_return_gen=1)
                 # decode_tokens = generated[0][0].tolist()
 
@@ -214,7 +212,7 @@ def calculate_correct_answers(name, model, dataloader, epoch):
                     f1 = 0.0
                     print(f"{e} _id: {_id}, predict: '{predict}', label: '{label}'")
                     predict = "없음"
-                    
+
                 ids.append(_id)
                 contexts.append(context)
                 predicts.append(predict)

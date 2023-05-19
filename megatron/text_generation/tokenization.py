@@ -28,7 +28,7 @@ def detokenize_generations(tokens_gpu_tensor,
         if return_segments:
             words = []
             for token in sequence_tokens:
-                if tokenizer.name != "KoGPT CBPE":
+                if tokenizer.name != "HFTokenizer":
                     word = tokenizer.tokenizer.decoder[token]
                     word = bytearray(
                         [tokenizer.tokenizer.byte_decoder[c] for c in word]).decode(
@@ -111,7 +111,7 @@ def _tokenize_prompts_and_batch(prompts, tokens_to_generate, add_BOS):
     args = get_args()
     if samples_length > args.max_position_embeddings:
         truncated_prompts_length = []
-        for prompt_tokens, prompt_length in zip(prompts_tokens, prompts_length):                        
+        for prompt_tokens, prompt_length in zip(prompts_tokens, prompts_length):
             # max_position_embeddings보다 길이가 긴지 계산
             diff_len = prompt_length + tokens_to_generate - args.max_position_embeddings
 
@@ -120,7 +120,7 @@ def _tokenize_prompts_and_batch(prompts, tokens_to_generate, add_BOS):
                 # 앞에서부터 짜른다
                 del prompt_tokens[:diff_len]
                 prompt_length = max(prompt_length - diff_len, 0)
-            
+
             padding_size = min(samples_length, args.max_position_embeddings) - prompt_length
             prompt_tokens.extend([tokenizer.eod] * padding_size)
             truncated_prompts_length.append(prompt_length)
@@ -128,7 +128,7 @@ def _tokenize_prompts_and_batch(prompts, tokens_to_generate, add_BOS):
     if hasattr(args, 'valid_micro_batch_size') and samples_length * args.valid_micro_batch_size > args.max_tokens_to_oom:
         max_token_len = int(args.max_tokens_to_oom/args.valid_micro_batch_size)
         truncated_prompts_length = []
-        for prompt_tokens, prompt_length in zip(prompts_tokens, prompts_length):                        
+        for prompt_tokens, prompt_length in zip(prompts_tokens, prompts_length):
             # max_token_len보다 길이가 긴지 계산
             diff_len = prompt_length + tokens_to_generate - max_token_len
 
@@ -137,7 +137,7 @@ def _tokenize_prompts_and_batch(prompts, tokens_to_generate, add_BOS):
                 # 앞에서부터 짜른다
                 del prompt_tokens[:diff_len]
                 prompt_length = max(prompt_length - diff_len, 0)
-            
+
             padding_size = min(samples_length, max_token_len) - prompt_length
             prompt_tokens.extend([tokenizer.eod] * padding_size)
             truncated_prompts_length.append(prompt_length)

@@ -59,12 +59,12 @@ def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, task_ty
 
 class SummaryDataset(Dataset):
 
-    def __init__(self, dataset_name, datapath, tokenizer, max_seq_length=1024, pad_token = '<pad>', task_type=None):
+    def __init__(self, dataset_name, datapath, tokenizer, max_seq_length=1024, task_type=None):
         self.dataset_name = dataset_name
         self.tokenizer = tokenizer
         self.max_seq_length = max_seq_length
         self.task_type = task_type
-        pad_id = self.tokenizer.tokenizer.token_to_id(pad_token)
+        pad_id = self.tokenizer.pad_id
 
         self.samples = process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, task_type)
 
