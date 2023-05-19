@@ -5,6 +5,7 @@
 from abc import ABC
 from abc import abstractmethod
 from tokenizers import Tokenizer
+from transformers import AutoTokenizer
 
 from .bert_tokenization import FullTokenizer as FullBertTokenizer
 from .gpt2_tokenization import GPT2Tokenizer
@@ -33,6 +34,8 @@ def build_tokenizer(args):
         tokenizer = _GPT2BPETokenizer(args.vocab_file, args.merge_file)
     elif args.tokenizer_type == 'KoGPTTokenizer':
         tokenizer = _KoGPTTokenizer(args.vocab_file)
+    elif args.tokenizer_type == 'HFTokenizer':
+        tokenizer = HFTokenizer(args.vocab_file)
     elif args.tokenizer_type == 'SentencePieceTokenizer':
         assert args.tokenizer_model is not None
         tokenizer = _SentencePieceTokenizer(args.tokenizer_model, vocab_extra_ids=args.vocab_extra_ids)
@@ -326,6 +329,56 @@ class _KoGPTTokenizer(AbstractTokenizer):
     @property
     def pad(self):
         return self.pad_id
+
+
+class HFTokenizer(AbstractTokenizer):
+    def __init__(self, model_path):
+        name = 'Huggingface tokenizer'
+        super().__init__(name)
+        self.tokenizer = AutoTokenizer.from_pretrained(model_path)
+        self.eod_id = (
+            self.tokenizer.eod_token_id
+            if hasattr(self.tokenizer, "eod_token_id") and self.tokenizer.eod_token_id
+            else self.tokenizer.eos_token_id
+        )
+        self.eos_id = self.tokenizer.eos_token_id
+        self.pad_id = (
+            self.tokenizer.pad_token_id 
+            if self.tokenizer.pad_token_id is not None
+            else self.tokenizer.eos_token_id
+        )
+        self._inv_vocab = {v: k for k, v in self.vocab.items()}
+
+    @property
+    def vocab_size(self):
+        return self.tokenizer.vocab_size
+
+    @property
+    def vocab(self):
+        return self.tokenizer.get_vocab()
+
+    @property
+    def inv_vocab(self):
+        return self._inv_vocab
+
+    def tokenize(self, text, **kwargs):
+        return self.tokenizer._tokenizer.encode(text, **kwargs).ids
+
+    def detokenize(self, token_ids, **kwargs):
+        return self.tokenizer._tokenizer.decode(token_ids, **kwargs)
+
+    @property
+    def eod(self):
+        return self.eod_id
+
+    @property
+    def eos(self):
+        return self.eos_id
+
+    @property
+    def pad(self):
+        return self.pad_id
+
 
 
 class _SentencePieceTokenizer(AbstractTokenizer):
