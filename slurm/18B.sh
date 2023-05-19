@@ -38,7 +38,7 @@ options=" \
     --reset-attention-mask \
     --reset-position-ids \
     --data-path $TRAIN_DATASET_PATH \
-    --tokenizer-type KoGPTTokenizer \
+    --tokenizer-type HFTokenizer \
     --vocab-file $TOK_PATH \
 	--idx-path $IDX_PATH \
     --save-interval 1000 \

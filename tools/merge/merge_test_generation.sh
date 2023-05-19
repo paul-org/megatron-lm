@@ -21,7 +21,7 @@ PP_SIZE=1
 MASTER_ADDR=localhost
 MASTER_PORT=6000
 NODE_RANK=0
-TOK_MODEL=$PWD/tokenizer/kogpt_2021.8.6_tokenizer-102400.json
+TOK_MODEL=/t1data/project/tokenizers/hf
 CHECKPOINT_PATH=${model_path}/pp_merged/
 
 if [ -f tools/merge/args_models.sh ]; then
@@ -41,7 +41,7 @@ echo "${MODEL_SIZE} NUM_ATTENTION_HEADS: $NUM_ATTENTION_HEADS"
 
 options=" \
     --tensor-model-parallel-size $TP_SIZE \
-    --tokenizer-type KoGPTTokenizer \
+    --tokenizer-type HFTokenizer \
     --vocab-file $TOK_MODEL \
     --num-layers $NUM_LAYER\
     --hidden-size $HIDDEN_SIZE \

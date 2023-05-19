@@ -47,7 +47,7 @@ def process_batch(batch):
 
         return tokens, types, labels, attention_mask
     # For GPT
-    elif args.tokenizer_type in ["KoGPTTokenizer"]:
+    elif args.tokenizer_type in ["HFTokenizer"]:
         if args.task.lower() in CATEGORY2TASKS["text_generation"]:  # text generation
             text = batch["text"]  # context + label, [bs, seq]
             tokens = text[:, :-1].long().cuda().contiguous()  # prev text, [bs, seq]
@@ -124,7 +124,7 @@ def mse_loss_func(labels, output_tensor):
 def _cross_entropy_forward_step(batch, model):
     """Simple forward step with cross-entropy loss."""
     args = get_args()
-    assert args.tokenizer_type == "KoGPTTokenizer"
+    assert args.tokenizer_type == "HFTokenizer"
 
     # Get the batch.
     timers = get_timers()
@@ -178,7 +178,7 @@ def _mse_forward_step(batch, model):
     except BaseException:
         batch_ = batch
     args = get_args()
-    assert args.tokenizer_type == "KoGPTTokenizer"
+    assert args.tokenizer_type == "HFTokenizer"
     tokens, cls_index, labels, attention_mask, _, _ = process_batch(batch_)
     timers("batch-generator").stop()
 

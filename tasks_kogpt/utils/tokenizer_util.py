@@ -7,7 +7,7 @@ class TokenizerUtil(object):
         self.tokenizer = tokenizer
 
     def __detokenize_1d(self, token):
-        pad_id = self.tokenizer.tokenizer.token_to_id("<pad>")
+        pad_id = self.tokenizer.pad_id
         tokens_wo_pad = token[token != pad_id].tolist()
         return self.tokenizer.detokenize(tokens_wo_pad)
 

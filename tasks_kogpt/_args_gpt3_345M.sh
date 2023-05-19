@@ -44,13 +44,13 @@ MODEL_ARGS="\
     --tensor-model-parallel-size $TP \
     --pipeline-model-parallel-size $PP \
     $ACTIVATION_CHECKPOINTING_ARGS \
-    --tokenizer-type KoGPTTokenizer \
-    --vocab-file $PWD/tokenizer/kogpt_2021.8.6_tokenizer-102400.json \
+    --tokenizer-type HFTokenizer \
+    --vocab-file /t1data/project/tokenizers/hf \
     --num-layers 24 \
     --hidden-size 1024 \
     --num-attention-heads 16 \
-    --seq-length 1024 \
-    --max-position-embeddings 1024 \
+    --seq-length 2048 \
+    --max-position-embeddings 2048 \
     --pos-embed sinusoidal \
     --no-gradient-accumulation-fusion \
     --fp16"
@@ -61,13 +61,13 @@ EVAL_MODEL_ARGS="\
     --pipeline-model-parallel-size $EVAL_PP \
     $ACTIVATION_CHECKPOINTING_ARGS \
     --DDP-impl local \
-    --tokenizer-type KoGPTTokenizer \
-    --vocab-file $PWD/tokenizer/kogpt_2021.8.6_tokenizer-102400.json \
+    --tokenizer-type HFTokenizer \
+    --vocab-file /t1data/project/tokenizers/hf \
     --num-layers 24 \
     --hidden-size 1024 \
     --num-attention-heads 16 \
-    --seq-length 1024 \
-    --max-position-embeddings 1024 \
+    --seq-length 2048 \
+    --max-position-embeddings 2048 \
     --pos-embed sinusoidal \
     --no-load-optim \
     --no-load-rng \

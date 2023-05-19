@@ -54,8 +54,8 @@ MODEL_ARGS="\
     --tensor-model-parallel-size $TP \
     --pipeline-model-parallel-size $PP \
     $ACTIVATION_CHECKPOINTING_ARGS \
-    --tokenizer-type KoGPTTokenizer \
-    --vocab-file $PWD/tokenizer/kogpt_2021.8.6_tokenizer-102400.json \
+    --tokenizer-type HFTokenizer \
+    --vocab-file /t1data/project/tokenizers/hf \
     --num-layers 40 \
     --hidden-size 6144 \
     --num-attention-heads 48 \
@@ -64,6 +64,8 @@ MODEL_ARGS="\
     --max-position-embeddings 2048 \
     --pos-embed sinusoidal \
     --no-gradient-accumulation-fusion \
+    --reset-attention-mask \
+    --reset-position-ids \
     --fp16"
 
 EVAL_MODEL_ARGS="\
@@ -72,8 +74,8 @@ EVAL_MODEL_ARGS="\
     --pipeline-model-parallel-size $EVAL_PP \
     $ACTIVATION_CHECKPOINTING_ARGS \
     --DDP-impl local \
-    --tokenizer-type KoGPTTokenizer \
-    --vocab-file $PWD/tokenizer/kogpt_2021.8.6_tokenizer-102400.json \
+    --tokenizer-type HFTokenizer \
+    --vocab-file /t1data/project/tokenizers/hf \
     --num-layers 40 \
     --hidden-size 6144 \
     --num-attention-heads 48 \
@@ -82,6 +84,8 @@ EVAL_MODEL_ARGS="\
     --pos-embed sinusoidal \
     --no-load-optim \
     --no-load-rng \
+    --reset-attention-mask \
+    --reset-position-ids \
     --fp16"
 
 LEARNING_RATE_ARGS="--lr 1e-4 \

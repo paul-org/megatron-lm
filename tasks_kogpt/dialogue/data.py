@@ -36,20 +36,20 @@ def process_single_session(
 
     ignore_idx = tokenizer.eod_id
     input_ids, loss_mask = [], []
-    
+
     for idx, utter in enumerate(session):
         for regex in speaker_id_regex:
             utter = re.sub(regex, target_speaker_id[idx % 2], utter)
 
         input_ids += tokenizer.tokenize(utter)
         loss_mask += [0 if idx % 2 == 0 else 1] * len(tokenizer.tokenize(utter))
-        
+
         input_ids += tokenizer.tokenize(sep)
         loss_mask += [0 if idx % 2 == 0 else 1]
-        
+
     input_ids += [tokenizer.eod]
     loss_mask += [1]
-        
+
     assert len(input_ids) == len(loss_mask), '%d != %d' % (len(input_ids), len(loss_mask))
 
     end_of_token_index = min(len(input_ids), max_seq_length) - 1
@@ -68,7 +68,7 @@ def process_single_session(
         end_of_token_index,
         0
     )
-    
+
     return sample
 
 
@@ -109,7 +109,7 @@ def process_single_datapath(
             target_speaker_id=target_speaker_id,
         )
         samples = p.map(func, docs)
-        
+
     for i, sample in enumerate(samples):
         sample['uid'] = i
 
@@ -124,7 +124,6 @@ class DialogueDataset(Dataset):
         datapath,
         tokenizer,
         max_seq_length=1024,
-        pad_token='<pad>',
         target_speaker_id=[
             "화자1: ",
             "화자2: ",
@@ -135,7 +134,7 @@ class DialogueDataset(Dataset):
         self.tokenizer = tokenizer
         self.max_seq_length = max_seq_length
         self.ignore_idx = self.tokenizer.eod_id
-        pad_id = self.tokenizer.tokenizer.token_to_id(pad_token)
+        pad_id = self.tokenizer.pad_id
 
         self.samples = process_single_datapath(
             datapath,
