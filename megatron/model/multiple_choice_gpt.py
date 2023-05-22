@@ -115,7 +115,7 @@ class MultipleChoice(MegatronModule):
         if self.post_process:
             state_dict_[self._multichoice_head_key] \
                 = self.multichoice_head.state_dict(
-                    destination, prefix, keep_vars)
+                    prefix=prefix, keep_vars=keep_vars)
         return state_dict_
 
     def load_state_dict(self, state_dict, strict=True):

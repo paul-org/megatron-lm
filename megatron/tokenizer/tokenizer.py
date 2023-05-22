@@ -301,7 +301,12 @@ class _HFTokenizer(AbstractTokenizer):
         self.pad_id = (
             self.tokenizer.pad_token_id
             if self.tokenizer.pad_token_id is not None
-            else self.tokenizer.eos_token_id
+            else self.tokenizer.pad_token_id
+        )
+        self.cls_id = (
+            self.tokenizer._tokenizer.token_to_id(self.tokenizer.cls_token)
+            if hasattr(self.tokenizer, "cls_token") and self.tokenizer.cls_token
+            else self.tokenizer.cls_token_id
         )
         self._inv_vocab = {v: k for k, v in self.vocab.items()}
 
@@ -334,6 +339,10 @@ class _HFTokenizer(AbstractTokenizer):
     @property
     def pad(self):
         return self.pad_id
+
+    @property
+    def cls(self):
+        return self.cls_id
 
 
 
