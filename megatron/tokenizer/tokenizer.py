@@ -303,6 +303,11 @@ class _HFTokenizer(AbstractTokenizer):
             if self.tokenizer.pad_token_id is not None
             else self.tokenizer.eos_token_id
         )
+        self.cls_id = (
+            self.tokenizer.cls_token_id
+            if self.tokenizer.cls_token_id is not None
+            else self.tokenizer.eos_token_id
+        )
         self._inv_vocab = {v: k for k, v in self.vocab.items()}
 
     @property
@@ -334,6 +339,10 @@ class _HFTokenizer(AbstractTokenizer):
     @property
     def pad(self):
         return self.pad_id
+
+    @property
+    def cls(self):
+        return self.cls_id
 
 
 
