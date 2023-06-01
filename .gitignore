@@ -23,6 +23,7 @@ logs/
 outputs/
 result/
 samples/
+mmap/
 
 # settings
 .devcontainer
