@@ -32,7 +32,7 @@ def build_tokenizer(args):
     elif args.tokenizer_type == 'GPT2BPETokenizer':
         assert args.merge_file is not None
         tokenizer = _GPT2BPETokenizer(args.vocab_file, args.merge_file)
-    elif args.tokenizer_type == 'HFTokenizer':
+    elif args.tokenizer_type in ['HFTokenizer', 'KoGPTTokenizer']:
         tokenizer = _HFTokenizer(args.vocab_file)
     elif args.tokenizer_type == 'SentencePieceTokenizer':
         assert args.tokenizer_model is not None
