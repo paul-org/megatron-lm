@@ -4,9 +4,7 @@ import requests
 from transformers import AutoTokenizer
 
 TOKENS_TO_GENERATE = 512  # default
-tokenizer = AutoTokenizer()(
-    tokenizer_file="/t1data/project/tokenizers/hf"
-)
+tokenizer = AutoTokenizer.from_pretrained("/t1data/project/tokenizers/hf")
 
 
 def generate_text_interactive(url: str):
