@@ -6,13 +6,14 @@
 #SBATCH --ntasks-per-node=8
 #SBATCH --output=logs/%j.%x.info.log
 #SBATCH --error=logs/%j.%x.error.log
+#SBATCH --time=12:00:00
 
 source $PWD/slurm/common.sh
 
 TP=8
 PP=1
 
-CHECKPOINT_PATH=/t1data/project/checkpoints/gpt3_39B_20230302/pp_merged
+CHECKPOINT_PATH=/t1data/project/checkpoints/gpt3_39B_20230503/pp_merged
 
 run_cmd="python $PWD/tools/run_text_generation_server.py \
         --tensor-model-parallel-size $TP \
@@ -28,7 +29,7 @@ run_cmd="python $PWD/tools/run_text_generation_server.py \
         --pos-embed sinusoidal \
         --bf16 \
         --micro-batch-size 1 \
-        --tokenizer-type HFTokenizer \
+        --tokenizer-type KoGPTTokenizer \
         --vocab-file $TOK_PATH \
         --temperature 1.0 \
         --top_k 1 \
