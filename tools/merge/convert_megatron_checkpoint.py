@@ -24,7 +24,7 @@ import zipfile
 
 import torch
 
-from transformers import GPT2Config
+from transformers import GPT2Config, AutoModelForCausalLM, AutoTokenizer
 
 
 ####################################################################################################
@@ -213,50 +213,79 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--print-checkpoint-structure", action="store_true")
     parser.add_argument(
-        "path_to_checkpoint",
+        "--model_path",
         type=str,
-        help="Path to the ZIP file containing the checkpoint",
+        help="Path to checkpoint directory",
     )
     parser.add_argument(
-        "--config_file",
-        default="",
+        "--tokenizer_path",
         type=str,
-        help="An optional config json file describing the pre-trained model.",
+        help="Path to the tokenizer",
     )
     args = parser.parse_args()
+    
+    print("Reading latest checkpointed iteration")
+    with open(os.path.join(args.model_path, "latest_checkpointed_iteration.txt")) as f:
+        iteration = f"{int(f.read().strip()):07d}"
+    partial_checkpoint_path = f"iter_{iteration}/mp_rank_00/model_optim_rng.pt"
+    if os.path.exists(os.path.join(args.model_path, "merged")):
+        partial_checkpoint_path = os.path.join("merged", partial_checkpoint_path)
+    checkpoint_path = os.path.join(args.model_path, partial_checkpoint_path)
+    save_path = os.path.join(args.model_path, "hf")
+    
+    print("Reading settings.json")
+    with open(os.path.join(args.model_path, "settings.json")) as f:
+        settings = json.load(f)
 
-    # Extract the basename.
-    basename = os.path.dirname(args.path_to_checkpoint)
+    print("Loading tokenizer")
+    tokenizer = AutoTokenizer.from_pretrained(args.tokenizer_path)
 
+    config = GPT2Config(
+        n_embd=int(settings["hidden_size"]),
+        n_layer=int(settings["num_layers"]),
+        n_head=int(settings["num_attention_heads"]),
+        vocab_size=tokenizer.vocab_size,
+        n_positions=int(settings["max_position_embeddings"]),
+        n_ctx=int(settings["max_position_embeddings"]),
+        activation_function="gelu_new",
+        resid_pdrop=float(settings["hidden_dropout"]),
+        embd_pdrop=float(settings["hidden_dropout"]),
+        attn_pdrop=float(settings["attention_dropout"]),
+        layer_norm_epsilon=float(settings["layernorm_epsilon"]),
+        initializer_range=0.02,
+        summary_type="cls_index",
+        summary_use_proj=True,
+        summary_activation=None,
+        summary_proj_to_labels=True,
+        summary_first_dropout=0.1,
+        scale_attn_weights=True,
+        gradient_checkpointing=False,
+        use_cache=True,
+        bos_token_id=tokenizer.bos_token_id if tokenizer.bos_token_id is not None else tokenizer.eos_token_id,
+        pad_token_id=tokenizer.pad_token_id if tokenizer.pad_token_id is not None else tokenizer.eos_token_id,
+        eos_token_id=tokenizer.eos_token_id,
+    )
     # Load the model.
-    print(f"Extracting PyTorch state dictionary from {args.path_to_checkpoint}")
-    input_state_dict = torch.load(args.path_to_checkpoint, map_location="cpu")
-
-    # Read the config, or default to the model released by NVIDIA.
-    assert args.config_file != "", "You need to specify configuration file."
-    config = GPT2Config.from_json_file(args.config_file)
+    print(f"Extracting PyTorch state dictionary from {checkpoint_path}")
+    input_state_dict = torch.load(checkpoint_path, map_location="cpu")
 
     # Convert.
     print("Converting")
-    output_state_dict = convert_megatron_checkpoint(args, input_state_dict, config)
+    state_dict = convert_megatron_checkpoint(args, input_state_dict, config)
 
     # Print the structure of converted state dict.
     if args.print_checkpoint_structure:
-        recursive_print(None, output_state_dict)
+        recursive_print(None, state_dict)
 
-    # Store the config to file.
-    output_config_file = os.path.join(basename, "config.json")
-    output_config = config.to_dict()
-    output_config["architectures"] = ["GPT2LMHeadModel"]
-    output_config["model_type"] = "gpt2"
-    print(f'Saving config to "{output_config_file}"')
-    with open(output_config_file, "w") as f:
-        json.dump(output_config, f)
+    # Save tokenzier
+    print(f"Saving tokenizer to {save_path}")
+    tokenizer.save_pretrained(save_path)
 
     # Store the state_dict to file.
-    output_checkpoint_file = os.path.join(basename, "pytorch_model.bin")
-    print(f'Saving checkpoint to "{output_checkpoint_file}"')
-    torch.save(output_state_dict, output_checkpoint_file)
+    print(f"Saving model to {save_path}")
+    model = AutoModelForCausalLM.from_config(config)
+    model.load_state_dict(state_dict)
+    model.save_pretrained(save_path)
 
 
 ####################################################################################################
