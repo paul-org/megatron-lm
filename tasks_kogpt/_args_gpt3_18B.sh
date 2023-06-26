@@ -55,7 +55,7 @@ MODEL_ARGS="\
     --pipeline-model-parallel-size $PP \
     $ACTIVATION_CHECKPOINTING_ARGS \
     --tokenizer-type HFTokenizer \
-    --vocab-file /t1data/project/tokenizers/hf \
+    --vocab-file $(echo cat $PRETRAINED_CHECKPOINT/settings.json | jq '.vocab_file) \
     --num-layers 40 \
     --hidden-size 6144 \
     --num-attention-heads 48 \
@@ -75,7 +75,7 @@ EVAL_MODEL_ARGS="\
     $ACTIVATION_CHECKPOINTING_ARGS \
     --DDP-impl local \
     --tokenizer-type HFTokenizer \
-    --vocab-file /t1data/project/tokenizers/hf \
+    --vocab-file $(echo cat $PRETRAINED_CHECKPOINT/settings.json | jq '.vocab_file) \
     --num-layers 40 \
     --hidden-size 6144 \
     --num-attention-heads 48 \
