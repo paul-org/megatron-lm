@@ -64,8 +64,6 @@ MODEL_ARGS="\
     --no-gradient-accumulation-fusion \
     --fp16"
 
-echo $MODEL_ARGS
-
 EVAL_MODEL_ARGS="\
     --pretrained-checkpoint $EVAL_PRETRAINED_CHECKPOINT \
     --tensor-model-parallel-size $EVAL_TP \
