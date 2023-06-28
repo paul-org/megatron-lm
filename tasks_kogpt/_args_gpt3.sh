@@ -10,7 +10,7 @@ echo
 export CUDA_DEVICE_MAX_CONNECTIONS=1
 
 # all tasks
-FINETUNE_TASKS="cola klue_mrc klue_nli klue_re klue_sts klue_ynat kobest_boolq kobest_copa kobest_hellaswag kobest_sentineg kobest_wic paws qpairs sft"
+FINETUNE_TASKS="cola klue_mrc klue_nli klue_re klue_sts klue_ynat kobest_boolq kobest_copa kobest_hellaswag kobest_sentineg kobest_wic paws qpairs sft korquad"
 FEWSHOT_TASKS="cola klue_nli klue_re klue_sts klue_ynat kobest_boolq kobest_copa kobest_hellaswag kobest_sentineg kobest_wic korsts mmlu paws qpairs"
 FEWSHOT_GEN_TASKS="kobest_boolq kobest_nsmc kobest_sentineg kobest_wic"
 
