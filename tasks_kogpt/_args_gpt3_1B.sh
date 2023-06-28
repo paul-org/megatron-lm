@@ -52,7 +52,7 @@ MODEL_ARGS="\
     --pipeline-model-parallel-size $PP \
     $ACTIVATION_CHECKPOINTING_ARGS \
     --tokenizer-type HFTokenizer \
-    --vocab-file /t1data/project/tokenizers/hf \
+    --vocab-file /t1data/project/tokenizers/bbpe_100k_230519 \
     --num-layers 24 \
     --hidden-size 2048 \
     --num-attention-heads 16 \
@@ -70,7 +70,7 @@ EVAL_MODEL_ARGS="\
     $ACTIVATION_CHECKPOINTING_ARGS \
     --DDP-impl local \
     --tokenizer-type HFTokenizer \
-    --vocab-file /t1data/project/tokenizers/hf \
+    --vocab-file /t1data/project/tokenizers/bbpe_100k_230519 \
     --num-layers 24 \
     --hidden-size 2048 \
     --num-attention-heads 16 \

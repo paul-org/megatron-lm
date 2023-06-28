@@ -9,5 +9,5 @@ LOG_PATH=$PWD/logs
 ENROOT_IMAGE_PATH=$PWD/enroot_image
 CHECKPOINT_PATH=$PWD/checkpoints/$SLURM_JOB_ID.$SLURM_JOB_NAME
 IDX_PATH=$PWD/idx
-TOK_PATH=/t1data/project/tokenizers/hf
+TOK_PATH=/t1data/project/tokenizers/bbpe_100k_230519
 TENSORBOARD_PATH=$PWD/tensorboard/$SLURM_JOB_ID.$SLURM_JOB_NAME
