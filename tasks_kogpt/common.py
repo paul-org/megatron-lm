@@ -31,6 +31,9 @@ DATSET2TASKS = {
     "dialogue": [
         "dialogue",
     ],
+    "korquad": [
+        "korquad",
+    ],
     "custom": [
         # "dacon_sum",  # not implemented
         # "sk_marketing_mms",  # not implemented
@@ -77,6 +80,7 @@ CATEGORY2TASKS = {
     "text_generation": [
         "klue_mrc",
         "sft",
+        "korquad",
         # "dacon_sum",  # not implemented
         # "sk_marketing_mms",  # not implemented
     ],
