@@ -24,6 +24,8 @@ elif [[ "kornli" == *"$TASK"* ]]; then
     EPOCHS="2"
 elif [[ "sft" == *"$TASK"* ]]; then
     EPOCHS="3"
+elif [[ "korquad" == *"$TASK"* ]]; then
+    EPOCHS="3"
 else
     EPOCHS="10"
 fi
