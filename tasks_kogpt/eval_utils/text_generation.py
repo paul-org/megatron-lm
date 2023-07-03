@@ -136,7 +136,7 @@ def accuracy_func_provider(single_dataset_provider):
             named_predictions = []
             names = "predictions"
         for name, dataloader in dataloaders:
-            if args.task in ["klue_mrc", "korquad"]:
+            if args.task in ["klue_mrc"]:
                 output = calculate_squad_correct_answers(
                     name, model, dataloader, epoch
                 )  # for klue mrc
