@@ -35,7 +35,11 @@ if [ "$TASK" == "klue_mrc" ]; then
     VALID_MICRO_BATCH_SIZE="4"
     ACTIVATION_CHECKPOINTING_ARGS=""
 elif [ "$TASK" == "sft" ]; then
-    MICRO_BATCH_SIZE="8"
+    MICRO_BATCH_SIZE="4"
+    ACTIVATION_CHECKPOINTING_ARGS=""
+elif [ "$TASK" == "korquad" ]; then
+    MICRO_BATCH_SIZE="4"
+    VALID_MICRO_BATCH_SIZE="4"
     ACTIVATION_CHECKPOINTING_ARGS=""
 elif [ "$TASK" == "kobest_hellaswag" ]; then
     MICRO_BATCH_SIZE="8"
@@ -52,7 +56,7 @@ MODEL_ARGS="\
     --pipeline-model-parallel-size $PP \
     $ACTIVATION_CHECKPOINTING_ARGS \
     --tokenizer-type HFTokenizer \
-    --vocab-file /t1data/project/tokenizers/bbpe_100k_230519 \
+    --vocab-file /t1data/project/tokenizers/hf \
     --num-layers 24 \
     --hidden-size 2048 \
     --num-attention-heads 16 \
