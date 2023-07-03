@@ -82,7 +82,7 @@ class KorquadDatasets(datasets.GeneratorBasedBuilder):
                 """
             ),
             text_features={"context": "context", "question": "question"},
-            label_column="answers",
+            label_column="label",
             data_dir=os.path.join(SUBTASK_DATASET_DIR, "korquad", "finetune"),
             citation=textwrap.dedent(""""""),
             url="",
@@ -100,7 +100,7 @@ class KorquadDatasets(datasets.GeneratorBasedBuilder):
             )
             features["label_str"] = datasets.Value("string")
         else:
-            features["answers"] = datasets.Value("sequence")
+            features["label"] = datasets.Value("string")
         return datasets.DatasetInfo(
             description=_DESCRIPTION,
             features=datasets.Features(features),
@@ -123,10 +123,10 @@ class KorquadDatasets(datasets.GeneratorBasedBuilder):
                 },
             ),
             datasets.SplitGenerator(
-                name=datasets.Split.VALIDATION,
+                name=datasets.Split.TEST,
                 gen_kwargs={
-                    "data_file": dl_dirs["validation"],
-                    "split": "validation",
+                    "data_file": dl_dirs["test"],
+                    "split": "test",
                 },
             ),
         ]
@@ -144,7 +144,7 @@ class KorquadDatasets(datasets.GeneratorBasedBuilder):
             yield row["id"], row.to_dict()
 
     def split2filepath_dict(self):
-        split2filename = {"train": "train.jsonl", "validation": "dev.jsonl"}
+        split2filename = {"train": "train.jsonl", "test": "test.jsonl"}
 
         return {
             key: os.path.join(self.config.data_dir, filename)
