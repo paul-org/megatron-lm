@@ -2,7 +2,7 @@ from typing import Tuple
 from tasks_kogpt.eval_utils.text_generation import TextGenerationDataset
 
 
-class KorquadQDataset(TextGenerationDataset):
+class KorquadDataset(TextGenerationDataset):
     def __init__(
         self,
         dataset_name,
