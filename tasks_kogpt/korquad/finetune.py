@@ -7,7 +7,7 @@ from tasks_kogpt.finetune_utils import finetune
 
 from tasks_kogpt.eval_utils.text_generation import accuracy_func_provider
 from megatron.model.gpt_model import GPTModel
-from .data import KorquadQDataset
+from .data import KorquadDataset
 
 
 task_name = get_args().task
@@ -17,10 +17,10 @@ def train_valid_datasets_provider():
     """Provide train and validation datasets."""
     args = get_args()
     tokenizer = get_tokenizer()
-    train_dataset = KorquadQDataset(
+    train_dataset = KorquadDataset(
         f"{task_name}_train", args.train_data[0], tokenizer, args.seq_length
     )
-    valid_dataset = KorquadQDataset(
+    valid_dataset = KorquadDataset(
         f"{task_name}_test", args.valid_data[0], tokenizer, args.seq_length
     )
 
@@ -46,7 +46,7 @@ def metrics_func_provider():
     tokenizer = get_tokenizer()
 
     def single_dataset_provider(datapath):
-        return KorquadQDataset(
+        return KorquadDataset(
             f"{task_name}_finetune", datapath, tokenizer, args.seq_length
         )
 
