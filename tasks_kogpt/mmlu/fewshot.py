@@ -10,7 +10,7 @@ from tasks_kogpt.finetune_utils import finetune
 from tasks_kogpt.eval_utils.fewshot import accuracy_func_provider
 from megatron.model.gpt_model import GPTModel
 from tasks_kogpt.eval_utils.fewshot import FewshotDataset
-from .data import MMLUDataset
+from .data import MMLUFewshotDataset
 
 
 task_name = get_args().task
@@ -44,7 +44,7 @@ def metrics_func_provider():
             datapath,
             tokenizer,
             args.seq_length,
-            num_classes=MMLUDataset.num_classes,
+            num_classes=MMLUFewshotDataset.num_classes,
         )
 
     return accuracy_func_provider(single_dataset_provider)

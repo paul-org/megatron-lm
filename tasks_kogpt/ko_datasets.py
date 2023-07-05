@@ -53,7 +53,9 @@ class KoDatasets(object):
                 )
         elif task in DATSET2TASKS["mmlu"]:
             if fewshot:
-                pass # not implemented
+                from tasks_kogpt.datasets.custom_fewshot_datasets import (
+                    CustomFewshotDatasets as dataset_cls,
+                )
             else:
                 from tasks_kogpt.datasets.mmlu_datasets import (
                     MMLUDatasets as dataset_cls,
@@ -110,7 +112,7 @@ class KoDatasets(object):
                 loader_path = f"tasks_kogpt/datasets/korquad_datasets.py"
         elif task in DATSET2TASKS["mmlu"]:
             if fewshot:
-                pass # not implemented
+                loader_path = f"tasks_kogpt/datasets/custom_fewshot_datasets.py"
             else:
                 loader_path = f"tasks_kogpt/datasets/mmlu_datasets.py"
         elif task in DATSET2TASKS["custom"]:
