@@ -49,7 +49,14 @@ class KoDatasets(object):
                 pass # not implemented
             else:
                 from tasks_kogpt.datasets.korquad_datasets import (
-                    KorquadDataset as dataset_cls,
+                    KorquadDatasets as dataset_cls,
+                )
+        elif task in DATSET2TASKS["mmlu"]:
+            if fewshot:
+                pass # not implemented
+            else:
+                from tasks_kogpt.datasets.mmlu_datasets import (
+                    MMLUDatasets as dataset_cls,
                 )
         elif task in DATSET2TASKS["custom"]:
             if fewshot:
@@ -101,6 +108,11 @@ class KoDatasets(object):
                 pass # not implemented
             else:
                 loader_path = f"tasks_kogpt/datasets/korquad_datasets.py"
+        elif task in DATSET2TASKS["mmlu"]:
+            if fewshot:
+                pass # not implemented
+            else:
+                loader_path = f"tasks_kogpt/datasets/mmlu_datasets.py"
         elif task in DATSET2TASKS["custom"]:
             if fewshot:
                 loader_path = f"tasks_kogpt/datasets/custom_fewshot_datasets.py"
@@ -149,7 +161,7 @@ class KoDatasets(object):
 
     @staticmethod
     def get_tasks(dataset_name="kobest", fewshot=False):
-        if dataset_name not in ["kobest", "klue", "koglue", "korquad", "sft"]:
+        if dataset_name not in ["kobest", "klue", "koglue", "korquad", "mmlu", "sft"]:
             raise Exception(
                 f"""dataset_name must be "kobest", "klue", "koglue". but dataset_name='{dataset_name}'"""
             )

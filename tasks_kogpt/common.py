@@ -34,10 +34,13 @@ DATSET2TASKS = {
     "korquad": [
         "korquad",
     ],
+    "mmlu": [
+        "mmlu",
+    ],
     "custom": [
         # "dacon_sum",  # not implemented
         # "sk_marketing_mms",  # not implemented
-        "mmlu",
+        # "mmlu",
         "sft",
     ],
 }
@@ -81,6 +84,7 @@ CATEGORY2TASKS = {
         "klue_mrc",
         "sft",
         "korquad",
+        "mmlu",
         # "dacon_sum",  # not implemented
         # "sk_marketing_mms",  # not implemented
     ],
@@ -90,6 +94,6 @@ CATEGORY2TASKS = {
     ],
     "multiple_choice": [
         "kobest_hellaswag",
-        "mmlu",
+        # "mmlu",
     ]
 }

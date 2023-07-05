@@ -1,11 +1,8 @@
-from typing import List
-from tasks_kogpt.eval_utils.text_classification import TextClassificationDataset
-from tasks_kogpt.ko_datasets import KoDatasets
+from typing import Tuple
+from tasks_kogpt.eval_utils.text_generation import TextGenerationDataset
 
 
-class MMLUDataset(TextClassificationDataset):
-    num_classes = KoDatasets.num_classes("mmlu", fewshot=True)
-
+class MMLUDataset(TextGenerationDataset):
     def __init__(
         self,
         dataset_name,
@@ -18,14 +15,10 @@ class MMLUDataset(TextClassificationDataset):
             datapath,
             tokenizer,
             max_seq_length=max_seq_length,
-            num_classes=MMLUDataset.num_classes,
         )
 
-    def template_func(self, row: dict) -> List[str]:
-        return [
-            self.tokenizer.tokenize(row["text"]) + self.tokenizer.tokenize("<unused0>")
-        ]
-
-
-if __name__ == "__main__":
-    print(MMLUDataset.num_classes)
+    def template_func(self, row: dict) -> Tuple[str, int]:
+        context = f"{row['question']}\n{row['context']}\n답변:"
+        label = row["label"]
+        label_start_idx = len(context)
+        return (context + label, label_start_idx)
