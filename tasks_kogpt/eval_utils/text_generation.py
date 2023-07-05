@@ -260,7 +260,7 @@ def calculate_correct_answers(name, model, dataloader, epoch):
                 "val_rouge_l_recall": recall,
                 "val_rouge_l_f1": f1,
             }
-            print(f"metrics:{metrics}")  # for debug
+            # print(f"metrics:{metrics}")  # for debug
             MLFlowLogger.log_metrics(metrics, step=epoch)
 
             if args.valid_metric_file:
@@ -294,7 +294,7 @@ def calculate_correct_answers(name, model, dataloader, epoch):
                 except:
                     pass
             fewshot_info = f"k={args.fewshot_k}" if args.fewshot_k else ""
-            print(
+            print_rank_last(
                 f" > |epoch: {epoch+1}| metrics for {name} {fewshot_info}"
                 f" | accuracy = {accuracy*100:.2f} %"
                 f" | rouge_l_precision = {precision*100:.2f} %"
