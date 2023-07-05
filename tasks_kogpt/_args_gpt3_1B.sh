@@ -7,6 +7,7 @@ WORLD_SIZE=$(($GPUS_PER_NODE * $NNODES))
 PRETRAINED_CHECKPOINT="$PWD/checkpoints/gpt3_1B_${DATA_VERSION}"
 TP=1
 PP=1
+TOKENIZER_PATH=$(cat $PRETRAINED_CHECKPOINT/settings.json | jq '.vocab_file')
 
 # Fewshot / PPL Evaluation
 EVAL_GPUS_PER_NODE=1
@@ -60,7 +61,7 @@ MODEL_ARGS="\
     --pipeline-model-parallel-size $PP \
     $ACTIVATION_CHECKPOINTING_ARGS \
     --tokenizer-type HFTokenizer \
-    --vocab-file /t1data/project/tokenizers/bbpe_100k_230519 \
+    --vocab-file $TOKENIZER_PATH \
     --num-layers 24 \
     --hidden-size 2048 \
     --num-attention-heads 16 \
@@ -78,7 +79,7 @@ EVAL_MODEL_ARGS="\
     $ACTIVATION_CHECKPOINTING_ARGS \
     --DDP-impl local \
     --tokenizer-type HFTokenizer \
-    --vocab-file /t1data/project/tokenizers/bbpe_100k_230519 \
+    --vocab-file $TOKENIZER_PATH \
     --num-layers 24 \
     --hidden-size 2048 \
     --num-attention-heads 16 \
