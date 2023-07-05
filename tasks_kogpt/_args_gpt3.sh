@@ -10,7 +10,7 @@ echo
 export CUDA_DEVICE_MAX_CONNECTIONS=1
 
 # all tasks
-FINETUNE_TASKS="cola klue_mrc klue_nli klue_re klue_sts klue_ynat kobest_boolq kobest_copa kobest_hellaswag kobest_sentineg kobest_wic paws qpairs sft korquad"
+FINETUNE_TASKS="cola klue_mrc klue_nli klue_re klue_sts klue_ynat kobest_boolq kobest_copa kobest_hellaswag kobest_sentineg kobest_wic paws qpairs sft korquad mmlu"
 FEWSHOT_TASKS="cola klue_nli klue_re klue_sts klue_ynat kobest_boolq kobest_copa kobest_hellaswag kobest_sentineg kobest_wic korsts mmlu paws qpairs"
 FEWSHOT_GEN_TASKS="kobest_boolq kobest_nsmc kobest_sentineg kobest_wic"
 
@@ -25,6 +25,8 @@ elif [[ "kornli" == *"$TASK"* ]]; then
 elif [[ "sft" == *"$TASK"* ]]; then
     EPOCHS="3"
 elif [[ "korquad" == *"$TASK"* ]]; then
+    EPOCHS="3"
+elif [[ "mmlu" == *"$TASK"* ]]; then
     EPOCHS="3"
 else
     EPOCHS="10"
