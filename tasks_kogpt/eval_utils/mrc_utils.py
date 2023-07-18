@@ -10,6 +10,7 @@ from difflib import SequenceMatcher
 from typing import Any, Dict, List, Sequence, Tuple
 
 from megatron import get_args
+from megatron import print_rank_last
 from megatron import get_tokenizer
 from megatron.core import mpu
 from megatron.logger import MLFlowLogger
@@ -261,7 +262,7 @@ def calculate_squad_correct_answers(name, model, dataloader, epoch):
                 metric_file.append_to_tsv(row)
 
             fewshot_info = f"k={args.fewshot_k}" if args.fewshot_k else ""
-            print(
+            print_rank_last(
                 f" > |epoch: {epoch+1}| metrics for {name} {fewshot_info}"
                 f" | exact_match = {exact_match*100:.2f} %"
                 f" | rouge_w = {rouge_w*100:.2f} %"
