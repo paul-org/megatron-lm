@@ -46,14 +46,14 @@ class KoDatasets(object):
                 )
         elif task in DATSET2TASKS["korquad"]:
             if fewshot:
-                pass # not implemented
+                assert not fewshot, "fewshot on KorQuAD is not currently available"
             else:
                 from tasks_kogpt.datasets.korquad_datasets import (
                     KorquadDatasets as dataset_cls,
                 )
         elif task in DATSET2TASKS["mmlu"]:
             if fewshot:
-                pass # not implemented
+                assert not fewshot, "fewshot on MMLU is not currently available"
             else:
                 from tasks_kogpt.datasets.mmlu_datasets import (
                     MMLUDatasets as dataset_cls,
