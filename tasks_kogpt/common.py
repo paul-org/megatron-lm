@@ -40,7 +40,6 @@ DATSET2TASKS = {
     "custom": [
         # "dacon_sum",  # not implemented
         # "sk_marketing_mms",  # not implemented
-        # "mmlu",
         "sft",
     ],
 }
@@ -62,7 +61,6 @@ CATEGORY2TASKS = {
         "kobest_hellaswag",
         "kobest_sentineg",
         "kobest_wic",
-        "mmlu",
     ],
     "text_classification": [
         "cola",
@@ -94,6 +92,5 @@ CATEGORY2TASKS = {
     ],
     "multiple_choice": [
         "kobest_hellaswag",
-        # "mmlu",
     ]
 }
