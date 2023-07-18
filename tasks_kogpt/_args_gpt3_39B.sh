@@ -52,7 +52,7 @@ MODEL_ARGS="\
     $ACTIVATION_CHECKPOINTING_ARGS \
     --DDP-impl local \
     --tokenizer-type HFTokenizer \
-    --vocab-file  /t1data/project/tokenizers/hf \
+    --vocab-file $TOKENIZER_PATH \
     --num-layers 48 \
     --hidden-size 8192 \
     --num-attention-heads 64 \
@@ -70,7 +70,7 @@ EVAL_MODEL_ARGS="\
     $ACTIVATION_CHECKPOINTING_ARGS \
     --DDP-impl local \
     --tokenizer-type HFTokenizer \
-    --vocab-file /t1data/project/tokenizers/hf \
+    --vocab-file $TOKENIZER_PATH \
     --num-layers 48 \
     --hidden-size 8192 \
     --num-attention-heads 64 \
