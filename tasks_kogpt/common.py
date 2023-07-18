@@ -80,11 +80,9 @@ CATEGORY2TASKS = {
     ],
     "text_generation": [
         "klue_mrc",
-        "sft",
         "korquad",
         "mmlu",
-        # "dacon_sum",  # not implemented
-        # "sk_marketing_mms",  # not implemented
+        "sft",
     ],
     "text_similarity": [
         "klue_sts",
