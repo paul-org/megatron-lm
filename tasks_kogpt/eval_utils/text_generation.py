@@ -136,10 +136,10 @@ def accuracy_func_provider(single_dataset_provider):
             named_predictions = []
             names = "predictions"
         for name, dataloader in dataloaders:
-            if args.task in ["klue_mrc", "mmlu"]: # TODO: check evlauation
+            if args.task in ["klue_mrc", "mmlu", "korquad"]:
                 output = calculate_squad_correct_answers(
                     name, model, dataloader, epoch
-                )  # for klue mrc
+                )  # for tasks using squad metric
             else:
                 output = calculate_correct_answers(
                     name, model, dataloader, epoch
