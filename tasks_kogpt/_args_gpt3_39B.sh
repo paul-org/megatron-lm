@@ -36,6 +36,10 @@ if [ "$TASK" == "klue_mrc" ]; then
     ACTIVATION_CHECKPOINTING_ARGS=""
 elif [ "$TASK" == "sft" ]; then
     ACTIVATION_CHECKPOINTING_ARGS=""
+elif [ "$TASK" == "mmlu" ]; then
+    MICRO_BATCH_SIZE="2"
+    VALID_MICRO_BATCH_SIZE="2"
+    ACTIVATION_CHECKPOINTING_ARGS=""
 else
     ACTIVATION_CHECKPOINTING_ARGS="--recompute-granularity full --recompute-method uniform"
 fi
@@ -48,7 +52,7 @@ MODEL_ARGS="\
     $ACTIVATION_CHECKPOINTING_ARGS \
     --DDP-impl local \
     --tokenizer-type HFTokenizer \
-    --vocab-file $TOKENIZER_PATH \
+    --vocab-file  /t1data/project/tokenizers/hf \
     --num-layers 48 \
     --hidden-size 8192 \
     --num-attention-heads 64 \
@@ -66,7 +70,7 @@ EVAL_MODEL_ARGS="\
     $ACTIVATION_CHECKPOINTING_ARGS \
     --DDP-impl local \
     --tokenizer-type HFTokenizer \
-    --vocab-file $TOKENIZER_PATH \
+    --vocab-file /t1data/project/tokenizers/hf \
     --num-layers 48 \
     --hidden-size 8192 \
     --num-attention-heads 64 \
