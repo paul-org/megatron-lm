@@ -32,13 +32,7 @@ EVAL_DISTRIBUTED_ARGS="--nproc_per_node $EVAL_GPUS_PER_NODE \
 # batch_size must be a multiplier of 4. because we want to use `forward_fused_softmax()` function.
 MICRO_BATCH_SIZE="2"
 VALID_MICRO_BATCH_SIZE=$MICRO_BATCH_SIZE
-if [ "$TASK" == "klue_mrc" ]; then
-    ACTIVATION_CHECKPOINTING_ARGS=""
-elif [ "$TASK" == "sft" ]; then
-    ACTIVATION_CHECKPOINTING_ARGS=""
-elif [ "$TASK" == "mmlu" ]; then
-    ACTIVATION_CHECKPOINTING_ARGS=""
-elif [ "$TASK" == "korquad" ]; then
+if [ "$TASK" == "klue_mrc" ] || [ "$TASK" == "korquad" ] || [ "$TASK" == "mmlu" ] || [ "$TASK" == "sft" ]; then
     ACTIVATION_CHECKPOINTING_ARGS=""
 else
     ACTIVATION_CHECKPOINTING_ARGS="--recompute-granularity full --recompute-method uniform"
