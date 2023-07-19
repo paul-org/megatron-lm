@@ -3,6 +3,7 @@
 from megatron import get_args
 from megatron import print_rank_0
 from megatron import get_tokenizer
+from megatron.arguments import core_transformer_config_from_args
 from tasks_kogpt.finetune_utils import finetune
 
 from tasks_kogpt.eval_utils.text_generation import accuracy_func_provider
@@ -28,8 +29,10 @@ def train_valid_datasets_provider():
 
 def model_provider(pre_process=True, post_process=True):
     """Build the model."""
+    config = core_transformer_config_from_args(get_args())
     print_rank_0(f"building text generation model for {task_name} ...")
     model = GPTModel(
+        config=config,
         num_tokentypes=0,
         parallel_output=True,
         pre_process=pre_process,
