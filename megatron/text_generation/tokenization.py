@@ -4,7 +4,7 @@
 
 
 import torch
-from megatron import get_args, get_tokenizer
+from megatron import get_tokenizer, get_args
 from .communication import broadcast_int_list, broadcast_tensor
 
 
@@ -14,7 +14,7 @@ def detokenize_generations(tokens_gpu_tensor,
     """Detokenize the generated tokens."""
 
     tokenizer = get_tokenizer()
-
+    args = get_args()
     prompts_plus_generations = []
     if return_segments:
         prompts_plus_generations_segments = []
@@ -28,7 +28,12 @@ def detokenize_generations(tokens_gpu_tensor,
         if return_segments:
             words = []
             for token in sequence_tokens:
-                if tokenizer.name != "HFTokenizer":
+                if args.tokenizer_type in ['SentencePieceTokenizer', 
+                        'GPTSentencePieceTokenizer']:
+                    word = tokenizer.decoder[token]
+                elif args.tokenizer_type == 'NullTokenizer':
+                    word = str(token)
+                elif tokenizer.name != "HFTokenizer":
                     word = tokenizer.tokenizer.decoder[token]
                     word = bytearray(
                         [tokenizer.tokenizer.byte_decoder[c] for c in word]).decode(
