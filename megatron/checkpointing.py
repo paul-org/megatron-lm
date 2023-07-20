@@ -57,7 +57,7 @@ def check_checkpoint_args(checkpoint_args):
     _compare('num_attention_heads')
     _compare('add_position_embedding', default=True)
     if args.vocab_file:
-        if args.pos_embed != "alibi":
+        if args.position_embedding_type != "alibi":
             _compare('max_position_embeddings')
         _compare('make_vocab_size_divisible_by')
         _compare('padded_vocab_size')
@@ -435,9 +435,6 @@ def load_args_from_checkpoint(args, load_arg='load'):
         return args
 
     state_dict, checkpoint_name, release = _load_base_checkpoint(load_dir, rank0=True)
-
-    # For args we only care about model state dict
-    state_dict = model_state_dict
 
     # Args.
     if not state_dict:
