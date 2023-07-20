@@ -18,7 +18,7 @@ from megatron import is_last_rank
 from megatron import get_tokenizer
 from megatron.core import mpu
 from megatron.logger import MLFlowLogger
-from megatron.schedules import get_forward_backward_func
+from megatron.core.pipeline_parallel import get_forward_backward_func
 
 from tasks_kogpt.ko_datasets import KoDatasets
 from tasks_kogpt.finetune_utils import build_data_loader
