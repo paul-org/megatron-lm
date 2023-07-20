@@ -107,7 +107,7 @@ class Classification(MegatronModule):
         if self.post_process:
             state_dict_[self._classification_head_key] \
                 = self.classification_head.state_dict(
-                    prefix, keep_vars)
+                    destination, prefix, keep_vars)
         return state_dict_
 
     def load_state_dict(self, state_dict, strict=True):
