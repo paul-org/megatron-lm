@@ -8,6 +8,7 @@ import os
 import torch
 
 from megatron import get_args, get_num_microbatches
+from megatron.arguments import core_transformer_config_from_args
 from megatron import print_rank_0
 from megatron import get_timers
 from megatron import get_tokenizer
@@ -283,6 +284,8 @@ def _train(
     """Train the model."""
     args = get_args()
     timers = get_timers()
+    config = core_transformer_config_from_args(args)
+    model[0].config = config
     config = get_model_config(model[0])
 
     assert get_num_microbatches() == 1, "finetuning with gradient accumulation doesn't currently work"
