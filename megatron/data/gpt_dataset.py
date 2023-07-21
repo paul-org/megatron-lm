@@ -20,7 +20,6 @@ from megatron.data.indexed_dataset import make_dataset as make_indexed_dataset
 def build_train_valid_test_datasets(data_prefix, data_impl, splits_string,
                                     train_valid_test_num_samples,
                                     seq_length, seed, skip_warmup,
-                                    idx_path=None,
                                     train_data_prefix=None,
                                     valid_data_prefix=None,
                                     test_data_prefix=None,
@@ -36,7 +35,7 @@ def build_train_valid_test_datasets(data_prefix, data_impl, splits_string,
             return _build_train_valid_test_datasets(data_prefix[0],
                                                     data_impl, splits_string,
                                                     train_valid_test_num_samples,
-                                                    seq_length, seed, skip_warmup, idx_path,
+                                                    seq_length, seed, skip_warmup,
                                                     data_cache_path=data_cache_path)
 
         # Blending dataset.
@@ -57,7 +56,7 @@ def build_train_valid_test_datasets(data_prefix, data_impl, splits_string,
             train_ds, valid_ds, test_ds = _build_train_valid_test_datasets(
                 prefixes[i], data_impl, splits_string,
                 datasets_train_valid_test_num_samples[i],
-                seq_length, seed, skip_warmup, idx_path, 
+                seq_length, seed, skip_warmup,
                 return_doc_ids,
                 data_cache_path=data_cache_path)
             if train_ds:
@@ -92,91 +91,31 @@ def build_train_valid_test_datasets(data_prefix, data_impl, splits_string,
         if train_data_prefix is not None:
             train_dataset = build_dataset("train", train_data_prefix, data_impl,
                                           splits_string,
-
-                                        train_valid_test_num_samples[0], seq_length, seed,
-                                        skip_warmup, idx_path,
-                                        data_cache_path=data_cache_path)
+                                          train_valid_test_num_samples[0],
+                                          seq_length, seed, skip_warmup,
+                                          data_cache_path=data_cache_path)
 
         if valid_data_prefix is not None:
             valid_dataset = build_dataset("valid", valid_data_prefix, data_impl,
-                                    train_valid_test_num_samples[1], seq_length, seed,
-                                    False, idx_path, data_cache_path=data_cache_path)
+                                          splits_string,
+                                          train_valid_test_num_samples[1],
+                                          seq_length, seed, False,
+                                          data_cache_path=data_cache_path)
+
 
         if test_data_prefix is not None:
             test_dataset = build_dataset("test", test_data_prefix, data_impl,
-                                    train_valid_test_num_samples[2], seq_length, seed,
-                                    False, idx_path,
-                                    data_cache_path=data_cache_path)
+                                         splits_string,
+                                         train_valid_test_num_samples[2],
+                                         seq_length, seed, False,
+                                         data_cache_path=data_cache_path)
 
         return (train_dataset, valid_dataset, test_dataset)
-
-def build_dataset(dataset_name, data_prefix, data_impl,
-                  splits_string, num_samples,
-                  seq_length, seed, skip_warmup, idx_path,
-                  *,
-                  data_cache_path=None):
-    dataset = None
-    if len(data_prefix) == 1:
-        dataset = _build_dataset(dataset_name, data_prefix[0], data_impl,
-                                 splits_string, num_samples, seq_length,
-                                 seed, skip_warmup,
-                                 data_cache_path=data_cache_path)
-    else:
-        # Blending dataset.
-        # Parse the values.
-        output = get_datasets_weights_and_num_samples(data_prefix, num_samples)
-        prefixes, weights, dataset_num_samples = output
-        num_samples = sum(dataset_num_samples)
-
-        # Build individual datasets.
-        datasets = []
-        for i in range(len(prefixes)):
-            ds = _build_dataset(dataset_name, prefixes[i], data_impl,
-                                splits_string, dataset_num_samples[i],
-                                seq_length, seed, skip_warmup, idx_path,
-                                data_cache_path=data_cache_path)
-            if ds:
-                datasets.append(ds)
-
-        if datasets:
-            dataset = BlendableDataset(datasets, weights, num_samples,
-                                       data_cache_path=data_cache_path)
-
-    return dataset
-
-
-def _build_dataset(dataset_name, data_prefix, data_impl, splits_string,
-                   num_samples, seq_length, seed, skip_warmup, idx_path,
-                   *,
-                   data_cache_path=None):
-    """
-    Build dataset. This method is called when individual
-    train, valid, test datasets are provided
-    """
-
-    # Indexed dataset.
-    indexed_dataset = get_indexed_dataset_(data_prefix,
-                                           data_impl,
-                                           skip_warmup)
-
-    total_num_of_documents = indexed_dataset.sizes.shape[0]
-
-    print_rank_0('    {}:'.format(dataset_name))
-    print_rank_0('     document indices in [0, {}) total of {} '
-                 'documents'.format(total_num_of_documents, total_num_of_documents))
-
-    documents = np.arange(start=0, stop=total_num_of_documents,
-                        step=1, dtype=np.int32)
-
-    dataset = GPTDataset(dataset_name, data_prefix, documents, indexed_dataset,
-                         splits_string, num_samples, seq_length, seed, idx_path,
-                         data_cache_path=data_cache_path)
-    return dataset
 
 
 def _build_train_valid_test_datasets(data_prefix, data_impl, splits_string,
                                      train_valid_test_num_samples,
-                                     seq_length, seed, skip_warmup, idx_path,
+                                     seq_length, seed, skip_warmup,
                                      return_doc_ids=False, *,
                                      data_cache_path=None):
     """Build train, valid, and test datasets."""
@@ -209,7 +148,7 @@ def _build_train_valid_test_datasets(data_prefix, data_impl, splits_string,
             dataset = GPTDataset(name, data_prefix, documents, indexed_dataset,
                                  splits_string,
                                  train_valid_test_num_samples[index],
-                                 seq_length, seed, idx_path,
+                                 seq_length, seed,
                                  return_doc_ids,
                                  data_cache_path=data_cache_path)
         return dataset
@@ -219,6 +158,72 @@ def _build_train_valid_test_datasets(data_prefix, data_impl, splits_string,
     test_dataset = build_dataset(2, 'test')
 
     return (train_dataset, valid_dataset, test_dataset)
+
+
+def build_dataset(dataset_name, data_prefix, data_impl,
+                  splits_string, num_samples,
+                  seq_length, seed, skip_warmup,
+                  *,
+                  data_cache_path=None):
+    dataset = None
+    if len(data_prefix) == 1:
+        dataset = _build_dataset(dataset_name, data_prefix[0], data_impl,
+                                 splits_string, num_samples, seq_length,
+                                 seed, skip_warmup,
+                                 data_cache_path=data_cache_path)
+    else:
+        # Blending dataset.
+        # Parse the values.
+        output = get_datasets_weights_and_num_samples(data_prefix, num_samples)
+        prefixes, weights, dataset_num_samples = output
+        num_samples = sum(dataset_num_samples)
+
+        # Build individual datasets.
+        datasets = []
+        for i in range(len(prefixes)):
+            ds = _build_dataset(dataset_name, prefixes[i], data_impl,
+                                splits_string, dataset_num_samples[i],
+                                seq_length, seed, skip_warmup,
+                                data_cache_path=data_cache_path)
+            if ds:
+                datasets.append(ds)
+
+        if datasets:
+            dataset = BlendableDataset(datasets, weights, num_samples,
+                                       data_cache_path=data_cache_path)
+
+    return dataset
+
+
+def _build_dataset(dataset_name, data_prefix, data_impl, splits_string,
+                   num_samples, seq_length, seed, skip_warmup,
+                   *,
+                   data_cache_path=None):
+    """
+    Build dataset. This method is called when individual
+    train, valid, test datasets are provided
+    """
+
+    # Indexed dataset.
+    indexed_dataset = get_indexed_dataset_(data_prefix,
+                                           data_impl,
+                                           skip_warmup)
+
+    total_num_of_documents = indexed_dataset.sizes.shape[0]
+
+    print_rank_0('    {}:'.format(dataset_name))
+    print_rank_0('     document indices in [0, {}) total of {} '
+                 'documents'.format(total_num_of_documents, total_num_of_documents))
+
+    documents = np.arange(start=0, stop=total_num_of_documents,
+                        step=1, dtype=np.int32)
+
+    dataset = GPTDataset(dataset_name, data_prefix, documents, indexed_dataset,
+                         splits_string, num_samples, seq_length, seed,
+                         data_cache_path=data_cache_path)
+
+    return dataset
+
 
 def get_indexed_dataset_(data_prefix, data_impl, skip_warmup):
     """Build indexed dataset."""
@@ -239,7 +244,7 @@ def get_indexed_dataset_(data_prefix, data_impl, skip_warmup):
 class GPTDataset(torch.utils.data.Dataset):
 
     def __init__(self, name, data_prefix, documents, indexed_dataset,
-                 splits_string, num_samples, seq_length, seed, idx_path=None,
+                 splits_string, num_samples, seq_length, seed,
                  return_doc_ids=False, *,
                  data_cache_path=None):
 
@@ -255,9 +260,10 @@ class GPTDataset(torch.utils.data.Dataset):
         self.doc_idx, self.sample_idx, self.shuffle_idx, self.desc, self.desc_hash = \
             _build_index_mappings(self.name, data_prefix,
                                   documents, self.indexed_dataset.sizes,
-                                  splits_string, num_samples, seq_length, seed, idx_path,
+                                  splits_string, num_samples, seq_length, seed,
                                   data_cache_path=data_cache_path)
-        
+
+
     def __len__(self):
         # -1 is due to data structure used to retieve the index:
         #    sample i --> [sample_idx[i], sample_idx[i+1])
@@ -302,7 +308,7 @@ class GPTDataset(torch.utils.data.Dataset):
 
 
 def _build_index_mappings(name, data_prefix, documents, sizes,
-                          splits_string, num_samples, seq_length, seed, idx_path=None,
+                          splits_string, num_samples, seq_length, seed,
                           *,
                           data_cache_path):
     """Build doc-idx, sample-idx, and shuffle-idx.
@@ -319,10 +325,6 @@ def _build_index_mappings(name, data_prefix, documents, sizes,
     np_rng = np.random.RandomState(seed=seed)
 
     # Filename of the index mappings.
-    if idx_path:
-        os.makedirs(idx_path, exist_ok=True)
-        data_prefix = os.path.join(idx_path, os.path.basename(data_prefix))
-
     desc = "GPT Dataset\n\n"
     desc += f"Data prefix {data_prefix}\n"
     desc += f"Dataset name {name}\n"
@@ -585,3 +587,4 @@ def _build_shuffle_idx(num_samples, total_size, np_rng):
     np_rng.shuffle(shuffle_idx_last)
 
     return np.concatenate((shuffle_idx_first, shuffle_idx_last))
+

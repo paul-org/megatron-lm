@@ -42,7 +42,7 @@ options=" \
     --ppl-data-path $PPL_DATASET_PATH \
     --tokenizer-type HFTokenizer \
     --vocab-file $TOK_PATH \
-	--idx-path $IDX_PATH \
+	--data-cache-path $IDX_PATH \
     --save-interval 1000 \
     --save $CHECKPOINT_PATH \
     --save-settings-path $CHECKPOINT_PATH/settings.json \
