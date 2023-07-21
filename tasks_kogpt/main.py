@@ -71,7 +71,7 @@ def get_tasks_args(parser):
     group.add_argument(
         "--overlapping-eval",
         type=int,
-        default=32,
+        default=1024,
         help="Sliding window for overlapping evaluation.",
     )
     group.add_argument(

@@ -1,7 +1,7 @@
 # Copyright (c) 2023, SKtelecom. All rights reserved.
 
 """GPT PPL evaluation."""
-
+import os
 import math
 
 import torch
@@ -24,6 +24,28 @@ from torch.nn.parallel.distributed import DistributedDataParallel as torchDDP
 from megatron.model import DistributedDataParallel as LocalDDP
 from megatron.model import Float16Module
 
+
+def write_rank_0(message, file):
+    import json
+    """If distributed is initialized, print only on rank 0."""
+    if torch.distributed.is_initialized():
+        if torch.distributed.get_rank() == 0:
+            with open(file, 'at', encoding='utf-8') as f:
+                try:
+                    f.write(json.dumps(message, ensure_ascii=False))
+                    f.write('\n')
+                except:
+                    print_rank_0(message)
+                    pass
+    else:
+        try:
+            with open(file, 'at') as f:
+                f.write(json.dumps(message, ensure_ascii=False))
+                f.write('\n')
+        except:
+            print_rank_0(message)
+            pass
+        
 
 def get_model_provider(eval_metric):
     """Based on evaluation metric set the parallel-output flag and
@@ -77,7 +99,7 @@ def process_batch(batch):
     return tokens, labels, attention_mask, position_ids, loss_mask
 
 
-def forward_step(batch, model, eval_metric):
+def forward_step(batch, model, eval_metric, file=None):
     """Forward step."""
 
     # Get the batch.
@@ -102,6 +124,23 @@ def forward_step(batch, model, eval_metric):
             losses = tensor_parallel.vocab_parallel_cross_entropy(
                 output.contiguous().float(), labels.contiguous()
             )
+
+            for i, loss in enumerate(losses):
+                tokenizer = get_tokenizer()
+                # get tokens where loss is calculated
+                valid_tokens = tokens[i] * loss_mask[i]
+                valid_tokens = valid_tokens[valid_tokens.nonzero().squeeze().detach()]
+                sample = tokenizer.detokenize(tokens[i].tolist()).strip().replace('\n','')
+                ppl = torch.exp((torch.sum(loss*loss_mask[i]))/((loss_mask[i] == 1).sum())).item()
+                if valid_tokens.size()[0] != 0:
+                    print_rank_0("length of valid_tokens: {}".format(valid_tokens.size()))
+                    print_rank_0("sample: {}".format(sample))
+                    print_rank_0("loss: {}".format(loss))
+                    print_rank_0("ppl: {}\n".format(ppl))
+                    if file is not None:
+                        write_rank_0({'sample': sample, 'ppl': ppl}, file)
+
+
             loss = torch.sum(losses.view(-1) * loss_mask.contiguous().view(-1).float())
             return loss
 
@@ -120,7 +159,7 @@ def forward_step(batch, model, eval_metric):
     return None
 
 
-def evaluate(data_loader, model, eval_metric):
+def evaluate(data_loader, model, eval_metric, file=None):
     """Evaluation."""
     args = get_args()
 
@@ -143,7 +182,7 @@ def evaluate(data_loader, model, eval_metric):
                 )
 
             # Forward evaluation.
-            output = forward_step(batch, model, eval_metric)
+            output = forward_step(batch, model, eval_metric, file)
 
             # Reduce across processes.
             if parallel_state.is_pipeline_last_stage():
@@ -160,7 +199,14 @@ def evaluate_and_print_results(task, dataset_nm, data_loader, model, eval_metric
     """Evaluate and print results on screen."""
 
     # Evaluate and get results.
-    output = evaluate(data_loader, model, eval_metric)
+    output_file_path = os.path.join("/t1data/users/seohyeong/Megatron-LM/ppl_results", "qf_weight_{}.jsonl".format(dataset_nm))
+    if os.path.exists(output_file_path):
+        import datetime
+        now = datetime.datetime.now()
+        now_str = now.strftime("%m-%d-%H:%M:%S")
+        output_file_path = os.path.join("/t1data/users/seohyeong/Megatron-LM/ppl_results", "qf_weight_{}_{}.jsonl".format(dataset_nm, now_str))
+    print_rank_0("output_file_path: {}".format(output_file_path))
+    output = evaluate(data_loader, model, eval_metric, None) # todo: output_file_path
 
     string = " validation results on {}({}) | ".format(task, dataset_nm)
     if is_last_rank():
