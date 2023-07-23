@@ -2,7 +2,10 @@
 
 """GPT PPL evaluation."""
 import os
+import sys
 import math
+from pathlib import Path
+import datetime
 
 import torch
 
@@ -99,7 +102,7 @@ def process_batch(batch):
     return tokens, labels, attention_mask, position_ids, loss_mask
 
 
-def forward_step(batch, model, eval_metric, file=None):
+def forward_step(batch, model, eval_metric, save_path):
     """Forward step."""
 
     # Get the batch.
@@ -132,13 +135,16 @@ def forward_step(batch, model, eval_metric, file=None):
                 valid_tokens = valid_tokens[valid_tokens.nonzero().squeeze().detach()]
                 sample = tokenizer.detokenize(tokens[i].tolist()).strip().replace('\n','')
                 ppl = torch.exp((torch.sum(loss*loss_mask[i]))/((loss_mask[i] == 1).sum())).item()
-                if valid_tokens.size()[0] != 0:
-                    print_rank_0("length of valid_tokens: {}".format(valid_tokens.size()))
-                    print_rank_0("sample: {}".format(sample))
-                    print_rank_0("loss: {}".format(loss))
-                    print_rank_0("ppl: {}\n".format(ppl))
-                    if file is not None:
-                        write_rank_0({'sample': sample, 'ppl': ppl}, file)
+                try:
+                    if valid_tokens.size()[0] != 0:
+                        print_rank_0("length of valid_tokens: {}".format(valid_tokens.size()))
+                        print_rank_0("sample: {}".format(sample))
+                        print_rank_0("loss: {}".format(loss))
+                        print_rank_0("ppl: {}\n".format(ppl))
+                        if save_path is not None:
+                            write_rank_0({'sample': sample, 'ppl': ppl}, save_path)
+                except IndexError:
+                    print_rank_0("IndexError! valid_tokens size: {}".format(valid_tokens.size()))
 
 
             loss = torch.sum(losses.view(-1) * loss_mask.contiguous().view(-1).float())
@@ -159,7 +165,7 @@ def forward_step(batch, model, eval_metric, file=None):
     return None
 
 
-def evaluate(data_loader, model, eval_metric, file=None):
+def evaluate(data_loader, model, eval_metric, save_path):
     """Evaluation."""
     args = get_args()
 
@@ -182,7 +188,7 @@ def evaluate(data_loader, model, eval_metric, file=None):
                 )
 
             # Forward evaluation.
-            output = forward_step(batch, model, eval_metric, file)
+            output = forward_step(batch, model, eval_metric, save_path)
 
             # Reduce across processes.
             if parallel_state.is_pipeline_last_stage():
@@ -195,18 +201,10 @@ def evaluate(data_loader, model, eval_metric, file=None):
     return total_output
 
 
-def evaluate_and_print_results(task, dataset_nm, data_loader, model, eval_metric):
+def evaluate_and_print_results(task, dataset_nm, data_loader, model, eval_metric, save_path):
     """Evaluate and print results on screen."""
 
-    # Evaluate and get results.
-    output_file_path = os.path.join("/t1data/users/seohyeong/Megatron-LM/ppl_results", "qf_weight_{}.jsonl".format(dataset_nm))
-    if os.path.exists(output_file_path):
-        import datetime
-        now = datetime.datetime.now()
-        now_str = now.strftime("%m-%d-%H:%M:%S")
-        output_file_path = os.path.join("/t1data/users/seohyeong/Megatron-LM/ppl_results", "qf_weight_{}_{}.jsonl".format(dataset_nm, now_str))
-    print_rank_0("output_file_path: {}".format(output_file_path))
-    output = evaluate(data_loader, model, eval_metric, None) # todo: output_file_path
+    output = evaluate(data_loader, model, eval_metric, save_path)
 
     string = " validation results on {}({}) | ".format(task, dataset_nm)
     if is_last_rank():
@@ -244,6 +242,7 @@ def evaluate_and_print_results(task, dataset_nm, data_loader, model, eval_metric
 def main():
     """Main program."""
     args = get_args()
+    print_rank_0(args)
 
     if args.num_layers_per_virtual_pipeline_stage is not None:
         print("Interleaved pipeline schedule is not yet supported for text generation.")
@@ -267,6 +266,11 @@ def main():
     )
 
     # Run evaluation.
-    evaluate_and_print_results(args.task, dataset.name, dataloader, model, eval_metric)
+    now = datetime.datetime.now()
+    save_dir = "{}/logs/ppl_results".format(sys.path[0])
+    save_path = os.path.join(save_dir, "{}_{}.jsonl".format(dataset.name, now.strftime('%Y%m%d-%H:%M:%S')))
+    Path(save_dir).mkdir(parents=True, exist_ok=True)
+    print_rank_0("output_file_path: {}".format(save_path))
+    evaluate_and_print_results(args.task, dataset.name, dataloader, model, eval_metric, save_path)
 
     print_rank_0("done :-)")
