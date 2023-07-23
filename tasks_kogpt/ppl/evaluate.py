@@ -5,7 +5,6 @@ import os
 import sys
 import math
 from pathlib import Path
-import datetime
 
 import torch
 
@@ -266,9 +265,11 @@ def main():
     )
 
     # Run evaluation.
-    now = datetime.datetime.now()
     save_dir = "{}/logs/ppl_results".format(sys.path[0])
-    save_path = os.path.join(save_dir, "{}_{}.jsonl".format(dataset.name, now.strftime('%Y%m%d-%H:%M:%S')))
+    save_path = os.path.join(save_dir, "{}_{}.jsonl".format(args.pretrained_checkpoint.split("/")[-1], dataset.name))
+    if os.path.isfile(save_path):
+        os.remove(save_path)
+        print_rank_0(f"overwriting {save_path}.")
     Path(save_dir).mkdir(parents=True, exist_ok=True)
     print_rank_0("output_file_path: {}".format(save_path))
     evaluate_and_print_results(args.task, dataset.name, dataloader, model, eval_metric, save_path)
