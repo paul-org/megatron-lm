@@ -31,10 +31,15 @@ DATSET2TASKS = {
     "dialogue": [
         "dialogue",
     ],
+    "korquad": [
+        "korquad",
+    ],
+    "mmlu": [
+        "mmlu",
+    ],
     "custom": [
         # "dacon_sum",  # not implemented
         # "sk_marketing_mms",  # not implemented
-        "mmlu",
         "sft",
     ],
 }
@@ -56,7 +61,6 @@ CATEGORY2TASKS = {
         "kobest_hellaswag",
         "kobest_sentineg",
         "kobest_wic",
-        "mmlu",
     ],
     "text_classification": [
         "cola",
@@ -76,9 +80,9 @@ CATEGORY2TASKS = {
     ],
     "text_generation": [
         "klue_mrc",
+        "korquad",
+        "mmlu",
         "sft",
-        # "dacon_sum",  # not implemented
-        # "sk_marketing_mms",  # not implemented
     ],
     "text_similarity": [
         "klue_sts",
@@ -86,6 +90,5 @@ CATEGORY2TASKS = {
     ],
     "multiple_choice": [
         "kobest_hellaswag",
-        "mmlu",
     ]
 }
