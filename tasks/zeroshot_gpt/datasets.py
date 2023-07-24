@@ -25,7 +25,7 @@ def build_dataset(task):
     raise NotImplementedError('dataset for {} task is not '
                               'implemented.'.format(task))
 
-
+    
 class _LMDataset(torch.utils.data.Dataset):
 
     def __init__(self, tokens, seq_len, pad_idx, num_original_tokens,
@@ -40,29 +40,33 @@ class _LMDataset(torch.utils.data.Dataset):
         self.num_original_tokens = num_original_tokens
         self.num_tokenized_tokens = num_tokenized_tokens
         self.total_targets = len(self.tokens) - 1
-        # remove first sequence tokens
-        targets = max(self.total_targets - self.overalapping_eval, 0)
-        self.total_sequences = max(
-            math.ceil(targets / self.overalapping_eval) + 1, 1)
+        
+        self.text_tokens = []
+        self.pad_masks = []
+        for doc_token in self.tokens:
+            idx = 0
+            while idx * self.overalapping_eval < len(doc_token):
+                start_idx = idx * self.overalapping_eval
+                end_idx = start_idx + self.seq_len
+                tokens = doc_token[start_idx:end_idx + 1]
+                num_tokens = len(tokens)
+                pad_mask = [1] * num_tokens
+                if num_tokens < self.seq_len + 1:
+                    num_pad = (self.seq_len + 1 - num_tokens)
+                    pad_mask += [0] * (num_pad)
+                    tokens += [self.pad_idx] * num_pad
+                pad_mask = np.array(pad_mask[1:])
+                if self.overalapping_eval != self.seq_len and idx != 0:
+                    pad_mask[:-self.overalapping_eval] *= 0
+                self.text_tokens.append(tokens)
+                self.pad_masks.append(pad_mask)
+                idx += 1
 
     def __len__(self):
-        return self.total_sequences
+        return len(self.text_tokens)
 
     def __getitem__(self, idx):
-        start_idx = idx * self.overalapping_eval
-        end_idx = start_idx + self.seq_len
-        tokens = self.tokens[start_idx:end_idx + 1]
-        num_tokens = len(tokens)
-        pad_mask = [1] * num_tokens
-        if num_tokens < self.seq_len + 1:
-            num_pad = (self.seq_len + 1 - num_tokens)
-            pad_mask += [0] * (num_pad)
-            tokens += [self.pad_idx] * num_pad
-        pad_mask = np.array(pad_mask[1:])
-        if self.overalapping_eval != self.seq_len and idx != 0:
-            pad_mask[:-self.overalapping_eval] *= 0
-
-        return {'text': np.array(tokens), 'pad_mask': pad_mask}
+        return {'text': np.array(self.text_tokens[idx]), 'pad_mask': self.pad_masks[idx]}
 
 
 class _LambadaDataset(torch.utils.data.Dataset):
