@@ -230,10 +230,11 @@ def evaluate_and_print_results(task, dataset_nm, data_loader, model, eval_metric
             token_ratio = (num_tokenized_tokens - 1) / (num_original_tokens - 1)
             adjusted_ppl = math.exp(min(20, val_loss * token_ratio))
             # ppl = 2^{\frac{num_total_bytes}{num_total_words}*bpb}
-            # therefore, bpb = \frac{num_total_words}{num_total_bytes}log_{2}{ppl}
-            # bpc = \frac{bpw*num_total_words}{num_total_characters}
-            # bpb = \frac{bpw*num_total_words}{num_total_bytes}
-            # therefore, bpc = \frac{num_total_bytes}{num_total_characters} * bpb
+            ## therefore, bpb = \frac{num_total_words}{num_total_bytes}log_{2}{ppl}
+            # bpc (bits per characters) = \frac{bpw*num_total_words}{num_total_characters}
+            # bpb (bits per bytes) = \frac{bpw*num_total_words}{num_total_bytes}
+            ## where bpw is bits per words
+            ## therefore, bpc = \frac{num_total_bytes}{num_total_characters} * bpb
             bpb = (total_num_words / total_num_bytes) * math.log2(ppl)
             bpc = (total_num_bytes / total_num_chars) * bpb
             string += "avg loss: {:.4E} | ".format(val_loss)
