@@ -794,7 +794,7 @@ def train(forward_step_func, model, optimizer, opt_param_scheduler,
                 timers('eval-ppl', log_level=0).start()
                 evaluate_and_print_results_for_ppl(prefix, forward_step_func,
                                                    ppl_data_iterators, model,
-                                                   iteration, 20, False)
+                                                   iteration, config, 20, False)
                 timers('eval-ppl').stop(barrier=True)
                 timers.log(['eval-ppl'])
 
@@ -904,7 +904,7 @@ def evaluate(forward_step_func,
                             key, torch.cuda.FloatTensor([0.0])) + loss_dict[key]
 
             args.consumed_valid_samples += eval_batch_size
-        
+
         collected_non_loss_data = None
         if process_non_loss_data_func is not None and is_last_rank():
             collected_non_loss_data = forward_backward_func(
@@ -977,6 +977,7 @@ def evaluate_and_print_results_for_ppl(
     data_iterator_list,
     model,
     iteration,
+    config,
     ppl_cross_entropy_max=20,
     verbose=False,
 ):
@@ -994,7 +995,7 @@ def evaluate_and_print_results_for_ppl(
 
     for ppl_ds_name, data_iterator in data_iterator_list:
         total_loss_dict, _ = evaluate(
-            forward_step_func, data_iterator, model, None, verbose
+            forward_step_func, data_iterator, model, None, config, verbose
         )
         string = " {} : validation loss at {} | ".format(ppl_ds_name, prefix)
         for key in total_loss_dict:

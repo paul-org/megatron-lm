@@ -57,10 +57,11 @@ def build_ppl_datasets(
             prefix,
             documents,
             indexed_dataset,
+            "1,0,0",
             ppl_num_samples,
             seq_length,
             seed,
-            data_cache_path,
+            data_cache_path=data_cache_path,
         )
         ppl_datasets.append((name, ppl_dataset))
 
