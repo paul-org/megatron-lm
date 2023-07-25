@@ -132,22 +132,23 @@ def forward_step(batch, model, eval_metric, save_path):
                 # get tokens where loss is calculated
                 valid_tokens = tokens[i] * loss_mask[i]
                 valid_tokens = valid_tokens[valid_tokens.nonzero().squeeze().detach()]
-                sample = tokenizer.detokenize(tokens[i].tolist()).strip().replace('\n','')
+                input_sample = tokenizer.detokenize(tokens[i].tolist()).strip().replace('\n','')
+                valid_sample = tokenizer.detokenize(valid_tokens.tolist()).strip().replace('\n','')
                 ppl = torch.exp((torch.sum(loss*loss_mask[i]))/((loss_mask[i] == 1).sum())).item()
                 # get |words|
-                num_words = len(sample.split(" "))
+                num_words = len(valid_tokens)
                 # get |bytes|
-                num_bytes = len(sample.encode())
+                num_bytes = len(valid_sample.encode())
                 # get |character|
-                num_chars = len(sample)
+                num_chars = len(valid_sample)
                 try:
                     if valid_tokens.size()[0] != 0:
                         print_rank_0("length of valid_tokens: {}".format(valid_tokens.size()))
-                        print_rank_0("sample: {}".format(sample))
+                        print_rank_0("sample: {}".format(input_sample))
                         print_rank_0("loss: {}".format(loss))
                         print_rank_0("ppl: {}\n".format(ppl))
                         if save_path is not None:
-                            write_rank_0({'sample': sample, 'ppl': ppl}, save_path)
+                            write_rank_0({'sample': input_sample, 'ppl': ppl}, save_path)
                 except IndexError:
                     print_rank_0("IndexError! valid_tokens size: {}".format(valid_tokens.size()))
 
@@ -240,9 +241,9 @@ def evaluate_and_print_results(task, dataset_nm, data_loader, model, eval_metric
             string += "avg loss: {:.4E} | ".format(val_loss)
             string += "ppl: {:.4E} | ".format(ppl)
             string += "adjusted ppl: {:.4E} | ".format(adjusted_ppl)
-            string += "token ratio: {} |".format(token_ratio)
+            string += "token ratio: {} | ".format(token_ratio)
             string += "bpb: {:.4E} | ".format(bpb)
-            string += "bpc: {:.4E} | ".format(bpc)
+            string += "bpc: {:.4E} |".format(bpc)
 
         elif eval_metric == "accuracy":
             num_examples = len(data_loader.dataset)
