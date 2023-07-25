@@ -156,14 +156,6 @@ def convert_megatron_checkpoint(args, input_state_dict, config):
             op_name == "attention.query_key_value" or op_name == "self_attention.query_key_value"
         ) and weight_or_bias == "weight":
 
-            # Insert a tensor of 1x1xDxD bias.
-            causal_mask = torch.tril(torch.ones((n_embed, n_embed), dtype=torch.uint8)).view(1, 1, n_embed, n_embed)
-            output_state_dict[layer_name + ".attn.bias"] = causal_mask
-
-            # Insert a "dummy" tensor for masked_bias.
-            masked_bias = torch.tensor(-1e4)
-            output_state_dict[layer_name + ".attn.masked_bias"] = masked_bias
-
             out_val = fix_query_key_value_ordering(val, checkpoint_version, 3, heads, hidden_size_per_head)
             # Megatron stores (3*D) x D but transformers-GPT2 expects D x 3*D.
             out_val = out_val.transpose(0, 1).contiguous()
@@ -223,7 +215,7 @@ def main():
         help="Path to the tokenizer",
     )
     args = parser.parse_args()
-    
+
     print("Reading latest checkpointed iteration")
     with open(os.path.join(args.model_path, "latest_checkpointed_iteration.txt")) as f:
         iteration = f"{int(f.read().strip()):07d}"
@@ -232,7 +224,7 @@ def main():
         partial_checkpoint_path = os.path.join("merged", partial_checkpoint_path)
     checkpoint_path = os.path.join(args.model_path, partial_checkpoint_path)
     save_path = os.path.join(args.model_path, "hf")
-    
+
     print("Reading settings.json")
     with open(os.path.join(args.model_path, "settings.json")) as f:
         settings = json.load(f)

@@ -4,17 +4,17 @@
 GPUS_PER_NODE=8
 NNODES=1
 WORLD_SIZE=$(($GPUS_PER_NODE * $NNODES))
-PRETRAINED_CHECKPOINT="$PWD/checkpoints/gpt3_8B_${DATA_VERSION}"
-TP=8
+PRETRAINED_CHECKPOINT="$PWD/checkpoints/gpt3_7B_${DATA_VERSION}"
+TP=4
 PP=1
-TOKENIZER_PATH=$(cat $PRETRAINED_CHECKPOINT/settings.json | jq '.vocab_file')
+TOKENIZER_PATH=$(cat $PRETRAINED_CHECKPOINT/settings.json | jq '.vocab_file' | tr -d '"')
 
 # Fewshot / PPL Evaluation
-EVAL_GPUS_PER_NODE=8
+EVAL_GPUS_PER_NODE=4
 EVAL_NNODES=1
 EVAL_WORLD_SIZE=$(($EVAL_GPUS_PER_NODE * $EVAL_NNODES))
 EVAL_PRETRAINED_CHECKPOINT=$PRETRAINED_CHECKPOINT
-EVAL_TP=8
+EVAL_TP=4
 EVAL_PP=1
 
 DISTRIBUTED_ARGS="--nproc_per_node $GPUS_PER_NODE \
@@ -30,31 +30,39 @@ EVAL_DISTRIBUTED_ARGS="--nproc_per_node $EVAL_GPUS_PER_NODE \
                   --master_port 6000"
 
 # batch_size must be a multiplier of 4. because we want to use `forward_fused_softmax()` function.
-if [ "$TASK" == "klue_mrc" ]; then
-    MICRO_BATCH_SIZE="8"
+VALID_MICRO_BATCH_SIZE="16"
+if [ "$TASK" == "klue_mrc" ] || [ "$TASK" == "korquad" ] || [ "$TASK" == "mmlu" ]; then
+    MICRO_BATCH_SIZE="4"
+    VALID_MICRO_BATCH_SIZE="4"
     ACTIVATION_CHECKPOINTING_ARGS=""
+elif [ "$TASK" == "sft" ]; then
+    MICRO_BATCH_SIZE="4"
+    ACTIVATION_CHECKPOINTING_ARGS=""
+elif [ "$TASK" == "kobest_hellaswag" ]; then
+    MICRO_BATCH_SIZE="4"
+    VALID_MICRO_BATCH_SIZE="4"
+    ACTIVATION_CHECKPOINTING_ARGS="--recompute-granularity full --recompute-method uniform"
 else
     MICRO_BATCH_SIZE="16"
     ACTIVATION_CHECKPOINTING_ARGS="--recompute-granularity full --recompute-method uniform"
 fi
-VALID_MICRO_BATCH_SIZE="64"
 
 MODEL_ARGS="\
-    --save-interval 100000 \
     --pretrained-checkpoint $PRETRAINED_CHECKPOINT \
     --tensor-model-parallel-size $TP \
     --pipeline-model-parallel-size $PP \
     $ACTIVATION_CHECKPOINTING_ARGS \
     --tokenizer-type HFTokenizer \
     --vocab-file $TOKENIZER_PATH \
-    --num-layers 36 \
+    --num-layers 32 \
     --hidden-size 4096 \
     --num-attention-heads 32 \
     --seq-length 2048 \
+    --out-seq-length 200 \
     --max-position-embeddings 2048 \
     --pos-embed sinusoidal \
     --no-gradient-accumulation-fusion \
-    --fp16"
+    --bf16"
 
 EVAL_MODEL_ARGS="\
     --pretrained-checkpoint $EVAL_PRETRAINED_CHECKPOINT \
@@ -63,8 +71,8 @@ EVAL_MODEL_ARGS="\
     $ACTIVATION_CHECKPOINTING_ARGS \
     --DDP-impl local \
     --tokenizer-type HFTokenizer \
-    --vocab-file $TOKENIZER_PATH\
-    --num-layers 36 \
+    --vocab-file $TOKENIZER_PATH \
+    --num-layers 32 \
     --hidden-size 4096 \
     --num-attention-heads 32 \
     --seq-length 2048 \
@@ -72,12 +80,12 @@ EVAL_MODEL_ARGS="\
     --pos-embed sinusoidal \
     --no-load-optim \
     --no-load-rng \
-    --fp16"
+    --bf16"
 
-LEARNING_RATE_ARGS="--lr 1e-4 \
-    --min-lr 1e-5 \
+LEARNING_RATE_ARGS="--lr 2e-4 \
+    --min-lr 2.0e-5 \
     --lr-decay-style cosine \
-    --lr-warmup-fraction 0.0013 \
+    --lr-warmup-fraction 0.1 \
     --weight-decay 1.0e-1"
 
 FINETUNE_LEARNING_RATE_ARGS="--lr 5.0e-6 \

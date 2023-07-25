@@ -7,7 +7,7 @@ WORLD_SIZE=$(($GPUS_PER_NODE * $NNODES))
 PRETRAINED_CHECKPOINT="$PWD/checkpoints/gpt3_39B_${DATA_VERSION}"
 TP=8
 PP=2
-TOKENIZER_PATH=$(cat $PRETRAINED_CHECKPOINT/settings.json | jq '.vocab_file')
+TOKENIZER_PATH=$(cat $PRETRAINED_CHECKPOINT/settings.json | jq '.vocab_file' | tr -d '"')
 
 # Fewshot / PPL Evaluation
 EVAL_GPUS_PER_NODE=8
@@ -30,11 +30,9 @@ EVAL_DISTRIBUTED_ARGS="--nproc_per_node $EVAL_GPUS_PER_NODE \
                   --master_port 6000"
 
 # batch_size must be a multiplier of 4. because we want to use `forward_fused_softmax()` function.
-MICRO_BATCH_SIZE="4"
+MICRO_BATCH_SIZE="2"
 VALID_MICRO_BATCH_SIZE=$MICRO_BATCH_SIZE
-if [ "$TASK" == "klue_mrc" ]; then
-    ACTIVATION_CHECKPOINTING_ARGS=""
-elif [ "$TASK" == "sft" ]; then
+if [ "$TASK" == "klue_mrc" ] || [ "$TASK" == "korquad" ] || [ "$TASK" == "mmlu" ] || [ "$TASK" == "sft" ]; then
     ACTIVATION_CHECKPOINTING_ARGS=""
 else
     ACTIVATION_CHECKPOINTING_ARGS="--recompute-granularity full --recompute-method uniform"

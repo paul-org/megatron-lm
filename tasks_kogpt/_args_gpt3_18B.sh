@@ -7,7 +7,7 @@ WORLD_SIZE=$(($GPUS_PER_NODE * $NNODES))
 PRETRAINED_CHECKPOINT="$PWD/checkpoints/gpt3_18B_${DATA_VERSION}"
 TP=8
 PP=1
-TOKENIZER_PATH=$(cat $PRETRAINED_CHECKPOINT/settings.json | jq '.vocab_file')
+TOKENIZER_PATH=$(cat $PRETRAINED_CHECKPOINT/settings.json | jq '.vocab_file' | tr -d '"')
 
 # Fewshot / PPL Evaluation
 EVAL_GPUS_PER_NODE=8
@@ -32,25 +32,24 @@ EVAL_DISTRIBUTED_ARGS="--nproc_per_node $EVAL_GPUS_PER_NODE \
 VALID_MICRO_BATCH_SIZE="64"
 
 # batch_size must be a multiplier of 4. because we want to use `forward_fused_softmax()` function.
-if [ "$TASK" == "klue_mrc" ]; then
+if [ "$TASK" == "klue_mrc" ] || [ "$TASK" == "korquad" ] || [ "$TASK" == "mmlu" ]; then
     MICRO_BATCH_SIZE="4"
+    VALID_MICRO_BATCH_SIZE="4"
     ACTIVATION_CHECKPOINTING_ARGS=""
-    VALID_MICRO_BATCH_SIZE="32"
 elif [ "$TASK" == "sft" ]; then
     MICRO_BATCH_SIZE="4"
     ACTIVATION_CHECKPOINTING_ARGS=""
     VALID_MICRO_BATCH_SIZE="16"
 elif [ "$TASK" == "kobest_hellaswag" ]; then
     MICRO_BATCH_SIZE="4"
+    VALID_MICRO_BATCH_SIZE="4"
     ACTIVATION_CHECKPOINTING_ARGS="--recompute-granularity full --recompute-method uniform"
-    VALID_MICRO_BATCH_SIZE="16"
 else
     MICRO_BATCH_SIZE="8"
     ACTIVATION_CHECKPOINTING_ARGS="--recompute-granularity full --recompute-method uniform"
 fi
 
 MODEL_ARGS="\
-    --save-interval 3000 \
     --pretrained-checkpoint $PRETRAINED_CHECKPOINT \
     --tensor-model-parallel-size $TP \
     --pipeline-model-parallel-size $PP \
@@ -65,8 +64,6 @@ MODEL_ARGS="\
     --max-position-embeddings 2048 \
     --pos-embed sinusoidal \
     --no-gradient-accumulation-fusion \
-    --reset-attention-mask \
-    --reset-position-ids \
     --fp16"
 
 EVAL_MODEL_ARGS="\
@@ -85,8 +82,6 @@ EVAL_MODEL_ARGS="\
     --pos-embed sinusoidal \
     --no-load-optim \
     --no-load-rng \
-    --reset-attention-mask \
-    --reset-position-ids \
     --fp16"
 
 LEARNING_RATE_ARGS="--lr 1e-4 \

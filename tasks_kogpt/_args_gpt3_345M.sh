@@ -7,7 +7,7 @@ WORLD_SIZE=$(($GPUS_PER_NODE * $NNODES))
 PRETRAINED_CHECKPOINT="$PWD/checkpoints/gpt3_345M_${DATA_VERSION}"
 TP=1
 PP=1
-TOKENIZER_PATH=$(cat $PRETRAINED_CHECKPOINT/settings.json | jq '.vocab_file')
+TOKENIZER_PATH=$(cat $PRETRAINED_CHECKPOINT/settings.json | jq '.vocab_file' | tr -d '"')
 
 # Fewshot / PPL Evaluation
 EVAL_GPUS_PER_NODE=1
@@ -30,7 +30,7 @@ EVAL_DISTRIBUTED_ARGS="--nproc_per_node $EVAL_GPUS_PER_NODE \
                   --master_port 6000"
 
 # batch_size must be a multiplier of 4. because we want to use `forward_fused_softmax()` function.
-if [ "$TASK" == "klue_mrc" ]; then
+if [ "$TASK" == "klue_mrc" ] || [ "$TASK" == "korquad" ] || [ "$TASK" == "mmlu" ]; then
     MICRO_BATCH_SIZE="16"
     ACTIVATION_CHECKPOINTING_ARGS=""
 else
@@ -40,7 +40,6 @@ fi
 VALID_MICRO_BATCH_SIZE="32"
 
 MODEL_ARGS="\
-    --save-interval 100000 \
     --pretrained-checkpoint $PRETRAINED_CHECKPOINT \
     --tensor-model-parallel-size $TP \
     --pipeline-model-parallel-size $PP \
@@ -48,9 +47,10 @@ MODEL_ARGS="\
     --tokenizer-type HFTokenizer \
     --vocab-file $TOKENIZER_PATH \
     --num-layers 24 \
-    --hidden-size 1024 \
+    --hidden-size 2048 \
     --num-attention-heads 16 \
     --seq-length 2048 \
+    --out-seq-length 200 \
     --max-position-embeddings 2048 \
     --pos-embed sinusoidal \
     --no-gradient-accumulation-fusion \
@@ -65,7 +65,7 @@ EVAL_MODEL_ARGS="\
     --tokenizer-type HFTokenizer \
     --vocab-file $TOKENIZER_PATH \
     --num-layers 24 \
-    --hidden-size 1024 \
+    --hidden-size 2048 \
     --num-attention-heads 16 \
     --seq-length 2048 \
     --max-position-embeddings 2048 \

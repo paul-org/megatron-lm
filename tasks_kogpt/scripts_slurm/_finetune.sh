@@ -67,7 +67,6 @@ options=" \
     --micro-batch-size $MICRO_BATCH_SIZE \
     --valid-micro-batch-size $VALID_MICRO_BATCH_SIZE \
     --num-workers 1 \
-    --save $CHECKPOINT_PATH \
     $MODEL_ARGS $FINETUNE_LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS $ADDITIONAL_ARGS"
 
 run_cmd="$RUN_PREFIX PWD=$PWD python -u ${PWD}/tasks_kogpt/main.py ${options} ${@:8}"

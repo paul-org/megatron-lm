@@ -1,8 +1,10 @@
 # Copyright (c) 2023, SKtelecom. All rights reserved.
 
 """GPT PPL evaluation."""
-
+import os
+import sys
 import math
+from pathlib import Path
 
 import torch
 
@@ -24,6 +26,28 @@ from .datasets import build_dataset
 from torch.nn.parallel.distributed import DistributedDataParallel as torchDDP
 from megatron.model import DistributedDataParallel as LocalDDP
 from megatron.model import Float16Module
+
+
+def write_rank_0(message, file):
+    import json
+    """If distributed is initialized, print only on rank 0."""
+    if torch.distributed.is_initialized():
+        if torch.distributed.get_rank() == 0:
+            with open(file, 'at', encoding='utf-8') as f:
+                try:
+                    f.write(json.dumps(message, ensure_ascii=False))
+                    f.write('\n')
+                except:
+                    print_rank_0(message)
+                    pass
+    else:
+        try:
+            with open(file, 'at') as f:
+                f.write(json.dumps(message, ensure_ascii=False))
+                f.write('\n')
+        except:
+            print_rank_0(message)
+            pass
 
 
 def get_model_provider(eval_metric):
@@ -81,7 +105,7 @@ def process_batch(batch):
     return tokens, labels, attention_mask, position_ids, loss_mask
 
 
-def forward_step(batch, model, eval_metric, config):
+def forward_step(batch, model, eval_metric, config, save_path):
     """Forward step."""
 
     # Get the batch.
@@ -106,6 +130,26 @@ def forward_step(batch, model, eval_metric, config):
             losses = tensor_parallel.vocab_parallel_cross_entropy(
                 output.contiguous().float(), labels.contiguous()
             )
+
+            for i, loss in enumerate(losses):
+                tokenizer = get_tokenizer()
+                # get tokens where loss is calculated
+                valid_tokens = tokens[i] * loss_mask[i]
+                valid_tokens = valid_tokens[valid_tokens.nonzero().squeeze().detach()]
+                sample = tokenizer.detokenize(tokens[i].tolist()).strip().replace('\n','')
+                ppl = torch.exp((torch.sum(loss*loss_mask[i]))/((loss_mask[i] == 1).sum())).item()
+                try:
+                    if valid_tokens.size()[0] != 0:
+                        print_rank_0("length of valid_tokens: {}".format(valid_tokens.size()))
+                        print_rank_0("sample: {}".format(sample))
+                        print_rank_0("loss: {}".format(loss))
+                        print_rank_0("ppl: {}\n".format(ppl))
+                        if save_path is not None:
+                            write_rank_0({'sample': sample, 'ppl': ppl}, save_path)
+                except IndexError:
+                    print_rank_0("IndexError! valid_tokens size: {}".format(valid_tokens.size()))
+
+
             loss = torch.sum(losses.view(-1) * loss_mask.contiguous().view(-1).float())
             return loss
 
@@ -124,7 +168,7 @@ def forward_step(batch, model, eval_metric, config):
     return None
 
 
-def evaluate(data_loader, model, eval_metric):
+def evaluate(data_loader, model, eval_metric, save_path):
     """Evaluation."""
     args = get_args()
     config = core_transformer_config_from_args(args)
@@ -148,7 +192,7 @@ def evaluate(data_loader, model, eval_metric):
                 )
 
             # Forward evaluation.
-            output = forward_step(batch, model, eval_metric, config)
+            output = forward_step(batch, model, eval_metric, config, save_path)
 
             # Reduce across processes.
             if parallel_state.is_pipeline_last_stage():
@@ -161,11 +205,10 @@ def evaluate(data_loader, model, eval_metric):
     return total_output
 
 
-def evaluate_and_print_results(task, dataset_nm, data_loader, model, eval_metric):
+def evaluate_and_print_results(task, dataset_nm, data_loader, model, eval_metric, save_path):
     """Evaluate and print results on screen."""
 
-    # Evaluate and get results.
-    output = evaluate(data_loader, model, eval_metric)
+    output = evaluate(data_loader, model, eval_metric, save_path)
 
     string = " validation results on {}({}) | ".format(task, dataset_nm)
     if is_last_rank():
@@ -203,6 +246,7 @@ def evaluate_and_print_results(task, dataset_nm, data_loader, model, eval_metric
 def main():
     """Main program."""
     args = get_args()
+    print_rank_0(args)
 
     if args.num_layers_per_virtual_pipeline_stage is not None:
         print("Interleaved pipeline schedule is not yet supported for text generation.")
@@ -226,6 +270,13 @@ def main():
     )
 
     # Run evaluation.
-    evaluate_and_print_results(args.task, dataset.name, dataloader, model, eval_metric)
+    save_dir = "{}/logs/ppl_results".format(sys.path[0])
+    save_path = os.path.join(save_dir, "{}_{}.jsonl".format(args.pretrained_checkpoint.split("/")[-1], dataset.name))
+    if os.path.isfile(save_path):
+        os.remove(save_path)
+        print_rank_0(f"overwriting {save_path}.")
+    Path(save_dir).mkdir(parents=True, exist_ok=True)
+    print_rank_0("output_file_path: {}".format(save_path))
+    evaluate_and_print_results(args.task, dataset.name, dataloader, model, eval_metric, save_path)
 
     print_rank_0("done :-)")

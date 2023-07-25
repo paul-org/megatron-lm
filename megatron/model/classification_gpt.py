@@ -103,11 +103,11 @@ class Classification(MegatronModule):
         state_dict_ = {}
         state_dict_[self._language_model_key] \
             = self.language_model.state_dict_for_save_checkpoint(
-                prefix, keep_vars)
+                prefix=prefix, keep_vars=keep_vars)
         if self.post_process:
             state_dict_[self._classification_head_key] \
                 = self.classification_head.state_dict(
-                    destination, prefix, keep_vars)
+                    prefix=prefix, keep_vars=keep_vars)
         return state_dict_
 
     def load_state_dict(self, state_dict, strict=True):
