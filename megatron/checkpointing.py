@@ -57,6 +57,7 @@ def check_checkpoint_args(checkpoint_args):
     _compare('num_attention_heads')
     _compare('add_position_embedding', default=True)
     if args.vocab_file:
+        # With ALiBi, `max_position_embeddings` can be changed.
         if args.position_embedding_type != "alibi":
             _compare('max_position_embeddings')
         _compare('make_vocab_size_divisible_by')

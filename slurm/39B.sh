@@ -21,7 +21,7 @@ options=" \
     --num-attention-heads 64 \
     --seq-length 2048 \
     --max-position-embeddings 2048 \
-    --pos-embed sinusoidal \
+    --position-embedding-type learned_absolute \
     --micro-batch-size 2 \
     --global-batch-size 2304 \
     --rampup-batch-size 64 64 $RAMPUP_SAMPLES \

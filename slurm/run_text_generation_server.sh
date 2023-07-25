@@ -26,7 +26,7 @@ run_cmd="python $PWD/tools/run_text_generation_server.py \
         --max-position-embeddings 2048 \
         --seq-length 2048 \
         --out-seq-length 256 \
-        --pos-embed sinusoidal \
+        --position-embedding-type learned_absolute \
         --bf16 \
         --micro-batch-size 1 \
         --tokenizer-type KoGPTTokenizer \

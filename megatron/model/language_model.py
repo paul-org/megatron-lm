@@ -228,6 +228,7 @@ class Embedding(MegatronModule):
             embeddings = words_embeddings + position_embeddings
         else:
             embeddings = words_embeddings
+
         if tokentype_ids is not None:
             assert self.tokentype_embeddings is not None
             embeddings = embeddings + self.tokentype_embeddings(tokentype_ids)
