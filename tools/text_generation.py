@@ -4,7 +4,7 @@ import requests
 from transformers import AutoTokenizer
 
 TOKENS_TO_GENERATE = 512  # default
-tokenizer = AutoTokenizer.from_pretrained("/t1data/project/tokenizers/hf")
+tokenizer = AutoTokenizer.from_pretrained("/t1data/project/tokenizers/bbpe")
 
 
 def generate_text_interactive(url: str):
@@ -45,7 +45,10 @@ def speak_to_lm(url: str, prompt: str, seed: int = 42):
     )
     response = requests.put(url, data, headers={"Content-Type": "application/json"})
     resp_json = response.json()
-    return ''.join(resp_json["segments"][0][input_length:]).replace('▁', ' ').strip()
+    if "bbpe" in tokenizer.name_or_path:
+        return tokenizer.decode([tokenizer.vocab[token] for token in resp_json["segments"][0][input_length:]])
+    else:  # cbpe
+        return ''.join(resp_json["segments"][0][input_length:]).replace('▁', ' ').strip()
 
 
 if __name__ == "__main__":
