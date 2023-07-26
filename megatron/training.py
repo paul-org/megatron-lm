@@ -195,12 +195,10 @@ def pretrain(train_valid_test_dataset_provider,
         evaluate_and_print_results(prefix, forward_step_func,
                                    valid_data_iterator, model,
                                    iteration, process_non_loss_data_func, config,
-                                   verbose=True, write_to_tensorboard=not args.skip_train)
+                                   verbose=False, write_to_tensorboard=not args.skip_train)
 
     if args.save and iteration != 0:
         save_checkpoint(iteration, model, optimizer, opt_param_scheduler)
-        if os.getenv("SLURM_JOB_ID"):
-            MLFlowLogger.save_checkpoint(model, "Pretrain Model")
 
     if args.do_test:
         prefix = f'iteration {iteration} on test set'
