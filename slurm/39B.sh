@@ -58,6 +58,7 @@ options=" \
     --DDP-impl local \
     --sequence-parallel \
     --recompute-activations \
+    --use-distributed-optimizer \
     "
 
 run_cmd="$RUN_PREFIX PWD=$PWD python -u ${PWD}/pretrain_gpt.py ${options} $@"
