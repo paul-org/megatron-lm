@@ -48,10 +48,10 @@ options=" \
     --save-settings-path $CHECKPOINT_PATH/settings.json \
     --load $CHECKPOINT_PATH \
     --split 949,50,1 \
-    --clip-grad 0.3 \
+    --clip-grad 1.0 \
     --weight-decay 0.1 \
 	--adam-beta2 0.95 \
-	--init-method-std 0.006 \
+	--init-method-std 0.007 \
     --tensorboard-dir $TENSORBOARD_PATH \
     --log-validation-ppl-to-tensorboard \
     --bf16 \
