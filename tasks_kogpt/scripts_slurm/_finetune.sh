@@ -1,5 +1,4 @@
 #!/bin/bash
-#SBATCH --gpus-per-node=8
 #SBATCH --partition=batch
 #SBATCH --output=tasks_kogpt/logs/%j.%x.info.log
 #SBATCH --error=tasks_kogpt/logs/%j.%x.error.log
