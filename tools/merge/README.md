@@ -39,7 +39,7 @@ Locate Enroot Image file:
 1. Convert Megatron Model to Huggingface Model
 
     ```sh
-    sbatch ./tools/merge/convert_megatron_to_hf.sh 125M 0.1.6
+    sbatch ./tools/merge/convert_megatron_checkpoint.sh {ckpt_path} {tokenizer_path}
     ```
 
 1. Test Integrity

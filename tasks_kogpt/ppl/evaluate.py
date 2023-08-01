@@ -130,28 +130,33 @@ def forward_step(batch, model, eval_metric, config, save_path):
             losses = tensor_parallel.vocab_parallel_cross_entropy(
                 output.contiguous().float(), labels.contiguous()
             )
-
+            unreduced_num_bytes, unreduced_num_chars = 0, 0
             for i, loss in enumerate(losses):
                 tokenizer = get_tokenizer()
                 # get tokens where loss is calculated
                 valid_tokens = tokens[i] * loss_mask[i]
                 valid_tokens = valid_tokens[valid_tokens.nonzero().squeeze().detach()]
-                sample = tokenizer.detokenize(tokens[i].tolist()).strip().replace('\n','')
+                input_sample = tokenizer.detokenize(tokens[i].tolist()).strip().replace('\n','')
+                valid_sample = tokenizer.detokenize(valid_tokens.tolist()).strip().replace('\n','')
                 ppl = torch.exp((torch.sum(loss*loss_mask[i]))/((loss_mask[i] == 1).sum())).item()
+                # get |bytes|
+                unreduced_num_bytes += len(valid_sample.encode())
+                # get |character|
+                unreduced_num_chars += len(valid_sample)
                 try:
                     if valid_tokens.size()[0] != 0:
                         print_rank_0("length of valid_tokens: {}".format(valid_tokens.size()))
-                        print_rank_0("sample: {}".format(sample))
+                        print_rank_0("sample: {}".format(input_sample))
                         print_rank_0("loss: {}".format(loss))
                         print_rank_0("ppl: {}\n".format(ppl))
                         if save_path is not None:
-                            write_rank_0({'sample': sample, 'ppl': ppl}, save_path)
+                            write_rank_0({'sample': input_sample, 'ppl': ppl}, save_path)
                 except IndexError:
                     print_rank_0("IndexError! valid_tokens size: {}".format(valid_tokens.size()))
 
 
             loss = torch.sum(losses.view(-1) * loss_mask.contiguous().view(-1).float())
-            return loss
+            return loss, (unreduced_num_bytes, unreduced_num_chars)
 
         # For accuracy, return the number of correctly predicted samples.
         if eval_metric == "accuracy":
@@ -165,7 +170,7 @@ def forward_step(batch, model, eval_metric, config, save_path):
             "forward method for evaluation metric {} "
             "is not implemented.".format(eval_metric)
         )
-    return None
+    return None, (None, None)
 
 
 def evaluate(data_loader, model, eval_metric, save_path):
@@ -177,6 +182,7 @@ def evaluate(data_loader, model, eval_metric, save_path):
     model.eval()
 
     total_output = 0.0
+    total_num_bytes, total_num_chars = 0, 0
     with torch.no_grad():
         # For all the batches in the dataset.
         for iteration, batch in enumerate(data_loader):
@@ -192,7 +198,7 @@ def evaluate(data_loader, model, eval_metric, save_path):
                 )
 
             # Forward evaluation.
-            output = forward_step(batch, model, eval_metric, config, save_path)
+            output, (num_bytes, num_chars) = forward_step(batch, model, eval_metric, config, save_path)
 
             # Reduce across processes.
             if parallel_state.is_pipeline_last_stage():
@@ -201,14 +207,18 @@ def evaluate(data_loader, model, eval_metric, save_path):
                 )
 
                 total_output += output
+                if num_bytes:
+                    total_num_bytes += num_bytes
+                if num_chars:
+                    total_num_chars += num_chars
 
-    return total_output
+    return total_output, (total_num_bytes, total_num_chars)
 
 
 def evaluate_and_print_results(task, dataset_nm, data_loader, model, eval_metric, save_path):
     """Evaluate and print results on screen."""
 
-    output = evaluate(data_loader, model, eval_metric, save_path)
+    output, (total_num_bytes, total_num_chars) = evaluate(data_loader, model, eval_metric, save_path)
 
     string = " validation results on {}({}) | ".format(task, dataset_nm)
     if is_last_rank():
@@ -219,10 +229,20 @@ def evaluate_and_print_results(task, dataset_nm, data_loader, model, eval_metric
             ppl = math.exp(min(20, val_loss))
             token_ratio = (num_tokenized_tokens - 1) / (num_original_tokens - 1)
             adjusted_ppl = math.exp(min(20, val_loss * token_ratio))
+            # ppl = 2^{\frac{num_total_bytes}{num_total_words}*bpb}
+            ## therefore, bpb = \frac{num_total_words}{num_total_bytes}log_{2}{ppl}
+            # bpc (bits per characters) = \frac{bpw*num_total_words}{num_total_characters}
+            # bpb (bits per bytes) = \frac{bpw*num_total_words}{num_total_bytes}
+            ## where bpw is bits per words
+            ## therefore, bpc = \frac{num_total_bytes}{num_total_characters} * bpb
+            bpb = (num_tokenized_tokens / total_num_bytes) * math.log2(ppl)
+            bpc = (total_num_bytes / total_num_chars) * bpb
             string += "avg loss: {:.4E} | ".format(val_loss)
             string += "ppl: {:.4E} | ".format(ppl)
             string += "adjusted ppl: {:.4E} | ".format(adjusted_ppl)
-            string += "token ratio: {} |".format(token_ratio)
+            string += "token ratio: {} | ".format(token_ratio)
+            string += "bpb: {:.4E} | ".format(bpb)
+            string += "bpc: {:.4E} |".format(bpc)
 
         elif eval_metric == "accuracy":
             num_examples = len(data_loader.dataset)
