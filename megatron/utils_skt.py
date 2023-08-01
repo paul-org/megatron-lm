@@ -41,7 +41,7 @@ def build_ppl_data_iterator(build_ppl_datasets_provider):
 
 
 def build_ppl_datasets(
-    data_prefix, data_impl, ppl_num_samples, seq_length, seed, skip_warmup, idx_path
+    data_prefix, data_impl, ppl_num_samples, seq_length, seed, skip_warmup, data_cache_path
 ):
     """build ppl datasets"""
 
@@ -57,10 +57,11 @@ def build_ppl_datasets(
             prefix,
             documents,
             indexed_dataset,
+            "1,0,0",
             ppl_num_samples,
             seq_length,
             seed,
-            idx_path,
+            data_cache_path=data_cache_path,
         )
         ppl_datasets.append((name, ppl_dataset))
 
@@ -80,7 +81,7 @@ def ppl_datasets_provider(num_samples):
         seq_length=args.seq_length,
         seed=args.seed,
         skip_warmup=(not args.mmap_warmup),
-        idx_path=args.idx_path,
+        data_cache_path=args.data_cache_path,
     )
     print_rank_last("> finished creating evaluation ppl datasets ...")
 

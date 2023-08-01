@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH --job-name=39B
-#SBATCH --nodes=96
+#SBATCH --nodes=80
 #SBATCH --cpus-per-task=16
 #SBATCH --gpus-per-node=8
 #SBATCH --ntasks-per-node=8
@@ -9,7 +9,7 @@
 
 source $PWD/slurm/common.sh
 source $PWD/slurm/platform/titan.sh
-source $PWD/slurm/dataset/2022.12.15.sh
+source $PWD/slurm/dataset/2023.07.07.sh
 
 export NCCL_DEBUG=WARN
 
@@ -21,20 +21,20 @@ options=" \
     --num-attention-heads 64 \
     --seq-length 2048 \
     --max-position-embeddings 2048 \
-    --pos-embed sinusoidal \
+    --position-embedding-type learned_absolute \
     --micro-batch-size 2 \
-    --global-batch-size 2304 \
-    --rampup-batch-size 64 64 $RAMPUP_SAMPLES \
+    --global-batch-size 1920 \
+    --rampup-batch-size 80 80 $RAMPUP_SAMPLES \
     --train-samples $TRAIN_SAMPLES \
     --lr-decay-samples $LR_DECAY_SAMPLES \
     --lr-warmup-fraction 0.01 \
-    --lr 8.0e-5 \
-    --min-lr 8.0e-6 \
+    --lr 9.0e-5 \
+    --min-lr 9.0e-6 \
     --lr-decay-style cosine \
     --log-interval 10 \
     --eval-iters 10 \
     --eval-interval 1000 \
-    --ppl-eval-interval 5000 \
+    --ppl-eval-interval 10000 \
     --data-impl mmap \
     --reset-attention-mask \
     --reset-position-ids \
@@ -42,22 +42,24 @@ options=" \
     --ppl-data-path $PPL_DATASET_PATH \
     --tokenizer-type HFTokenizer \
     --vocab-file $TOK_PATH \
-	--idx-path $IDX_PATH \
+    --data-cache-path $IDX_PATH \
     --save-interval 1000 \
     --save $CHECKPOINT_PATH \
     --save-settings-path $CHECKPOINT_PATH/settings.json \
     --load $CHECKPOINT_PATH \
-    --split 949,50,1 \
-    --clip-grad 0.3 \
+    --split 990,8,2 \
+    --clip-grad 1.0 \
     --weight-decay 0.1 \
-	--adam-beta2 0.95 \
-	--init-method-std 0.006 \
+    --adam-beta2 0.95 \
+    --init-method-std 0.007 \
     --tensorboard-dir $TENSORBOARD_PATH \
     --log-validation-ppl-to-tensorboard \
     --bf16 \
     --DDP-impl local \
     --sequence-parallel \
     --recompute-activations \
+    --use-distributed-optimizer \
+    --use-flash-attn \
     "
 
 run_cmd="$RUN_PREFIX PWD=$PWD python -u ${PWD}/pretrain_gpt.py ${options} $@"

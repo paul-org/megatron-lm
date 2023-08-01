@@ -21,7 +21,7 @@ options=" \
     --num-attention-heads 16 \
     --seq-length 2048 \
     --max-position-embeddings 2048 \
-    --pos-embed sinusoidal \
+    --position-embedding-type learned_absolute \
     --micro-batch-size 2 \
     --global-batch-size 4096 \
     --rampup-batch-size 1024 1024 $RAMPUP_SAMPLES \
@@ -56,6 +56,7 @@ options=" \
     --DDP-impl local \
     --sequence-parallel \
     --recompute-activations \
+    --use-distributed-optimizer \
     "
 
 run_cmd="$RUN_PREFIX PWD=$PWD python -u ${PWD}/pretrain_gpt.py ${options} $@"

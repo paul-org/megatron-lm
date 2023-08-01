@@ -8,14 +8,16 @@ import os
 import torch
 
 from megatron import get_args, get_num_microbatches
+from megatron.arguments import core_transformer_config_from_args
 from megatron import print_rank_0
 from megatron import get_timers
 from megatron import get_tokenizer
 from megatron.checkpointing import load_checkpoint
 from megatron.checkpointing import save_checkpoint
 from megatron.core import mpu
+from megatron.core.enums import ModelType
+from megatron.core.utils import get_model_config
 from megatron.logger import MLFlowLogger
-from megatron.model import ModelType
 from megatron.training import evaluate_and_print_results
 from megatron.training import get_model
 from megatron.training import setup_model_and_optimizer
@@ -282,6 +284,12 @@ def _train(
     """Train the model."""
     args = get_args()
     timers = get_timers()
+    config = core_transformer_config_from_args(args)
+    model[0].config = config
+    config = get_model_config(model[0])
+
+    # Add scale_loss function to config
+    config.grad_scale_func = optimizer.scale_loss
 
     assert get_num_microbatches() == 1, "finetuning with gradient accumulation doesn't currently work"
 
@@ -373,7 +381,7 @@ def _train(
             start_iteration = 0
 
             # Train for one step.
-            out = train_step(forward_step, batch, model, optimizer, lr_scheduler)
+            out = train_step(forward_step, batch, model, optimizer, lr_scheduler, config)
             losses_dict, skipped_iter, grad_norm, num_zeros_in_grad = out
             iteration += 1
 
@@ -422,6 +430,7 @@ def _train(
                     model,
                     iteration,
                     None,
+                    config,
                     False,
                 )  # val_loss
 

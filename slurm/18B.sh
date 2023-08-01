@@ -21,7 +21,7 @@ options=" \
     --num-attention-heads 48 \
     --seq-length 2048 \
     --max-position-embeddings 2048 \
-    --pos-embed sinusoidal \
+    --position-embedding-type learned_absolute \
     --micro-batch-size 2 \
     --global-batch-size 2048 \
     --rampup-batch-size 128 128 $RAMPUP_SAMPLES \
@@ -40,7 +40,7 @@ options=" \
     --data-path $TRAIN_DATASET_PATH \
     --tokenizer-type HFTokenizer \
     --vocab-file $TOK_PATH \
-	--idx-path $IDX_PATH \
+	--data-cache-path $IDX_PATH \
     --save-interval 1000 \
     --save $CHECKPOINT_PATH \
     --save-settings-path $CHECKPOINT_PATH/settings.json \
@@ -56,6 +56,7 @@ options=" \
     --DDP-impl local \
     --sequence-parallel \
     --recompute-activations \
+    --use-distributed-optimizer \
     "
 
 run_cmd="$RUN_PREFIX PWD=$PWD python -u ${PWD}/pretrain_gpt.py ${options} $@"

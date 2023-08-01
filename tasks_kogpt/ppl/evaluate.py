@@ -16,7 +16,8 @@ from megatron.core import parallel_state, tensor_parallel
 from megatron.model import GPTModel
 from megatron.training import get_model
 from megatron.utils import get_ltor_masks_and_position_ids, unwrap_model
-from megatron.p2p_communication import recv_forward, send_forward
+from megatron.core.pipeline_parallel.p2p_communication import recv_forward, send_forward
+from megatron.arguments import core_transformer_config_from_args
 from tasks_kogpt.finetune_utils import build_data_loader
 
 from .datasets import build_dataset
@@ -47,7 +48,7 @@ def write_rank_0(message, file):
         except:
             print_rank_0(message)
             pass
-        
+
 
 def get_model_provider(eval_metric):
     """Based on evaluation metric set the parallel-output flag and
@@ -55,6 +56,8 @@ def get_model_provider(eval_metric):
 
     def model_provider(pre_process=True, post_process=True):
         """Build the model."""
+
+        config = core_transformer_config_from_args(get_args())
 
         if eval_metric == "loss":
             parallel_output = True
@@ -68,6 +71,7 @@ def get_model_provider(eval_metric):
 
         print_rank_0("building GPT model ...")
         model = GPTModel(
+            config=config,
             num_tokentypes=0,
             parallel_output=parallel_output,
             pre_process=pre_process,
@@ -101,7 +105,7 @@ def process_batch(batch):
     return tokens, labels, attention_mask, position_ids, loss_mask
 
 
-def forward_step(batch, model, eval_metric, save_path):
+def forward_step(batch, model, eval_metric, config, save_path):
     """Forward step."""
 
     # Get the batch.
@@ -110,15 +114,15 @@ def forward_step(batch, model, eval_metric, save_path):
     # Tell the model what our actual batch size will be
     args = get_args()
     args.micro_batch_size = len(labels)
-
-    input_tensor = recv_forward()
+    tensor_shape = (args.seq_length, args.micro_batch_size, args.hidden_size)
+    input_tensor = recv_forward(tensor_shape, config)
 
     # Forward pass through the model.
     unwrapped_model = unwrap_model(model, (torchDDP, LocalDDP, Float16Module))
     unwrapped_model.set_input_tensor(input_tensor)
     output = model(tokens, position_ids, attention_mask)
 
-    send_forward(output)
+    send_forward(output, config)
 
     if parallel_state.is_pipeline_last_stage():
         # For loss, return the unreduced loss.
@@ -172,6 +176,7 @@ def forward_step(batch, model, eval_metric, save_path):
 def evaluate(data_loader, model, eval_metric, save_path):
     """Evaluation."""
     args = get_args()
+    config = core_transformer_config_from_args(args)
 
     # Turn on evaluation mode which disables dropout.
     model.eval()
@@ -193,7 +198,7 @@ def evaluate(data_loader, model, eval_metric, save_path):
                 )
 
             # Forward evaluation.
-            output, (num_bytes, num_chars) = forward_step(batch, model, eval_metric, save_path)
+            output, (num_bytes, num_chars) = forward_step(batch, model, eval_metric, config, save_path)
 
             # Reduce across processes.
             if parallel_state.is_pipeline_last_stage():
@@ -207,7 +212,7 @@ def evaluate(data_loader, model, eval_metric, save_path):
                 if num_chars:
                     total_num_chars += num_chars
 
-    return total_output , (total_num_bytes, total_num_chars)
+    return total_output, (total_num_bytes, total_num_chars)
 
 
 def evaluate_and_print_results(task, dataset_nm, data_loader, model, eval_metric, save_path):

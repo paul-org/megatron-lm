@@ -7,11 +7,12 @@ import torch.nn.functional as F
 from functools import partial
 from megatron import get_args, get_timers
 from megatron import print_rank_0, print_rank_last
+from megatron import get_num_microbatches
 from megatron.core import mpu
 from tasks.vision.finetune_utils import finetune
 from tasks.vision.finetune_utils import build_data_loader
 from megatron.utils import average_losses_across_data_parallel_group
-from megatron.schedules import get_forward_backward_func
+from megatron.core.pipeline_parallel import get_forward_backward_func
 from tasks.vision.segmentation.metrics import CFMatrix
 from tasks.vision.segmentation.data import build_train_valid_datasets
 from tasks.vision.segmentation.seg_models import SetrSegmentationModel
@@ -97,7 +98,7 @@ def segmentation():
 
     def calculate_correct_answers(model, dataloader, epoch):
         """Calculate correct over total answers"""
-
+        args = get_args()
         forward_backward_func = get_forward_backward_func()
         for m in model:
             m.eval()
@@ -137,10 +138,13 @@ def segmentation():
             # For all the batches in the dataset.
             performs = None
             for _, batch in enumerate(dataloader):
-                loss_dicts = forward_backward_func(correct_answers_forward_step,
-                                                   batch, model,
-                                                   optimizer=None,
-                                                   timers=None,
+                loss_dicts = forward_backward_func(forward_step_func=correct_answers_forward_step,
+                                                   data_iterator=batch, 
+                                                   model=model,
+                                                   num_microbatches=get_num_microbatches(),
+                                                   seq_length=args.seq_length,
+                                                   micro_batch_size=args.micro_batch_size,
+                                                   decoder_seq_length=args.decoder_seq_length,
                                                    forward_only=True)
                 for loss_dict in loss_dicts:
                     if performs is None:
@@ -210,4 +214,3 @@ def segmentation():
 
 def main():
     segmentation()
-

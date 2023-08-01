@@ -17,7 +17,7 @@ if [ "$JOB_GROUP" == "" ]; then
     JOB_GROUP=$(date +"%Y-%m-%d")
 fi
 
-CPU_PER_TASK=$((128 / $GPUS_PER_NODE))
+CPUS_PER_TASK=16
 if [ "$TASK" == "" ] || [ "$TASK" == "all" ]; then
     while true; do
         read -p "Do you want to run all tasks? (y/n) " yn
@@ -31,7 +31,7 @@ if [ "$TASK" == "" ] || [ "$TASK" == "all" ]; then
     for TASK in $FINETUNE_TASKS; do
         for SEED in $SEED_LIST; do
             JOB_NAME="finetune-${TASK}-${MODEL_FULL_NAME}"
-            run_cmd="sbatch --job-name $JOB_NAME --nodes $NNODES --ntasks-per-node $GPUS_PER_NODE --cpus-per-task $CPU_PER_TASK $PWD/tasks_kogpt/scripts_slurm/_finetune.sh $MODEL_SIZE $DATA_VERSION $TASK $EPOCHS $SEED $JOB_GROUP $SAVE_LAST_EPOCH_ONLY ${@:6}"
+            run_cmd="sbatch --job-name $JOB_NAME --nodes $NNODES --gpus-per-node $GPUS_PER_NODE --ntasks-per-node $GPUS_PER_NODE --cpus-per-task $CPUS_PER_TASK $PWD/tasks_kogpt/scripts_slurm/_finetune.sh $MODEL_SIZE $DATA_VERSION $TASK $EPOCHS $SEED $JOB_GROUP $SAVE_LAST_EPOCH_ONLY ${@:6}"
             echo $run_cmd
             $run_cmd
             wait
@@ -40,7 +40,7 @@ if [ "$TASK" == "" ] || [ "$TASK" == "all" ]; then
 else
     for SEED in $SEED_LIST; do
         JOB_NAME="finetune-${TASK}-${MODEL_FULL_NAME}"
-        run_cmd="sbatch --job-name $JOB_NAME --nodes $NNODES --ntasks-per-node $GPUS_PER_NODE --cpus-per-task $CPU_PER_TASK $PWD/tasks_kogpt/scripts_slurm/_finetune.sh $MODEL_SIZE $DATA_VERSION $TASK $EPOCHS $SEED $JOB_GROUP $SAVE_LAST_EPOCH_ONLY ${@:6}"
+        run_cmd="sbatch --job-name $JOB_NAME --nodes $NNODES --gpus-per-node $GPUS_PER_NODE --ntasks-per-node $GPUS_PER_NODE --cpus-per-task $CPUS_PER_TASK $PWD/tasks_kogpt/scripts_slurm/_finetune.sh $MODEL_SIZE $DATA_VERSION $TASK $EPOCHS $SEED $JOB_GROUP $SAVE_LAST_EPOCH_ONLY ${@:6}"
         echo $run_cmd
         $run_cmd
         wait

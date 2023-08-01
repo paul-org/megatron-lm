@@ -3,10 +3,7 @@
 """Gradient clipping."""
 
 import torch
-try:
-    from torch._six import inf
-except:
-    from torch import inf
+from torch import inf
 
 from apex.multi_tensor_apply import multi_tensor_applier
 import amp_C

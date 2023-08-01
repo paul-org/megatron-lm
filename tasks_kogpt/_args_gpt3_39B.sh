@@ -53,7 +53,7 @@ MODEL_ARGS="\
     --seq-length 2048 \
     --out-seq-length 200 \
     --max-position-embeddings 2048 \
-    --pos-embed sinusoidal \
+    --position-embedding-type learned_absolute \
     --no-gradient-accumulation-fusion \
     --bf16"
 
@@ -70,7 +70,7 @@ EVAL_MODEL_ARGS="\
     --num-attention-heads 64 \
     --seq-length 2048 \
     --max-position-embeddings 2048 \
-    --pos-embed sinusoidal \
+    --position-embedding-type learned_absolute \
     --no-load-optim \
     --no-load-rng \
     --bf16"

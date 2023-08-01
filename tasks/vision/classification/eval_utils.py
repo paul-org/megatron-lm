@@ -9,12 +9,12 @@ import torch
 
 from megatron import get_args
 from megatron import print_rank_0, print_rank_last
+from megatron import get_num_microbatches
 from megatron.core import mpu
-from megatron.schedules import get_forward_backward_func
+from megatron.core.pipeline_parallel.schedules import get_forward_backward_func
 from tasks.vision.finetune_utils import build_data_loader
 from tasks.vision.finetune_utils import process_batch
 from torchvision import datasets, transforms
-
 
 def accuracy_func_provider():
     """Provide function that calculates accuracies."""
@@ -57,7 +57,7 @@ def accuracy_func_provider():
 
 def calculate_correct_answers(model, dataloader, epoch):
     """Calculate correct over total answers"""
-
+    args = get_args()
     forward_backward_func = get_forward_backward_func()
     for m in model:
         m.eval()
@@ -94,8 +94,14 @@ def calculate_correct_answers(model, dataloader, epoch):
         correct = 0
         for _, batch in enumerate(dataloader):
 
-            loss_dicts = forward_backward_func(correct_answers_forward_step, batch, model,
-                                               optimizer=None, timers=None, forward_only=True)
+            loss_dicts = forward_backward_func(forward_step_func=correct_answers_forward_step, 
+                                               data_iterator=batch, 
+                                               model=model, 
+                                               num_microbatches=get_num_microbatches(),
+                                               seq_length=args.seq_length,
+                                               micro_batch_size=args.micro_batch_size,
+                                               decoder_seq_length=args.decoder_seq_length,
+                                               forward_only=True)
 
             for loss_dict in loss_dicts:
                 total += loss_dict['total']

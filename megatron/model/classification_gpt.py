@@ -18,11 +18,11 @@
 import torch
 
 from megatron import get_args, print_rank_last
+from megatron.arguments import core_transformer_config_from_args
 from megatron.model.enums import AttnMaskType
 from megatron.model.language_model import get_language_model
 from megatron.model.utils import get_linear_layer
 from megatron.model.utils import init_method_normal
-from megatron.model.utils import scaled_init_method_normal
 from .module import MegatronModule
 
 
@@ -33,21 +33,19 @@ class Classification(MegatronModule):
                  num_tokentypes=0,
                  pre_process=True,
                  post_process=True):
-        super(Classification, self).__init__(share_word_embeddings=False)
+        super(Classification, self).__init__(share_embeddings_and_output_weights=False)
         args = get_args()
-
+        config = core_transformer_config_from_args(args)
         self.num_classes = num_classes
         self.pre_process = pre_process
         self.post_process = post_process
         init_method = init_method_normal(args.init_method_std)
 
         self.language_model, self._language_model_key = get_language_model(
+            config=config,
             num_tokentypes=num_tokentypes,
             add_pooler=False,
             encoder_attn_mask_type=AttnMaskType.causal,
-            init_method=init_method,
-            scaled_init_method=scaled_init_method_normal(args.init_method_std,
-                                                         args.num_layers),
             pre_process=self.pre_process,
             post_process=self.post_process)
 
