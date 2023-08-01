@@ -288,6 +288,9 @@ def _train(
     model[0].config = config
     config = get_model_config(model[0])
 
+    # Add scale_loss function to config
+    config.grad_scale_func = optimizer.scale_loss
+
     assert get_num_microbatches() == 1, "finetuning with gradient accumulation doesn't currently work"
 
     task_type = "finetune"
@@ -427,6 +430,7 @@ def _train(
                     model,
                     iteration,
                     None,
+                    config,
                     False,
                 )  # val_loss
 
