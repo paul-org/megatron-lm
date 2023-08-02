@@ -23,7 +23,7 @@ def define_argparser():
 
 def read_jsonl(fn):
     ret = []
-    
+
     with open(fn, 'r') as f:
         for line in f.readlines():
             if line.strip() != '':
@@ -51,7 +51,7 @@ def get_rank(hyp_data, ref_data, fu_data):
     for session_idx, hyp in enumerate(hyp_data):
         for fu_idx, loss in enumerate(hyp["losses"]):
             hyp_score_matrix[session_idx][fu_idx] = -loss
-    
+
     # |ref_score_vector| = (n_sessions, )
     # |hyp_score_matrix| = (n_sessions, n_fus)
 
@@ -134,7 +134,7 @@ def append_output(fn, category, pos_top_k, neg_top_k):
         "neg_likelihoods": neg_likelihoods,
     }
 
-    with open(fn, "w") as f:
+    with open(fn, "w", encoding="utf-8") as f:
         f.write(json.dumps(js, indent=4, ensure_ascii=False))
 
 

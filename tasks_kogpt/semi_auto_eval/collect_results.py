@@ -30,7 +30,7 @@ def append(fn, new_js, category):
 
     js[category] = new_js[category]
 
-    with open(fn, "w") as f:
+    with open(fn, "w", encoding="utf-8") as f:
         f.write(json.dumps(js, indent=4, ensure_ascii=False))
 
 

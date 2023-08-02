@@ -41,7 +41,8 @@ def speak_to_lm(url: str, prompt: str, seed: int = 42):
             "prompts": [prompt],
             "tokens_to_generate": TOKENS_TO_GENERATE,
             "random_seed": seed,
-        }
+        },
+        ensure_ascii=False
     )
     response = requests.put(url, data, headers={"Content-Type": "application/json"})
     resp_json = response.json()
