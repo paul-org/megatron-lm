@@ -388,7 +388,7 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
             ]
             with open(args.valid_predict_file, "w") as f:
                 for line in sorted(predict_dict, key=lambda x: x["id"]):
-                    f.write(json.dumps(line) + "\n")
+                    f.write(json.dumps(line, ensure_ascii=False) + "\n")
 
         total = len(corrects)
         correct = sum(corrects)
