@@ -98,6 +98,5 @@ if __name__ == "__main__":
 
     outputs = main(hyps, tests, metas)
 
-    with open(output_fn, "w") as f:
+    with open(output_fn, "w", encoding="utf-8") as f:
         f.write(json.dumps(outputs, indent=4, ensure_ascii=False))
-        

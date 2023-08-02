@@ -316,7 +316,7 @@ def calculate_metric_scores(name, model, dataset, epoch, output_predictions):
             }
 
             dir_path = args.save if args.save is not None else '.'
-            with open(dir_path + '/test_result.json', 'w') as f:
+            with open(dir_path + '/test_result.json', 'w', encoding='utf-8') as f:
                 f.write(json.dumps(
                     results,
                     indent=4,

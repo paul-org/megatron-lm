@@ -19,7 +19,7 @@ def define_argparser():
 
 def read_jsonl(fn):
     ret = []
-    
+
     with open(fn, 'r') as f:
         for line in f.readlines():
             if line.strip() != '':
@@ -106,5 +106,5 @@ if __name__ == '__main__':
     result, correlation_dict = get_result(hyp_data, ref_data)
 
     print(json.dumps(correlation_dict, ensure_ascii=False, indent=4))
-    # with open(config.output_fn, "w+") as f:
+    # with open(config.output_fn, "w+", encoding="utf-8") as f:
     #     f.write(json.dumps(correlation_dict, ensure_ascii=False) + "\n")

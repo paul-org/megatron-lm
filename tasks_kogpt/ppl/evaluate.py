@@ -41,13 +41,13 @@ def write_rank_0(message, file):
                     pass
     else:
         try:
-            with open(file, 'at') as f:
+            with open(file, 'at', encoding="utf-8") as f:
                 f.write(json.dumps(message, ensure_ascii=False))
                 f.write('\n')
         except:
             print_rank_0(message)
             pass
-        
+
 
 def get_model_provider(eval_metric):
     """Based on evaluation metric set the parallel-output flag and
