@@ -14,7 +14,7 @@ from megatron import fused_kernels
 from megatron import get_adlr_autoresume
 from megatron import get_args
 from megatron import get_tensorboard_writer
-from megatron.core import mpu, tensor_parallel
+from megatron.core import parallel_state, tensor_parallel
 from megatron.arguments import parse_args, validate_args
 from megatron.checkpointing import load_args_from_checkpoint
 from megatron.global_vars import set_global_variables
@@ -203,10 +203,10 @@ def _initialize_distributed():
     # Set the tensor model-parallel, pipeline model-parallel, and
     # data-parallel communicators.
     if device_count > 0:
-        if mpu.model_parallel_is_initialized():
+        if parallel_state.model_parallel_is_initialized():
             print("model parallel is already initialized")
         else:
-            mpu.initialize_model_parallel(
+            parallel_state.initialize_model_parallel(
                 args.tensor_model_parallel_size,
                 args.pipeline_model_parallel_size,
                 args.virtual_pipeline_model_parallel_size,
@@ -216,11 +216,11 @@ def _initialize_distributed():
             if args.rank == 0:
                 print(
                     f"> initialized tensor model parallel with size "
-                    f"{mpu.get_tensor_model_parallel_world_size()}"
+                    f"{parallel_state.get_tensor_model_parallel_world_size()}"
                 )
                 print(
                     f"> initialized pipeline model parallel with size "
-                    f"{mpu.get_pipeline_model_parallel_world_size()}"
+                    f"{parallel_state.get_pipeline_model_parallel_world_size()}"
                 )
 
 
