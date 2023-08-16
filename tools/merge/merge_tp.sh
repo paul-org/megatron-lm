@@ -36,6 +36,11 @@ HIDDEN_SIZE=$(eval "echo $((HIDDEN_SIZE_${MODEL_SIZE}))")
 NUM_ATTENTION_HEADS=$(eval "echo $((NUM_ATTENTION_HEADS_${MODEL_SIZE}))")
 
 ITER_NUM=`cat ${MODEL_PATH}/latest_checkpointed_iteration.txt`
+if [ ${#ITER_NUM} -lt 7 ] ; then
+    ITER=$(printf "%07d" $ITER_NUM)
+else
+    ITER=$ITER_NUM
+fi
 
 TOTAL_SIZE=$(find ${MODEL_PATH}/iter_${ITER}/*/model_optim_rng.pt | wc -l)
 PP_SIZE=$(find ${MODEL_PATH}/iter_${ITER}/*/model_optim_rng.pt | grep mp_rank_00 | wc -l)

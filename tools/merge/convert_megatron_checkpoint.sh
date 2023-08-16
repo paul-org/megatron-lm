@@ -7,7 +7,7 @@
 #SBATCH --error=logs/%j.%x.error.log
 
 MODEL_PATH=$1
-TOK_PATH=$2
+TOK_PATH=$(cat $MODEL_PATH/settings.json | jq '.vocab_file' | tr -d '"')
 LOG_PATH=$PWD/logs
 ENROOT_IMAGE_PATH=$PWD/enroot_image
 
