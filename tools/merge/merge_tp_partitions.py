@@ -14,7 +14,7 @@ from megatron import fused_kernels
 from megatron.arguments import parse_args, validate_args
 from megatron.core import parallel_state, utils
 from megatron.checkpointing import load_checkpoint, save_checkpoint
-from megatron.checkpointing import get_checkpoint_names
+from megatron.checkpointing import get_checkpoint_name
 from megatron.checkpointing import get_checkpoint_version
 from megatron.checkpointing import get_checkpoint_tracker_filename
 from megatron.global_vars import set_global_variables, get_args
@@ -127,7 +127,7 @@ def get_parallel_checkpoint_name(path):
         metastring = f.read().strip()
         iteration = int(metastring)
     assert iteration > 0
-    checkpoint_name, _ = get_checkpoint_names(path, iteration, False)
+    checkpoint_name = get_checkpoint_name(path, iteration, False)
 
     return checkpoint_name, iteration
 
