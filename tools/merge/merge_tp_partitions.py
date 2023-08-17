@@ -127,7 +127,7 @@ def get_parallel_checkpoint_name(path):
         metastring = f.read().strip()
         iteration = int(metastring)
     assert iteration > 0
-    checkpoint_name, _ = get_checkpoint_name(path, iteration, False)
+    checkpoint_name = get_checkpoint_name(path, iteration, False)
 
     return checkpoint_name, iteration
 
