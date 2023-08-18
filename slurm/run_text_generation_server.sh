@@ -33,7 +33,8 @@ run_cmd="python $PWD/tools/run_text_generation_server.py \
         --vocab-file $TOK_PATH \
         --temperature 1.0 \
         --top_k 1 \
-        --seed 42 "
+        --seed 42 \
+        --exit-on-missing-checkpoint "
 
 srun -l \
      --no-container-mount-home \
