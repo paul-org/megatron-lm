@@ -44,6 +44,7 @@ def speak_to_lm(url: str, prompt: str, seed: int = 42):
         },
         ensure_ascii=False
     )
+    data = data.encode("utf-8")
     response = requests.put(url, data, headers={"Content-Type": "application/json"})
     resp_json = response.json()
     if "bbpe" in tokenizer.name_or_path:
