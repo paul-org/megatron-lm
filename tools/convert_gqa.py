@@ -45,7 +45,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", help="model file")
     parser.add_argument("--output", help="output file")
-    parser.add_argument("--num_query_groups", type=int, default=1, help="gpu id")
+    parser.add_argument("--num_query_groups", type=int, default=1, help="number of groups for query")
     args = parser.parse_args()
 
     model = torch.load(args.model)
