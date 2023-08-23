@@ -3,11 +3,22 @@ import torch
 
 
 def convert(model, num_query_groups, conversion_method):
+    # g: number of query groups
+    # h: hidden size
+    # n: number of attention heads
+    # p: number of model parallel partitions
+    # h/n: hidden_size / num_attention_heads (kv_channels)
+    # h/p: hidden_size / tensor_model_parallel_size
+
     hidden_size = model["args"].hidden_size
-    kv_channels = model["args"].kv_channels
+    hidden_size_per_attention_head = model["args"].kv_channels
     num_attention_heads = model["args"].num_attention_heads
     num_layers = model["args"].num_layers
+    tensor_model_parallel_size = model["args"].tensor_model_parallel_size
     orig_num_query_group = model["args"].num_query_groups if num_query_groups in model["args"] else num_attention_heads
+
+    assert num_query_groups % tensor_model_parallel_size == 0, "num_query_groups must be divisible by tensor_model_parallel_size"
+    num_query_groups_per_partition = num_query_groups // tensor_model_parallel_size
 
     encoder = model["model"]["language_model"]["encoder"]
 
@@ -17,19 +28,19 @@ def convert(model, num_query_groups, conversion_method):
         # weight
         weight = encoder[f"layers.{layer}.self_attention.query_key_value.weight"]
         print("weight:", weight.size())
-        # assume that the weight is [3 * hidden_size, hidden_size]
+        # assume that the size of the weight is [3 * h/p, h]
         # TODO: GQA to MHA
-        query, key, value = torch.split(weight, hidden_size, dim=0)
-        # [hidden_size, hidden_size] -> [num_query_groups, num_attention_heads//num_query_groups, kv_channels, hidden_size] -> [num_query_groups * kv_channels, hidden_size]
+        query, key, value = torch.split(weight, hidden_size // tensor_model_parallel_size, dim=0)
+        # [h/p, h] -> [g/p, n/g, h/n, h] -> [g/p * h/n, h]
         if conversion_method == "mean":
-            key = torch.mean(key.view([num_query_groups, -1, kv_channels, hidden_size]), dim=1).view([-1, hidden_size])
-            value = torch.mean(value.view([num_query_groups, -1, kv_channels, hidden_size]), dim=1).view([-1, hidden_size])
+            key = torch.mean(key.view([num_query_groups_per_partition, -1, hidden_size_per_attention_head, hidden_size]), dim=1).view([-1, hidden_size])
+            value = torch.mean(value.view([num_query_groups_per_partition, -1, hidden_size_per_attention_head, hidden_size]), dim=1).view([-1, hidden_size])
         elif conversion_method == "first":
-            key = key.view([-1, kv_channels, hidden_size])[::num_attention_heads//num_query_groups].reshape([-1, hidden_size])
-            value = value.view([-1, kv_channels, hidden_size])[::num_attention_heads//num_query_groups].reshape([-1, hidden_size])
+            key = key.view([-1, hidden_size_per_attention_head, hidden_size])[::num_attention_heads//num_query_groups_per_partition].reshape([-1, hidden_size])
+            value = value.view([-1, hidden_size_per_attention_head, hidden_size])[::num_attention_heads//num_query_groups_per_partition].reshape([-1, hidden_size])
         else:  # random
-            key = torch.randn((num_query_groups * kv_channels, hidden_size))
-            value = torch.randn((num_query_groups * kv_channels, hidden_size))
+            key = torch.randn((num_query_groups_per_partition * hidden_size_per_attention_head, hidden_size))
+            value = torch.randn((num_query_groups_per_partition * hidden_size_per_attention_head, hidden_size))
         encoder[f"layers.{layer}.self_attention.query_key_value.weight"] = torch.cat((query, key, value), dim=0)
         print("query: ", query.size())
         print("key: ", key.size())
@@ -39,17 +50,18 @@ def convert(model, num_query_groups, conversion_method):
         # bias
         bias = encoder[f"layers.{layer}.self_attention.query_key_value.bias"]
         print("bias:", bias.size())
-        query, key, value = torch.split(bias, hidden_size, dim=0)
-        # [hidden_size] -> [num_query_groups, num_attention_heads//num_query_groups, kv_channels] -> [num_query_groups * kv_channels]
+        # assume that the size of the bias is [3 * h/p]
+        query, key, value = torch.split(bias, hidden_size // tensor_model_parallel_size, dim=0)
+        # [h/p] -> [g/p, n/g, h/n] -> [g * h/n]
         if conversion_method == "mean":
-            key = torch.mean(key.view([num_query_groups, -1, kv_channels]), dim=1).view(-1)
-            value = torch.mean(value.view([num_query_groups, -1, kv_channels]), dim=1).view(-1)
+            key = torch.mean(key.view([num_query_groups_per_partition, -1, hidden_size_per_attention_head]), dim=1).view(-1)
+            value = torch.mean(value.view([num_query_groups_per_partition, -1, hidden_size_per_attention_head]), dim=1).view(-1)
         elif conversion_method == "first":
-            key = key.view([-1, kv_channels])[::num_attention_heads//num_query_groups].reshape(-1)
-            value = value.view([-1, kv_channels])[::num_attention_heads//num_query_groups].reshape(-1)
+            key = key.view([-1, hidden_size_per_attention_head])[::num_attention_heads//num_query_groups_per_partition].reshape(-1)
+            value = value.view([-1, hidden_size_per_attention_head])[::num_attention_heads//num_query_groups_per_partition].reshape(-1)
         else:  # random
-            key = torch.randn(num_query_groups * kv_channels)
-            value = torch.randn(num_query_groups * kv_channels)
+            key = torch.randn(num_query_groups_per_partition * hidden_size_per_attention_head)
+            value = torch.randn(num_query_groups_per_partition * hidden_size_per_attention_head)
         encoder[f"layers.{layer}.self_attention.query_key_value.bias"] = torch.cat((query, key, value), dim=0)
         print("query: ", query.size())
         print("key: ", key.size())
