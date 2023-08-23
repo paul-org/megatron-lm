@@ -12,10 +12,15 @@ def convert(model, num_query_groups, conversion_method):
     encoder = model["model"]["language_model"]["encoder"]
 
     for layer in range(num_layers):
+        print(f"layer {layer}")
+
         # weight
         weight = encoder[f"layers.{layer}.self_attention.query_key_value.weight"]
         print("weight:", weight.size())
+        # assume that the weight is [3 * hidden_size, hidden_size]
+        # TODO: GQA to MHA
         query, key, value = torch.split(weight, hidden_size, dim=0)
+        # [hidden_size, hidden_size] -> [num_query_groups, num_attention_heads//num_query_groups, kv_channels, hidden_size] -> [num_query_groups * kv_channels, hidden_size]
         if conversion_method == "mean":
             key = torch.mean(key.view([num_query_groups, -1, kv_channels, hidden_size]), dim=1).view([-1, hidden_size])
             value = torch.mean(value.view([num_query_groups, -1, kv_channels, hidden_size]), dim=1).view([-1, hidden_size])
@@ -29,12 +34,13 @@ def convert(model, num_query_groups, conversion_method):
         print("query: ", query.size())
         print("key: ", key.size())
         print("value: ", value.size())
-        print(f"weight of layer {layer}:", encoder[f"layers.{layer}.self_attention.query_key_value.weight"].size())
+        print("weight: ", encoder[f"layers.{layer}.self_attention.query_key_value.weight"].size())
 
         # bias
         bias = encoder[f"layers.{layer}.self_attention.query_key_value.bias"]
         print("bias:", bias.size())
         query, key, value = torch.split(bias, hidden_size, dim=0)
+        # [hidden_size] -> [num_query_groups, num_attention_heads//num_query_groups, kv_channels] -> [num_query_groups * kv_channels]
         if conversion_method == "mean":
             key = torch.mean(key.view([num_query_groups, -1, kv_channels]), dim=1).view(-1)
             value = torch.mean(value.view([num_query_groups, -1, kv_channels]), dim=1).view(-1)
@@ -48,9 +54,10 @@ def convert(model, num_query_groups, conversion_method):
         print("query: ", query.size())
         print("key: ", key.size())
         print("value: ", value.size())
-        print(f"bias of layer {layer}:", encoder[f"layers.{layer}.self_attention.query_key_value.bias"].size())
+        print("bias: ", encoder[f"layers.{layer}.self_attention.query_key_value.bias"].size())
         print()
 
+    model["args"].group_query_attention = num_query_groups < num_attention_heads
     model["args"].num_query_groups = num_query_groups
     return model
 
@@ -66,6 +73,6 @@ if __name__ == "__main__":
                         help="number of groups for query")
     args = parser.parse_args()
 
-    model = torch.load(args.model)
+    model = torch.load(args.model, map_location="cpu")
     model = convert(model, args.num_query_groups, args.conversion_method)
     torch.save(model, args.output)
