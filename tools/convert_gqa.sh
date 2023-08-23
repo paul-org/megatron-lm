@@ -1,4 +1,5 @@
 #!/bin/bash
+# Usage: sh tools/convert_gqa.sh <model_path> <output_path>
 
 MODEL_PATH=$1
 echo "MODEL_PATH=" $MODEL_PATH
@@ -8,7 +9,7 @@ TOTAL_SIZE=$(find ${MODEL_PATH}/iter_${ITER}/*/model_optim_rng.pt | wc -l)
 PP_SIZE=$(find ${MODEL_PATH}/iter_${ITER}/*/model_optim_rng.pt | grep mp_rank_00 | wc -l)
 TP_SIZE=$((TOTAL_SIZE/PP_SIZE))
 
-cd /t1data/users/jay/Megatron-LM
+cd $HOME/Megatron-LM
 echo "OUTPUT_PATH=" $2
 mkdir -p $2
 
