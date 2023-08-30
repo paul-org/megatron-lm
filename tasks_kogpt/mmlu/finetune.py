@@ -30,7 +30,9 @@ def train_valid_datasets_provider():
 def model_provider(pre_process=True, post_process=True):
     """Build the model."""
     print_rank_0(f"building text classification model for {task_name} ...")
-    config = core_transformer_config_from_args(get_args())
+    args = get_args()
+    config = core_transformer_config_from_args(args)
+    config.grad_scale_func = 1.0
     model = GPTModel(
         config,
         num_tokentypes=0,
