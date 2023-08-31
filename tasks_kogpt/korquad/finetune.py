@@ -8,7 +8,7 @@ from tasks_kogpt.finetune_utils import finetune
 from tasks_kogpt.eval_utils.text_generation import accuracy_func_provider
 from megatron.model.gpt_model import GPTModel
 from .data import KorquadDataset
-
+from megatron.arguments import core_transformer_config_from_args
 
 task_name = get_args().task
 
@@ -30,7 +30,11 @@ def train_valid_datasets_provider():
 def model_provider(pre_process=True, post_process=True):
     """Build the model."""
     print_rank_0(f"building text classification model for {task_name} ...")
+    args = get_args()
+    config = core_transformer_config_from_args(args)
+    config.grad_scale_func = None
     model = GPTModel(
+        config,
         num_tokentypes=0,
         parallel_output=True,
         pre_process=pre_process,
