@@ -20,7 +20,6 @@ import argparse
 import json
 import os
 import re
-import zipfile
 
 import torch
 
@@ -233,25 +232,20 @@ def main():
     tokenizer = AutoTokenizer.from_pretrained(args.tokenizer_path)
 
     config = GPT2Config(
+        vocab_size=tokenizer.vocab_size,
+        n_positions=int(settings["max_position_embeddings"]),
         n_embd=int(settings["hidden_size"]),
         n_layer=int(settings["num_layers"]),
         n_head=int(settings["num_attention_heads"]),
-        vocab_size=tokenizer.vocab_size,
-        n_positions=int(settings["max_position_embeddings"]),
         n_ctx=int(settings["max_position_embeddings"]),
+        n_inner=int(settings["ffn_hidden_size"]),
         activation_function="gelu_new",
         resid_pdrop=float(settings["hidden_dropout"]),
         embd_pdrop=float(settings["hidden_dropout"]),
         attn_pdrop=float(settings["attention_dropout"]),
         layer_norm_epsilon=float(settings["layernorm_epsilon"]),
-        initializer_range=0.02,
-        summary_type="cls_index",
-        summary_use_proj=True,
-        summary_activation=None,
-        summary_proj_to_labels=True,
-        summary_first_dropout=0.1,
+        initializer_range=float(settings["init_method_std"]),
         scale_attn_weights=True,
-        gradient_checkpointing=False,
         use_cache=True,
         bos_token_id=tokenizer.bos_token_id if tokenizer.bos_token_id is not None else tokenizer.eos_token_id,
         pad_token_id=tokenizer.pad_token_id if tokenizer.pad_token_id is not None else tokenizer.eos_token_id,
@@ -277,6 +271,10 @@ def main():
     print(f"Saving model to {save_path}")
     model = AutoModelForCausalLM.from_config(config)
     model.load_state_dict(state_dict)
+    if bool(settings["bf16"]):
+        model = model.bfloat16()
+    elif bool(settings["fp16"]):
+        model = model.half()
     model.save_pretrained(save_path)
 
 
