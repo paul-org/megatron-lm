@@ -173,7 +173,7 @@ TRAIN_DATASET_PATH="\
     0.000023 ${PREFIX_CODE}/zig \
     "
 
-PREFIX=/t1data/project/dataset/2022.12.15/BIN/test_bbpe
+PREFIX=/t1data/project/dataset/2022.12.15/BIN/test
 PPL_DATASET_PATH="\
 	${PREFIX}/ko_aihub_book_mrc \
 	${PREFIX}/ko_aihub_book_summary \
