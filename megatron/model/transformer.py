@@ -12,7 +12,7 @@ from megatron import get_timers, get_args, get_retro_args, core, get_num_microba
 from .module import MegatronModule
 from megatron.core import mpu, tensor_parallel
 from megatron.core.enums import ModelType
-from megatron.model import LayerNorm, RMSNorm
+from megatron.model import MixedFusedNorm
 from megatron.model.enums import AttnMaskType, LayerType, AttnType
 from megatron.model.fused_softmax import FusedScaleMaskSoftmax
 from megatron.model.fused_bias_gelu import bias_gelu_impl
@@ -769,20 +769,6 @@ def bias_dropout_add_fused_inference(x: torch.Tensor,
     return bias_dropout_add(x, bias, residual, prob, False)
 
 
-def init_norm(normalization, hidden_size, eps, no_persist_layer_norm,
-              sequence_parallel, apply_layernorm_1p):
-    if normalization == "LayerNorm":
-        return LayerNorm(hidden_size, eps=eps,
-                         no_persist_layer_norm=no_persist_layer_norm,
-                         sequence_parallel=sequence_parallel,
-                         apply_layernorm_1p=apply_layernorm_1p)
-    elif normalization == "RMSNorm":
-        return RMSNorm(hidden_size, eps=eps,
-                       sequence_parallel=sequence_parallel)
-    else:
-        raise Exception('Only LayerNorm and RMSNorm are curently supported')
-
-
 class ParallelTransformerLayer(MegatronModule):
     """A single transformer layer.
 
@@ -808,7 +794,7 @@ class ParallelTransformerLayer(MegatronModule):
         self.fp32_residual_connection = config.fp32_residual_connection
 
         # Layernorm on the input data.
-        self.input_layernorm = init_norm(
+        self.input_layernorm = MixedFusedNorm(
             args.normalization,
             config.hidden_size,
             eps=config.layernorm_epsilon,
@@ -827,7 +813,7 @@ class ParallelTransformerLayer(MegatronModule):
         self.drop_path = DropPath(drop_path_rate) if drop_path_rate > 0.0 else None
 
         # Layernorm on the attention output
-        self.post_attention_layernorm = init_norm(
+        self.post_attention_layernorm = MixedFusedNorm(
             args.normalization,
             config.hidden_size,
             eps=config.layernorm_epsilon,
@@ -845,7 +831,7 @@ class ParallelTransformerLayer(MegatronModule):
                 layer_number,
                 attention_type=AttnType.cross_attn)
             # Layernorm on the attention output.
-            self.post_inter_attention_layernorm = init_norm(
+            self.post_inter_attention_layernorm = MixedFusedNorm(
                 args.normalization,
                 config.hidden_size,
                 eps=config.layernorm_epsilon,
@@ -1581,7 +1567,7 @@ class ParallelTransformer(MegatronModule):
 
         if self.post_process and self.post_layer_norm:
             # Final layer norm before output.
-            self.final_layernorm = init_norm(
+            self.final_layernorm = MixedFusedNorm(
                 args.normalization,
                 config.hidden_size,
                 eps=config.layernorm_epsilon,

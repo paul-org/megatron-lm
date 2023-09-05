@@ -26,6 +26,34 @@ global fused_layer_norm_cuda
 fused_layer_norm_cuda = None
 
 
+class MixedFusedNorm:
+    """
+    A conditional wrapper to initialize an instance of
+    `MixedFusedLayerNorm` or `MixedFusedRMSNorm` based on input
+    """
+    def __new__(
+        cls,
+        normalization: str,  # LayerNorm or RMSNorm
+        hidden_size: int,
+        eps: float = 1e-5,
+        **kwargs
+    ):
+        if normalization == "LayerNorm":
+            instance = MixedFusedLayerNorm(
+                normalized_shape=hidden_size,
+                eps=eps,
+                **kwargs)
+        elif normalization == "RMSNorm":
+            instance = MixedFusedRMSNorm(
+                normalized_shape=hidden_size,
+                eps=eps,
+                **kwargs)
+        else:
+            raise Exception('Only LayerNorm and RMSNorm are curently supported')
+
+        return instance
+
+
 class MixedFusedLayerNorm(torch.nn.Module):
 
   def __init__(self, normalized_shape, eps=1e-5,
@@ -154,7 +182,8 @@ class MixedFusedRMSNorm(torch.nn.Module):
     """
     def __init__(self, normalized_shape, eps=1e-5,
                  elementwise_affine=True,
-                 sequence_parallel=False):
+                 sequence_parallel=False,
+                 **kwargs):
         super(MixedFusedRMSNorm, self).__init__()
 
         assert elementwise_affine, "elementwise_affine must be True for the current implementation"
