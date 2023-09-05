@@ -12,7 +12,7 @@ from megatron import get_timers, get_args, get_retro_args, core, get_num_microba
 from .module import MegatronModule
 from megatron.core import mpu, tensor_parallel
 from megatron.core.enums import ModelType
-from megatron.model import LayerNorm
+from megatron.model import MixedFusedNorm
 from megatron.model.enums import AttnMaskType, LayerType, AttnType
 from megatron.model.fused_softmax import FusedScaleMaskSoftmax
 from megatron.model.fused_bias_gelu import bias_gelu_impl
@@ -614,7 +614,7 @@ class ParallelAttention(MegatronModule):
                 ],
                 dim=3)
             # [sq, b, ng, np/ng * hn] -> [sq, b, np, hn] -
-            query_layer = query_layer.view(query_layer.size(0), query_layer.size(1), -1, self.hidden_size_per_attention_head)
+            query_layer = query_layer.reshape(query_layer.size(0), query_layer.size(1), -1, self.hidden_size_per_attention_head)
         else:
             # Attention heads [sk, b, h] --> [sk, b, (np * 2 * hn)]
             mixed_kv_layer, _ = self.key_value(encoder_output)
@@ -794,7 +794,8 @@ class ParallelTransformerLayer(MegatronModule):
         self.fp32_residual_connection = config.fp32_residual_connection
 
         # Layernorm on the input data.
-        self.input_layernorm = LayerNorm(
+        self.input_layernorm = MixedFusedNorm(
+            args.normalization,
             config.hidden_size,
             eps=config.layernorm_epsilon,
             no_persist_layer_norm=args.no_persist_layer_norm,
@@ -812,7 +813,8 @@ class ParallelTransformerLayer(MegatronModule):
         self.drop_path = DropPath(drop_path_rate) if drop_path_rate > 0.0 else None
 
         # Layernorm on the attention output
-        self.post_attention_layernorm = LayerNorm(
+        self.post_attention_layernorm = MixedFusedNorm(
+            args.normalization,
             config.hidden_size,
             eps=config.layernorm_epsilon,
             no_persist_layer_norm=not config.persist_layer_norm,
@@ -829,7 +831,8 @@ class ParallelTransformerLayer(MegatronModule):
                 layer_number,
                 attention_type=AttnType.cross_attn)
             # Layernorm on the attention output.
-            self.post_inter_attention_layernorm = LayerNorm(
+            self.post_inter_attention_layernorm = MixedFusedNorm(
+                args.normalization,
                 config.hidden_size,
                 eps=config.layernorm_epsilon,
                 no_persist_layer_norm=not config.persist_layer_norm,
@@ -1564,7 +1567,8 @@ class ParallelTransformer(MegatronModule):
 
         if self.post_process and self.post_layer_norm:
             # Final layer norm before output.
-            self.final_layernorm = LayerNorm(
+            self.final_layernorm = MixedFusedNorm(
+                args.normalization,
                 config.hidden_size,
                 eps=config.layernorm_epsilon,
                 no_persist_layer_norm=args.no_persist_layer_norm,
