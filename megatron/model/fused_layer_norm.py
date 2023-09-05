@@ -19,7 +19,7 @@ except:
     HAVE_PERSIST_LAYER_NORM = False
 
 from apex.normalization.fused_layer_norm import FusedLayerNormAffineFunction
-from apex.normalization.fused_layer_norm import FusedRMSNormAffineFunction
+from apex.normalization.fused_layer_norm import FusedRMSNormAffineFunction, FusedRMSNormFunction
 
 
 global fused_layer_norm_cuda
@@ -186,8 +186,6 @@ class MixedFusedRMSNorm(torch.nn.Module):
                  **kwargs):
         super(MixedFusedRMSNorm, self).__init__()
 
-        assert elementwise_affine, "elementwise_affine must be True for the current implementation"
-
         global fused_layer_norm_cuda
         fused_layer_norm_cuda = importlib.import_module("fused_layer_norm_cuda")
 
@@ -195,15 +193,23 @@ class MixedFusedRMSNorm(torch.nn.Module):
             normalized_shape = (normalized_shape,)
         self.normalized_shape = torch.Size(normalized_shape)
         self.eps = eps
-        self.weight = Parameter(torch.Tensor(*normalized_shape))
+        self.elementwise_affine = elementwise_affine
+        if self.elementwise_affine:
+            self.weight = Parameter(torch.Tensor(*normalized_shape))
+        else:
+            self.register_parameter("weight", None)
         self.reset_parameters()
         self.sequence_parallel = sequence_parallel
 
         # set sequence parallelism flag on weight parameters
-        setattr(self.weight, 'sequence_parallel', self.sequence_parallel)
+        setattr(self.weight, "sequence_parallel", self.sequence_parallel)
 
     def reset_parameters(self):
-        init.ones_(self.weight)
+        if self.elementwise_affine:
+            init.ones_(self.weight)
 
     def forward(self, input):
-        return FusedRMSNormAffineFunction.apply(input, self.weight, self.normalized_shape, self.eps)
+        if self.elementwise_affine:
+            return FusedRMSNormAffineFunction.apply(input, self.weight, self.normalized_shape, self.eps)
+        else:
+            return FusedRMSNormFunction.apply(input, self.normalized_shape, self.eps)
