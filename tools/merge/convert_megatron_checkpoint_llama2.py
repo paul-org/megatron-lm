@@ -63,7 +63,9 @@ def fix_query_key_value_ordering(param, checkpoint_version, num_splits, num_head
 
 
     print(f"param:{param.size()}, checkpoint_version:{checkpoint_version}, num_splits:{num_splits}, num_heads:{num_heads}, hidden_size_per_head:{hidden_size_per_head}")
-    # param:torch.Size([1280, 768]), checkpoint_version:3.0, num_splits:3, num_heads:12, hidden_size:64
+
+    # 125M 버전의 경우 아래와 같이 출력됨
+    # param:torch.Size([1280, 768]), checkpoint_version:3.0, num_splits:3, num_heads:12, hidden_size_per_head:64
     
     input_shape = param.size()
     if checkpoint_version == 1.0:
@@ -136,10 +138,6 @@ def convert_megatron_checkpoint(args, input_state_dict, config):
             else:
                 print(f"{prev_k}, {k}: {val}")
 
-            # if isinstance(val, dict):
-            #     prev_k += " > " + k
-            #     print_dict_recursive(val, prev_k)
-
     model = input_state_dict["model"]
     print_dict_recursive(model, "")
 
@@ -153,15 +151,6 @@ def convert_megatron_checkpoint(args, input_state_dict, config):
     # Truncate the embedding table to vocab_size rows.
     word_embeddings = word_embeddings[: config.vocab_size, :]
     output_state_dict["model.embed_tokens.weight"] = word_embeddings
-
-    # # The position embeddings.
-    # pos_embeddings = embeddings["position_embeddings"]["weight"]
-    # # Read the hidden dimension.
-    # n_embed = pos_embeddings.size(0)
-    # # DEBUG.
-    # # assert n_embed == heads * hidden_size_per_head
-    # # Store the position embeddings.
-    # output_state_dict["transformer.wpe.weight"] = pos_embeddings
 
     # The transformer.
     transformer = lm["transformer"] if "transformer" in lm.keys() else lm["encoder"]
@@ -235,6 +224,7 @@ def convert_megatron_checkpoint(args, input_state_dict, config):
                 # hf llama: https://github.com/huggingface/transformers/blob/172f42c512e1bf32554ef910fe82f07916b4d4af/src/transformers/models/llama/modeling_llama.py#L214
                 # h_to_4h -> gate_proj, up_proj에 매칭됨                
                 # 쪼갠뒤 transpose 해야될지, transpose하고 쪼개야할지 봐야할듯, 메가트론에서 이미 값이 나온 상태에서 쪼개기 때문에 transpose를 적용한 뒤 쪼개보자
+                # transpose를 적용한 뒤 쪼개니 성공
                 output_state_dict[layer_name + out_name[0] + "weight"], output_state_dict[layer_name + out_name[1] + "weight"] = torch.chunk(val.transpose(0, 1), 2, dim=-1)
                 output_state_dict[layer_name + out_name[0] + "weight"] = output_state_dict[layer_name + out_name[0] + "weight"].transpose(0, 1)
                 output_state_dict[layer_name + out_name[1] + "weight"] = output_state_dict[layer_name + out_name[1] + "weight"].transpose(0, 1)
