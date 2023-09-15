@@ -15,8 +15,7 @@ run_cmd="export PYTHONPATH=$PWD:$PYTHONPATH && \
     python $PWD/tools/merge/convert_megatron_checkpoint_llama2.py --print-checkpoint-structure --model_path ${MODEL_PATH} --tokenizer_path ${TOK_PATH}"
 
 echo $run_cmd
-# megatron+22.11.sqsh
-# megatron+23.08.sqsh
+
 if command -v srun &> /dev/null; then
     srun -l \
         --no-container-mount-home \

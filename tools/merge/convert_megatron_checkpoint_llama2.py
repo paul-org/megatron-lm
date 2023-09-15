@@ -1,6 +1,6 @@
 ####################################################################################################
 
-# Copyright (c) 2021-, NVIDIA CORPORATION.  All rights reserved.
+# Copyright (c) 2021-, NVIDIA CORPORATION and 2023-, SKTelecom Foundation Model Team.  All rights reserved.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -53,7 +53,7 @@ def recursive_print(name, val, spaces=0):
         print(msg, ":", val)
 
 
-def fix_query_key_value_ordering(param, checkpoint_version, num_splits, num_heads, num_key_value_heads, hidden_size):
+def fix_query_key_value_ordering(param, checkpoint_version, num_splits, num_heads, num_key_value_heads, hidden_size_per_head):
     # Permutes layout of param tensor to [num_splits * num_heads * hidden_size, :]
     # for compatibility with later versions of NVIDIA Megatron-LM.
     # The inverse operation is performed inside Megatron-LM to read checkpoints:
@@ -62,7 +62,7 @@ def fix_query_key_value_ordering(param, checkpoint_version, num_splits, num_head
     # will have to be transposed one more time to be read by HuggingFace Llama.
 
 
-    print(f"param:{param.size()}, checkpoint_version:{checkpoint_version}, num_splits:{num_splits}, num_heads:{num_heads}, hidden_size:{hidden_size}")
+    print(f"param:{param.size()}, checkpoint_version:{checkpoint_version}, num_splits:{num_splits}, num_heads:{num_heads}, hidden_size_per_head:{hidden_size_per_head}")
     # param:torch.Size([1280, 768]), checkpoint_version:3.0, num_splits:3, num_heads:12, hidden_size:64
     
     input_shape = param.size()
@@ -80,12 +80,8 @@ def fix_query_key_value_ordering(param, checkpoint_version, num_splits, num_head
         # param = param.transpose(0, 1).contiguous()
 
         # https://github.com/NVIDIA/Megatron-LM/commit/b042f8af60aa8e163b07a50c20cb030a3d6b8f47#diff-cfcaf53b88d3893379f5522e1e2a6d0b15eba6158e964fb1892415de482aadf8R267
-        saved_shape = (num_key_value_heads, num_heads // num_key_value_heads + 2, hidden_size) + input_shape[1:]
+        saved_shape = (num_key_value_heads, num_heads // num_key_value_heads + 2, hidden_size_per_head) + input_shape[1:]
         print(f"saved_shape:{saved_shape}")
-        # 0: saved_shape:(4, 5, 64, 768)
-
-        # RuntimeError: shape '[12, 3, 64, 768]' is invalid for input of size 983040 (== 1280 * 768)
-        # [12, 3, 64, 768] -> [12, 1, 64, 768] + [4, 2, 64, 768]
         param = param.view(*saved_shape)
 
         # [sq, b, ng, (np/ng + 2) * hn] --> [sq, b, ng, np/ng * hn], [sq, b, ng, hn], [sq, b, ng, hn]
@@ -102,11 +98,6 @@ def fix_query_key_value_ordering(param, checkpoint_version, num_splits, num_head
         )
         print(f"query:{query.size()}, key:{key.size()}, value:{value.size()}")
         return query.reshape(-1,saved_shape[-1]), key.reshape(-1,saved_shape[-1]), value.reshape(-1,saved_shape[-1])
-        # param = param.transpose(0, 1).contiguous()
-
-        # [num group, heads ]
-        # param
-
     
     # param = param.view(*input_shape)
     # return param
@@ -123,7 +114,6 @@ def convert_megatron_checkpoint(args, input_state_dict, config):
     heads = config.num_attention_heads
     # The hidden_size per head.
     hidden_size_per_head = config.hidden_size // config.num_attention_heads
-
     # the number of query groups.
     num_key_value_heads=config.num_key_value_heads
 
@@ -219,22 +209,16 @@ def convert_megatron_checkpoint(args, input_state_dict, config):
         ) and weight_or_bias == "weight":
 
             query, key, value = fix_query_key_value_ordering(val, checkpoint_version, 3, heads, num_key_value_heads, hidden_size_per_head)
+
+            # Store.
             output_state_dict[layer_name + ".self_attn.q_proj.weight"] = query
             output_state_dict[layer_name + ".self_attn.k_proj.weight"] = key
             output_state_dict[layer_name + ".self_attn.v_proj.weight"] = value
-
-            # out_val = out_val.transpose(0, 1).contiguous()
-            # # Store.
-            # output_state_dict[layer_name + ".self_attn.c_attn.weight"] = out_val
 
         # Transpose the bias.
         elif (
             op_name == "attention.query_key_value" or op_name == "self_attention.query_key_value"
         ) and weight_or_bias == "bias":
-
-            # out_val = fix_query_key_value_ordering(val, checkpoint_version, 3, heads, num_key_value_heads, hidden_size_per_head)
-            # # Store. No change of shape.
-            # output_state_dict[layer_name + ".self_attn.c_attn.bias"] = out_val
             query, key, value = fix_query_key_value_ordering(val, checkpoint_version, 3, heads, num_key_value_heads, hidden_size_per_head)
             # Store. No change of shape.
             output_state_dict[layer_name + ".self_attn.q_proj.bias"] = query
@@ -251,7 +235,6 @@ def convert_megatron_checkpoint(args, input_state_dict, config):
                 # hf llama: https://github.com/huggingface/transformers/blob/172f42c512e1bf32554ef910fe82f07916b4d4af/src/transformers/models/llama/modeling_llama.py#L214
                 # h_to_4h -> gate_proj, up_proj에 매칭됨                
                 # 쪼갠뒤 transpose 해야될지, transpose하고 쪼개야할지 봐야할듯, 메가트론에서 이미 값이 나온 상태에서 쪼개기 때문에 transpose를 적용한 뒤 쪼개보자
-                # output_state_dict[layer_name + out_name[0] + "weight"], output_state_dict[layer_name + out_name[1] + "weight"] = torch.chunk(val.transpose(0, 1), 2, dim=-1)
                 output_state_dict[layer_name + out_name[0] + "weight"], output_state_dict[layer_name + out_name[1] + "weight"] = torch.chunk(val.transpose(0, 1), 2, dim=-1)
                 output_state_dict[layer_name + out_name[0] + "weight"] = output_state_dict[layer_name + out_name[0] + "weight"].transpose(0, 1)
                 output_state_dict[layer_name + out_name[1] + "weight"] = output_state_dict[layer_name + out_name[1] + "weight"].transpose(0, 1)
@@ -260,7 +243,6 @@ def convert_megatron_checkpoint(args, input_state_dict, config):
 
         # Copy the bias.
         elif weight_or_bias == "bias":
-
             out_name = megatron_to_transformers[op_name]
             output_state_dict[layer_name + out_name + "bias"] = val
 
@@ -320,12 +302,11 @@ def main():
     config = LlamaConfig(
         vocab_size=tokenizer.vocab_size,
         hidden_size=int(settings["hidden_size"]),
-        # intermediate_size=int(settings["ffn_hidden_size"]),
-        intermediate_size=compute_intermediate_size(int(settings["hidden_size"]), ffn_dim_multiplier, multiple_of),        
+        intermediate_size=int(settings["ffn_hidden_size"]), # compute_intermediate_size(int(settings["hidden_size"]), ffn_dim_multiplier, multiple_of),
         num_hidden_layers=int(settings["num_layers"]),
         num_attention_heads=int(settings["num_attention_heads"]),
         num_key_value_heads=int(settings["num_query_groups"]),
-        pretraining_tp=int(settings['tensor_model_parallel_size']),
+        pretraining_tp=1, # Setting config.pretraining_tp to a value different than 1 will activate the more accurate but slower computation of the linear layers, which should better match the original logits.
         hidden_act="silu",
         max_position_embeddings=int(settings["max_position_embeddings"]),
         tie_word_embeddings=not bool(settings["untie_embeddings_and_output_weights"]),
@@ -351,11 +332,6 @@ def main():
     # Load the model.
     print(f"Extracting PyTorch state dictionary from {checkpoint_path}")
     input_state_dict = torch.load(checkpoint_path, map_location="cpu")
-
-    # # Print the structure of converted state dict.
-    # if args.print_checkpoint_structure:
-    #     print("before input_state_dict")
-    #     recursive_print(None, input_state_dict)
 
     # Convert.
     print("Converting")
