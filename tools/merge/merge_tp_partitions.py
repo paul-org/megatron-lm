@@ -40,7 +40,7 @@ def split_into_partitions(tensor, num_partitions, partition_dim, stride):
     return partitions
 
 
-def merge_partitions(merged, partitions, partition_dim, stride):
+def merge_partitions(merged, partitions, partition_dim, stride, name, args):
 
     # Number and size of each partition.
     num_partitions = len(partitions)
@@ -53,7 +53,31 @@ def merge_partitions(merged, partitions, partition_dim, stride):
 
     def concat_partitions(partitions_):
         with torch.no_grad():
-            if (per_partition_size * num_partitions) == merged.size(
+            if hasattr(args, 'group_query_attention') and 'query_key_value' in name:
+                partitions_copy = partitions_[:]
+                partitions_ = []
+                for partition in partitions_copy:
+                    saved_shape = (args.num_query_groups // args.tensor_model_parallel_size, args.num_attention_heads // args.num_query_groups + 2, args.hidden_size // args.num_attention_heads) + partition.size()[1:]
+                    partition = partition.view(*saved_shape)
+                    partitions_.append(partition)
+                merged_ = torch.cat(partitions_, dim=partition_dim)
+                hidden_size = merged_.size()[-1]
+                merged_ = merged_.reshape(-1, hidden_size)
+                merged.data.copy_(merged_.data)
+            elif hasattr(args, 'swiglu') and 'dense_h_to_4h' in name:
+                # swiglu notation x0: mlp.gate_proj, x1: mlp.up_proj 
+                # reference: https://github.com/NVIDIA/Megatron-LM/blob/dc21350806361564b8ce61d4a8d247cb195cc5f0/megatron/model/transformer.py#L108
+                partitions_copy = partitions_[:]
+                x0_, x1_ = [], []
+                for partition in partitions_copy:
+                    x0, x1 = torch.chunk(partition, 2, dim=0)
+                    x0_.append(x0)
+                    x1_.append(x1)
+                x0_ = torch.cat(x0_, dim=0)
+                x1_ = torch.cat(x1_, dim=0)
+                merged_ = torch.cat([x0_, x1_], dim=partition_dim)
+                merged.data.copy_(merged_.data)
+            elif (per_partition_size * num_partitions) == merged.size(
                     partition_dim):
                 torch.cat(partitions_, dim=partition_dim, out=merged)
             else:
@@ -284,7 +308,9 @@ def main():
                 merge_partitions(merged_param,
                                  partitions_param,
                                  dim,
-                                 stride)
+                                 stride,
+                                 name,
+                                 args)
 
         except StopIteration:
             break
