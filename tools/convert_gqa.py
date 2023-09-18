@@ -57,20 +57,22 @@ def convert(model, num_query_groups, conversion_method):
         (query, key, value) = torch.split(mixed_qkv, hidden_size_per_attention_head, dim=1)
         print(f"[MHA weight] query:{query.size()}, key:{key.size()}, value:{value.size()}")
 
-        # [n/p, h/n, h] -> [g/p, n/p // g/p, h/n, h]
+        # [n/p, h/n, h] -> [g/p, n/p // g/p, h/n, h] -> [g/p, 1, h/n, h]
         if conversion_method == "mean":
             key = torch.mean(key.view([num_query_groups_per_partition, -1, hidden_size_per_attention_head, hidden_size]), dim=1, keepdim=True)
             value = torch.mean(value.view([num_query_groups_per_partition, -1, hidden_size_per_attention_head, hidden_size]), dim=1, keepdim=True)
-        # elif conversion_method == "first":
-        #     key = key.view([-1, hidden_size_per_attention_head, hidden_size])[::num_attention_heads//num_query_groups_per_partition].reshape([-1, hidden_size])
-        #     value = value.view([-1, hidden_size_per_attention_head, hidden_size])[::num_attention_heads//num_query_groups_per_partition].reshape([-1, hidden_size])
-        # else:  # random
-        #     key = torch.randn((num_query_groups_per_partition * hidden_size_per_attention_head, hidden_size))
-        #     value = torch.randn((num_query_groups_per_partition * hidden_size_per_attention_head, hidden_size))
+        # [n/p, h/n, h] -> [g/p, h/n, h] -> [g/p, 1, h/n, h]
+        elif conversion_method == "first":
+            key = key.view([-1, hidden_size_per_attention_head, hidden_size])[::num_attention_heads_per_partition//num_query_groups_per_partition].unsqueeze(dim=1)
+            value = value.view([-1, hidden_size_per_attention_head, hidden_size])[::num_attention_heads_per_partition//num_query_groups_per_partition].unsqueeze(dim=1)
+        # [] -> [g/p, 1, h/n, h]
+        else:  # random
+            key = torch.randn((num_query_groups_per_partition, 1, hidden_size_per_attention_head, hidden_size))
+            value = torch.randn((num_query_groups_per_partition, 1, hidden_size_per_attention_head, hidden_size))
 
-        # [n/p, h/n, h] -> [g/p, n/p // g/p * h/n, h]
+        # [n/p, h/n, h] -> [g/p, n/p // g/p, h/n, h]
         query = query.view([num_query_groups_per_partition, -1, hidden_size_per_attention_head, hidden_size])
-        # 3 * [g/p, n/p // g/p * h/n, h] -> [g/p, 3 * n/p // g/p * h/n, h] -> [3 * h/p, h]
+        # [g/p, n/p // g/p, h/n, h] + 2*[g/p, 1, h/n, h] -> [g/p, n/p // g/p + 2, h/n, h] -> [h/p + 2 * g/p * h/n, h]
         encoder[f"layers.{layer}.self_attention.query_key_value.weight"] = torch.cat((query, key, value), dim=1).view([-1, hidden_size])
         print(f"[MHA -> GQA weight] query:{query.size()}, key:{key.size()}, value:{value.size()}")
         print("weight: ", encoder[f"layers.{layer}.self_attention.query_key_value.weight"].size())
@@ -90,24 +92,26 @@ def convert(model, num_query_groups, conversion_method):
         )
         # [3 * h/p] -> [n/p, 3 * h/n]
         mixed_qkv_bias = mixed_qkv_bias.view(*new_tensor_shape)
-        # [n/p, h/n] -> [g/p, n/p // g/p, h/n]
+        # [n/p, 3 * h/n] -> 3 * [n/p, h/n]
         (query, key, value) = torch.split(mixed_qkv_bias, hidden_size_per_attention_head, dim=1)
         print(f"[MHA bias] query:{query.size()}, key:{key.size()}, value:{value.size()}")
 
-        # [n/p, h/n] -> [g/p, n/p // g/p, h/n]
+        # [n/p, h/n] -> [g/p, n/p // g/p, h/n] -> [g/p, 1, h/n]
         if conversion_method == "mean":
             key = torch.mean(key.view([num_query_groups_per_partition, -1, hidden_size_per_attention_head]), dim=1, keepdim=True)
             value = torch.mean(value.view([num_query_groups_per_partition, -1, hidden_size_per_attention_head]), dim=1, keepdim=True)
-        # elif conversion_method == "first":
-        #     key = key.view([num_query_groups_per_partition, -1, hidden_size_per_attention_head])[::num_attention_heads//num_query_groups_per_partition].reshape(-1)
-        #     value = value.view([num_query_groups_per_partition, -1, hidden_size_per_attention_head])[::num_attention_heads//num_query_groups_per_partition].reshape(-1)
-        # else:  # random
-        #     key = torch.randn(num_query_groups_per_partition * hidden_size_per_attention_head)
-        #     value = torch.randn(num_query_groups_per_partition * hidden_size_per_attention_head)
+        # [n/p, h/n] -> [g/p, h/n] -> [g/p, 1, h/n]
+        elif conversion_method == "first":
+            key = key.view([-1, hidden_size_per_attention_head])[::num_attention_heads_per_partition//num_query_groups_per_partition].unsqueeze(dim=1)
+            value = value.view([-1, hidden_size_per_attention_head])[::num_attention_heads_per_partition//num_query_groups_per_partition].unsqueeze(dim=1)
+        # [] -> [g/p, 1, h/n]
+        else:  # random
+            key = torch.randn(num_query_groups_per_partition, 1, hidden_size_per_attention_head)
+            value = torch.randn(num_query_groups_per_partition, 1, hidden_size_per_attention_head)
 
-        # [n/p, h/n] -> [g/p, n/p // g/p * h/n]
+        # [n/p, h/n] -> [g/p, n/p // g/p, h/n]
         query = query.view([num_query_groups_per_partition, -1, hidden_size_per_attention_head])
-        # 3 * [g/p, n/p // g/p * h/n] -> [g/p, 3 * n/p // g/p * h/n] -> [3 * h/p]
+        # [g/p, n/p // g/p, h/n] + 2*[g/p, 1, h/n] -> [g/p, n/p // g/p + 2, h/n] -> [h/p + 2 * g/p * h/n]
         encoder[f"layers.{layer}.self_attention.query_key_value.bias"] = torch.cat((query, key, value), dim=1).view(-1)
         print(f"[MHA -> GQA bias] query:{query.size()}, key:{key.size()}, value:{value.size()}")
         print("bias: ", encoder[f"layers.{layer}.self_attention.query_key_value.bias"].size())
@@ -132,3 +136,5 @@ if __name__ == "__main__":
     model = torch.load(args.model, map_location="cpu")
     model = convert(model, args.num_query_groups, args.conversion_method)
     torch.save(model, args.output)
+
+    print(f"Done! Converted to {args.num_query_groups} groups.")
