@@ -62,7 +62,8 @@ if __name__ == "__main__":
     model = get_model(model_provider, wrap_with_ddp=False)
 
     if args.load is not None:
-        _ = load_checkpoint(model, None, None)
+        # for nobias nodel, strict=False is needed
+        _ = load_checkpoint(model, None, None, strict=False)
 
     assert len(model) == 1, "Above condition should have caught this"
     model = model[0]
