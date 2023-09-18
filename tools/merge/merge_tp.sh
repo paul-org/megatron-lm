@@ -24,6 +24,10 @@ else
     CHECKPOINT_PATH=${MODEL_PATH}
 fi
 
+# copy settings.json
+mkdir -p $MODEL_PATH/merged
+cp $MODEL_PATH/settings.json $MODEL_PATH/merged/
+
 if [ -f tools/merge/args_models.sh ]; then
     source tools/merge/args_models.sh
 else
@@ -73,8 +77,23 @@ options=" \
     --load $CHECKPOINT_PATH \
     --save $MODEL_PATH/merged \
     --target-pipeline-model-parallel-size 1 \
-    --fp16"
-# if model size >= 39B please change fp16 to bf16
+    --bf16"
+
+# llama_options=" \
+#     --position-embedding-type rope \
+#     --use-rotary-position-embeddings \
+#     --no-query-key-layer-scaling \
+#     --group-query-attention \
+#     --num-query-groups 8 \
+#     --swiglu \
+#     --untie-embeddings-and-output-weights \
+#     --disable-bias-linear \
+#     --use-rotary-position-embeddings \
+#     --normalization RMSNorm \
+#     --layernorm-epsilon 1e-6
+#     "
+# # if you want to convert LLaMA arch, use this line
+# options+=${llama_options}
 
 run_cmd="PYTHONPATH=$PWD python -u $PWD/tools/merge/merge_tp_partitions.py ${options}"
 
