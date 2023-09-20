@@ -10,7 +10,6 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__),
 import time
 
 import torch
-import kss
 try:
     import nltk
     nltk_available = True
@@ -74,12 +73,9 @@ class Encoder(object):
             if not nltk_available:
                 print("NLTK is not available to split sentences.")
                 exit()
-            if self.args.tokenizer_type == 'HFTokenizer':
-                splitter = WrapperSplitter(kss.split_sentences)
-            else:
-                library = "tokenizers/punkt/{}.pickle".format(self.args.lang)
-                print("loading: " + library)
-                splitter = nltk.load(library)
+            library = "tokenizers/punkt/{}.pickle".format(self.args.lang)
+            print("loading: " + library)
+            splitter = nltk.load(library)
             if self.args.keep_newlines:
                 # this prevents punkt from eating newlines after sentences
                 Encoder.splitter = nltk.tokenize.punkt.PunktSentenceTokenizer(
