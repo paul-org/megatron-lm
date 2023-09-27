@@ -119,8 +119,6 @@ def process_batch(batch):
     args = get_args()
     tokenizer = get_tokenizer()
 
-    assert args.tokenizer_type == "HFTokenizer"
-
     text = batch["text"].long().cuda().contiguous()  # [bs, seq]
     tokens_x = text[:, :-1].contiguous()  # [bs, seq], prev text
     tokens_y = text[:, 1:].contiguous()  # [bs, seq], next text
@@ -203,7 +201,6 @@ def calculate_correct_answers(name, model, dataloader, epoch, output_predictions
     """Calculate correct over total answers and return prediction if the
     `output_predictions` is true."""
     args = get_args()
-    assert args.tokenizer_type == "HFTokenizer"
     forward_backward_func = get_forward_backward_func()
     start_time = time.time()
     for m in model:
