@@ -111,8 +111,6 @@ def process_batch(batch):
     args = get_args()
     tokenizer = get_tokenizer()
 
-    assert args.tokenizer_type == "HFTokenizer"
-
     text = batch["text"].long().cuda().contiguous()  # [bs, seq]
     tokens_x = text[:, :-1].contiguous()  # [bs, seq], prev text
     tokens_y = text[:, 1:].contiguous()  # [bs, seq], next text

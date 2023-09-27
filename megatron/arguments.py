@@ -257,13 +257,13 @@ def validate_args(args, defaults={}):
     if args.ffn_hidden_size is None:
         args.ffn_hidden_size = 4 * args.hidden_size
 
-    if args.swiglu:
-        # reduce the dimnesion for MLP since projections happens on
-        # two linear layers. this keeps the number of paramters in
-        # the same ballpark as the counterpart with 4*h size
-        # we keep it a multiple of 64, which means the actual tensor size
-        # will be a multiple of 64 / tp_size
-        args.ffn_hidden_size = int((4 * args.hidden_size * 2 / 3) / 64) * 64
+        if args.swiglu:
+            # reduce the dimnesion for MLP since projections happens on
+            # two linear layers. this keeps the number of paramters in
+            # the same ballpark as the counterpart with 4*h size
+            # we keep it a multiple of 64, which means the actual tensor size
+            # will be a multiple of 64 / tp_size
+            args.ffn_hidden_size = int((4 * args.hidden_size * 2 / 3) / 64) * 64
 
     if args.kv_channels is None:
         assert args.hidden_size % args.num_attention_heads == 0
@@ -1180,6 +1180,7 @@ def _add_data_args(parser):
                                 'GPT2BPETokenizer',
                                 'HFTokenizer',
                                 'KoGPTTokenizer',
+                                'LlamaTokenizer',
                                 'SentencePieceTokenizer',
                                 'GPTSentencePieceTokenizer',
                                 'NullTokenizer'],

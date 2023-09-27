@@ -32,7 +32,7 @@ def build_tokenizer(args):
         assert args.vocab_file is not None
         assert args.merge_file is not None
         tokenizer = _GPT2BPETokenizer(args.vocab_file, args.merge_file)
-    elif args.tokenizer_type in ['HFTokenizer', 'KoGPTTokenizer']:
+    elif args.tokenizer_type in ['HFTokenizer', 'KoGPTTokenizer', 'LlamaTokenizer']:
         tokenizer = _HFTokenizer(args.vocab_file)
     elif args.tokenizer_type == 'SentencePieceTokenizer':
         assert args.tokenizer_model is not None
@@ -46,10 +46,13 @@ def build_tokenizer(args):
     else:
         raise NotImplementedError('{} tokenizer is not '
                                   'implemented.'.format(args.tokenizer_type))
-    
+
     # Add vocab size.
-    args.padded_vocab_size = _vocab_size_with_padding(tokenizer.vocab_size,
-                                                      args)
+    if args.tokenizer_type != 'LlamaTokenizer':
+        args.padded_vocab_size = _vocab_size_with_padding(tokenizer.vocab_size,
+                                                          args)
+    else:
+        args.padded_vocab_size = tokenizer.vocab_size
 
     return tokenizer
 

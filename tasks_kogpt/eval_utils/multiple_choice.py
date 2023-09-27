@@ -220,7 +220,6 @@ def calculate_correct_answers(name, model, dataloader,
     """Calculate correct over total answers and return prediction if the
     `output_predictions` is true."""
     args = get_args()
-    assert args.tokenizer_type == "HFTokenizer"
     forward_backward_func = get_forward_backward_func()
     start_time = time.time()
     for m in model:
@@ -308,9 +307,9 @@ def calculate_correct_answers(name, model, dataloader,
             args.micro_batch_size = actual_batch_size * sample_multiplier
             args.global_batch_size = actual_batch_size * sample_multiplier * num_micro_batches
 
-            loss_dicts = forward_backward_func(forward_step_func=correct_answers_forward_step, 
-                                               data_iterator=batch, 
-                                               model=model, 
+            loss_dicts = forward_backward_func(forward_step_func=correct_answers_forward_step,
+                                               data_iterator=batch,
+                                               model=model,
                                                num_microbatches=get_num_microbatches(),
                                                seq_length=args.seq_length,
                                                micro_batch_size=args.micro_batch_size,

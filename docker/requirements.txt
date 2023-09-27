@@ -5,8 +5,9 @@ nltk==3.7
 pecab
 pybind11
 rouge==1.0.1
+sentencepiece
 tensorstore
-tokenizers==0.11.6
+tokenizers>=0.13.3
 transformer-engine @ git+https://github.com/NVIDIA/TransformerEngine.git@stable
 transformers>=4.31.0
 zarr

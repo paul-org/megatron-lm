@@ -48,53 +48,51 @@ def process_batch(batch):
             attention_mask = attention_mask.half()
 
         return tokens, types, labels, attention_mask
-    # For GPT
-    elif args.tokenizer_type in ["HFTokenizer"]:
-        if args.task.lower() in CATEGORY2TASKS["text_generation"]:  # text generation
-            text = batch["text"]  # context + label, [bs, seq]
-            tokens = text[:, :-1].long().cuda().contiguous()  # prev text, [bs, seq]
-            labels = text[:, 1:].long().cuda().contiguous()  # next text, [bs, seq]
-        elif args.task.lower() in CATEGORY2TASKS["text_similarity"]:  # text regression
-            tokens = batch["text"].long().cuda().contiguous()
-            labels = batch["label"].float().cuda().contiguous()  # similarity score
-        elif (
-            args.task.lower() in CATEGORY2TASKS["text_classification"]
-        ):  # text classification
-            tokens = batch["text"].long().cuda().contiguous()
-            labels = batch["label"].long().cuda().contiguous()  # class id
-        elif (
-            args.task.lower() in CATEGORY2TASKS["multiple_choice"]
-        ):  # multiple choice
-            tokens = batch["text"].long().cuda().contiguous() # context + ending_1 [SEP] context + ending_2 [SEP] ... contex + ending_4
-            labels = batch["label"].long().cuda().contiguous()  # class id
-        else:
-            raise Exception(f"task '{args.task.lower()}' isn't defined for finetuning.")
 
-        cls_index = batch["end_of_token_index"].long().cuda().contiguous()
-        if len(tokens.size()) == 3: # HellaSwag
-            bs, num_choice, seq_len = tokens.size()
-            tokens = tokens.view(bs * num_choice, seq_len) # reshape [bs, num_choice, seq_len] -> bs * num_choice, seq_len
-            cls_index = cls_index.view(bs * num_choice) # reshape [bs, num_choice] -> bs * num_choice
-
-        # loss eod mask
-        attention_mask, loss_mask, position_ids = get_ltor_masks_and_position_ids(
-            tokens,
-            tokenizer.eod,
-            args.reset_position_ids,
-            args.reset_attention_mask,
-            args.eod_mask_loss,
-        )
-
-        # context loss mask for text generation
-        if args.task.lower() in CATEGORY2TASKS["text_generation"]:
-            for loss_mask_item, ctx_len in zip(loss_mask, batch['context_len']):
-                loss_mask_item[:ctx_len-1] = 0
-        if args.fp16:
-            attention_mask = attention_mask.half()
-
-        return tokens, cls_index, labels, attention_mask, loss_mask, position_ids
+    # Assume the others are GPT
+    if args.task.lower() in CATEGORY2TASKS["text_generation"]:  # text generation
+        text = batch["text"]  # context + label, [bs, seq]
+        tokens = text[:, :-1].long().cuda().contiguous()  # prev text, [bs, seq]
+        labels = text[:, 1:].long().cuda().contiguous()  # next text, [bs, seq]
+    elif args.task.lower() in CATEGORY2TASKS["text_similarity"]:  # text regression
+        tokens = batch["text"].long().cuda().contiguous()
+        labels = batch["label"].float().cuda().contiguous()  # similarity score
+    elif (
+        args.task.lower() in CATEGORY2TASKS["text_classification"]
+    ):  # text classification
+        tokens = batch["text"].long().cuda().contiguous()
+        labels = batch["label"].long().cuda().contiguous()  # class id
+    elif (
+        args.task.lower() in CATEGORY2TASKS["multiple_choice"]
+    ):  # multiple choice
+        tokens = batch["text"].long().cuda().contiguous() # context + ending_1 [SEP] context + ending_2 [SEP] ... contex + ending_4
+        labels = batch["label"].long().cuda().contiguous()  # class id
     else:
-        raise Exception("Invalid Tokenizer")
+        raise Exception(f"task '{args.task.lower()}' isn't defined for finetuning.")
+
+    cls_index = batch["end_of_token_index"].long().cuda().contiguous()
+    if len(tokens.size()) == 3: # HellaSwag
+        bs, num_choice, seq_len = tokens.size()
+        tokens = tokens.view(bs * num_choice, seq_len) # reshape [bs, num_choice, seq_len] -> bs * num_choice, seq_len
+        cls_index = cls_index.view(bs * num_choice) # reshape [bs, num_choice] -> bs * num_choice
+
+    # loss eod mask
+    attention_mask, loss_mask, position_ids = get_ltor_masks_and_position_ids(
+        tokens,
+        tokenizer.eod,
+        args.reset_position_ids,
+        args.reset_attention_mask,
+        args.eod_mask_loss,
+    )
+
+    # context loss mask for text generation
+    if args.task.lower() in CATEGORY2TASKS["text_generation"]:
+        for loss_mask_item, ctx_len in zip(loss_mask, batch['context_len']):
+            loss_mask_item[:ctx_len-1] = 0
+    if args.fp16:
+        attention_mask = attention_mask.half()
+
+    return tokens, cls_index, labels, attention_mask, loss_mask, position_ids
 
 
 def cross_entropy_loss_func(labels, output_tensor):
@@ -126,7 +124,6 @@ def mse_loss_func(labels, output_tensor):
 def _cross_entropy_forward_step(batch, model):
     """Simple forward step with cross-entropy loss."""
     args = get_args()
-    assert args.tokenizer_type == "HFTokenizer"
 
     # Get the batch.
     timers = get_timers()
@@ -180,7 +177,6 @@ def _mse_forward_step(batch, model):
     except BaseException:
         batch_ = batch
     args = get_args()
-    assert args.tokenizer_type == "HFTokenizer"
     tokens, cls_index, labels, attention_mask, _, _ = process_batch(batch_)
     timers("batch-generator").stop()
 
