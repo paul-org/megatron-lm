@@ -46,7 +46,7 @@ options=" \
     --save-settings-path $CHECKPOINT_PATH/settings.json \
     --load $CHECKPOINT_PATH \
     --split 949,50,1 \
-    --clip-grad 0.3 \
+    --clip-grad 1.0 \
     --weight-decay 0.1 \
 	--adam-beta2 0.95 \
 	--init-method-std 0.006 \
@@ -70,7 +70,7 @@ echo $run_cmd
 srun -l \
     --mpi=pmix --exclusive \
     --no-container-mount-home \
-    --container-image="$ENROOT_IMAGE_PATH/megatron+22.11.sqsh" \
+    --container-image="$ENROOT_IMAGE_PATH/megatron+23.08.sqsh" \
     --container-mounts="${MOUNT}" \
     --output=$LOG_PATH/%j.%x.log \
     bash -c "$run_cmd"

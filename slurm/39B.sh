@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=39B
+#SBATCH --job-name=39B-d230918
 #SBATCH --nodes=80
 #SBATCH --cpus-per-task=16
 #SBATCH --gpus-per-node=8
@@ -9,7 +9,7 @@
 
 source $PWD/slurm/common.sh
 source $PWD/slurm/platform/titan.sh
-source $PWD/slurm/dataset/2023.07.07.sh
+source $PWD/slurm/dataset/2023.09.18.sh
 
 export NCCL_DEBUG=WARN
 
@@ -19,12 +19,12 @@ options=" \
     --num-layers 48 \
     --hidden-size 8192 \
     --num-attention-heads 64 \
-    --seq-length 2048 \
-    --max-position-embeddings 2048 \
-    --position-embedding-type learned_absolute \
-    --micro-batch-size 2 \
-    --global-batch-size 1920 \
-    --rampup-batch-size 80 80 $RAMPUP_SAMPLES \
+    --seq-length 4096 \
+    --max-position-embeddings 4096 \
+    --position-embedding-type rope \
+    --micro-batch-size 1 \
+    --global-batch-size 960 \
+    --rampup-batch-size 40 40 $RAMPUP_SAMPLES \
     --train-samples $TRAIN_SAMPLES \
     --lr-decay-samples $LR_DECAY_SAMPLES \
     --lr-warmup-fraction 0.01 \
@@ -43,10 +43,10 @@ options=" \
     --tokenizer-type HFTokenizer \
     --vocab-file $TOK_PATH \
     --data-cache-path $IDX_PATH \
-    --save-interval 1000 \
-    --save $CHECKPOINT_PATH \
-    --save-settings-path $CHECKPOINT_PATH/settings.json \
     --load $CHECKPOINT_PATH \
+    --save $CHECKPOINT_PATH \
+    --save-interval 1000 \
+    --save-settings-path $CHECKPOINT_PATH/settings.json \
     --split 990,8,2 \
     --clip-grad 1.0 \
     --weight-decay 0.1 \
@@ -60,6 +60,13 @@ options=" \
     --recompute-activations \
     --use-distributed-optimizer \
     --use-flash-attn \
+    --disable-bias-linear \
+    --no-query-key-layer-scaling \
+    --normalization RMSNorm \
+    --swiglu \
+    --untie-embeddings-and-output-weights \
+    --group-query-attention \
+    --num-query-groups 8 \
     "
 
 run_cmd="$RUN_PREFIX PWD=$PWD python -u ${PWD}/pretrain_gpt.py ${options} $@"
@@ -73,7 +80,7 @@ echo $run_cmd
 srun -l \
     --mpi=pmix --exclusive \
     --no-container-mount-home \
-    --container-image="$ENROOT_IMAGE_PATH/megatron+22.11.sqsh" \
+    --container-image="$ENROOT_IMAGE_PATH/megatron+23.08.sqsh" \
     --container-mounts="${MOUNT}" \
     --output=$LOG_PATH/%j.%x.log \
     bash -c "$run_cmd"
