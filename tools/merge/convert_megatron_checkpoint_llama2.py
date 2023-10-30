@@ -1,4 +1,4 @@
-####################################################################################################
+###############################################################################
 
 # Copyright (c) 2021-, NVIDIA CORPORATION and 2023-, SKTelecom Foundation Model Team.  All rights reserved.
 #
@@ -14,20 +14,19 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-####################################################################################################
+###############################################################################
 
 import argparse
 import json
 import os
 import re
-import zipfile
 
 import torch
 
-from transformers import LlamaConfig, GPT2Config, AutoModelForCausalLM, AutoTokenizer
+from transformers import LlamaConfig, AutoModelForCausalLM, AutoTokenizer
 
 
-####################################################################################################
+###############################################################################
 
 def compute_intermediate_size(n, ffn_dim_multiplier=1, multiple_of=256):
     return multiple_of * ((int(ffn_dim_multiplier * int(8 * n / 3)) + multiple_of - 1) // multiple_of)
@@ -61,12 +60,11 @@ def fix_query_key_value_ordering(param, checkpoint_version, num_splits, num_head
     # If param is the weight tensor of the self-attention block, the returned tensor
     # will have to be transposed one more time to be read by HuggingFace Llama.
 
-
     print(f"param:{param.size()}, checkpoint_version:{checkpoint_version}, num_splits:{num_splits}, num_heads:{num_heads}, hidden_size_per_head:{hidden_size_per_head}")
 
     # 125M 버전의 경우 아래와 같이 출력됨
     # param:torch.Size([1280, 768]), checkpoint_version:3.0, num_splits:3, num_heads:12, hidden_size_per_head:64
-    
+
     input_shape = param.size()
     if checkpoint_version == 1.0:
         pass
@@ -99,8 +97,8 @@ def fix_query_key_value_ordering(param, checkpoint_version, num_splits, num_head
              dim=1
         )
         print(f"query:{query.size()}, key:{key.size()}, value:{value.size()}")
-        return query.reshape(-1,saved_shape[-1]), key.reshape(-1,saved_shape[-1]), value.reshape(-1,saved_shape[-1])
-    
+        return query.reshape(-1, saved_shape[-1]), key.reshape(-1, saved_shape[-1]), value.reshape(-1, saved_shape[-1])
+
     # param = param.view(*input_shape)
     # return param
 
@@ -117,7 +115,7 @@ def convert_megatron_checkpoint(args, input_state_dict, config):
     # The hidden_size per head.
     hidden_size_per_head = config.hidden_size // config.num_attention_heads
     # the number of query groups.
-    num_key_value_heads=config.num_key_value_heads
+    num_key_value_heads = config.num_key_value_heads
 
     # Megatron-LM checkpoint version
     if "checkpoint_version" in input_state_dict.keys():
@@ -127,8 +125,8 @@ def convert_megatron_checkpoint(args, input_state_dict, config):
 
     # The model.
     def print_dict_recursive(data, prev_k):
-        for k,val in data.items():
-        
+        for k, val in data.items():
+
             if isinstance(val, dict):
                 prev_k += " > " + k
                 print(f"{prev_k}, {k}")
@@ -156,7 +154,7 @@ def convert_megatron_checkpoint(args, input_state_dict, config):
     transformer = lm["transformer"] if "transformer" in lm.keys() else lm["encoder"]
 
     # The regex to extract layer names.
-    layer_re = re.compile("layers\.(\d+)\.([a-z0-9_.]+)\.([a-z]+)")
+    layer_re = re.compile(r"layers\.(\d+)\.([a-z0-9_.]+)\.([a-z]+)")
 
     megatron_to_transformers = {
         "attention.dense": ".self_attn.o_proj.",
@@ -222,7 +220,7 @@ def convert_megatron_checkpoint(args, input_state_dict, config):
                 # h_to_4h 구현이 다름
                 # megatron: https://gitlab.tde.sktelecom.com/GLMMODEL/Megatron-LM/-/blob/develop/megatron/model/transformer.py#L111-113
                 # hf llama: https://github.com/huggingface/transformers/blob/172f42c512e1bf32554ef910fe82f07916b4d4af/src/transformers/models/llama/modeling_llama.py#L214
-                # h_to_4h -> gate_proj, up_proj에 매칭됨                
+                # h_to_4h -> gate_proj, up_proj에 매칭됨
                 # 쪼갠뒤 transpose 해야될지, transpose하고 쪼개야할지 봐야할듯, 메가트론에서 이미 값이 나온 상태에서 쪼개기 때문에 transpose를 적용한 뒤 쪼개보자
                 # transpose를 적용한 뒤 쪼개니 성공
                 output_state_dict[layer_name + out_name[0] + "weight"], output_state_dict[layer_name + out_name[1] + "weight"] = torch.chunk(val.transpose(0, 1), 2, dim=-1)
@@ -285,18 +283,20 @@ def main():
     print("Loading tokenizer")
     tokenizer = AutoTokenizer.from_pretrained(args.tokenizer_path)
 
-
+    # Load the model.
+    print(f"Extracting PyTorch state dictionary from {checkpoint_path}")
+    input_state_dict = torch.load(checkpoint_path, map_location="cpu")
 
     ffn_dim_multiplier = 1
     multiple_of = 256
     config = LlamaConfig(
-        vocab_size=tokenizer.vocab_size,
+        vocab_size=input_state_dict["args"].padded_vocab_size,
         hidden_size=int(settings["hidden_size"]),
-        intermediate_size=int(settings["ffn_hidden_size"]), # compute_intermediate_size(int(settings["hidden_size"]), ffn_dim_multiplier, multiple_of),
+        intermediate_size=int(settings["ffn_hidden_size"]),  # compute_intermediate_size(int(settings["hidden_size"]), ffn_dim_multiplier, multiple_of),
         num_hidden_layers=int(settings["num_layers"]),
         num_attention_heads=int(settings["num_attention_heads"]),
-        num_key_value_heads=int(settings["num_query_groups"]),
-        pretraining_tp=1, # Setting config.pretraining_tp to a value different than 1 will activate the more accurate but slower computation of the linear layers, which should better match the original logits.
+        num_key_value_heads=int(settings["num_query_groups"]) if settings.get("group_query_attention", False) == "True" else int(settings["num_attention_heads"]),
+        pretraining_tp=1,  # Setting config.pretraining_tp to a value different than 1 will activate the more accurate but slower computation of the linear layers, which should better match the original logits.
         hidden_act="silu",
         max_position_embeddings=int(settings["max_position_embeddings"]),
         tie_word_embeddings=not bool(settings["untie_embeddings_and_output_weights"]),
@@ -319,9 +319,6 @@ def main():
         eos_token_id=tokenizer.eos_token_id,
     )
     print(f"config:{config}")
-    # Load the model.
-    print(f"Extracting PyTorch state dictionary from {checkpoint_path}")
-    input_state_dict = torch.load(checkpoint_path, map_location="cpu")
 
     # Convert.
     print("Converting")
@@ -348,10 +345,9 @@ def main():
     print(f"prompt: {prompt}, generate:{tokenizer.batch_decode(generate_ids, skip_special_tokens=True, clean_up_tokenization_spaces=False)[0]}")
 
 
-
-####################################################################################################
+###############################################################################
 
 if __name__ == "__main__":
     main()
 
-####################################################################################################
+###############################################################################

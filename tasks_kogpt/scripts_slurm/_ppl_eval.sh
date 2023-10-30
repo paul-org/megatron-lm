@@ -38,7 +38,7 @@ echo $run_cmd
 
 srun -l \
     --no-container-mount-home \
-    --container-image="$ENROOT_IMAGE_PATH/megatron+22.11.sqsh" \
+    --container-image="$ENROOT_IMAGE_PATH/megatron+23.08.sqsh" \
     --container-mounts=$MOUNT \
     --output=$PPL_LOG_PATH/%j.%x.log \
     sh -c "$run_cmd"

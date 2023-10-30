@@ -53,7 +53,7 @@ def merge_partitions(merged, partitions, partition_dim, stride, name, args):
 
     def concat_partitions(partitions_):
         with torch.no_grad():
-            if hasattr(args, 'group_query_attention') and 'query_key_value' in name:
+            if getattr(args, 'group_query_attention', False) and 'query_key_value' in name:
                 for partition in partitions_:
                     saved_shape = (args.num_query_groups // args.tensor_model_parallel_size, args.num_attention_heads // args.num_query_groups + 2, args.hidden_size // args.num_attention_heads) + partition.size()[1:]
                     partition = partition.view(*saved_shape)
@@ -61,8 +61,8 @@ def merge_partitions(merged, partitions, partition_dim, stride, name, args):
                 hidden_size = merged_.size()[-1]
                 merged_ = merged_.reshape(-1, hidden_size)
                 merged.data.copy_(merged_.data)
-            elif hasattr(args, 'swiglu') and 'dense_h_to_4h' in name:
-                # swiglu notation x0: mlp.gate_proj, x1: mlp.up_proj 
+            elif getattr(args, 'swiglu', False) and 'dense_h_to_4h' in name:
+                # swiglu notation x0: mlp.gate_proj, x1: mlp.up_proj
                 # reference: https://github.com/NVIDIA/Megatron-LM/blob/dc21350806361564b8ce61d4a8d247cb195cc5f0/megatron/model/transformer.py#L108
                 x0_, x1_ = [], []
                 for partition in partitions_:
