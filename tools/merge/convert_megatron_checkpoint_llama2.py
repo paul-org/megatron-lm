@@ -283,10 +283,14 @@ def main():
     print("Loading tokenizer")
     tokenizer = AutoTokenizer.from_pretrained(args.tokenizer_path)
 
+    # Load the model.
+    print(f"Extracting PyTorch state dictionary from {checkpoint_path}")
+    input_state_dict = torch.load(checkpoint_path, map_location="cpu")
+
     ffn_dim_multiplier = 1
     multiple_of = 256
     config = LlamaConfig(
-        vocab_size=tokenizer.vocab_size,
+        vocab_size=input_state_dict["args"].padded_vocab_size,
         hidden_size=int(settings["hidden_size"]),
         intermediate_size=int(settings["ffn_hidden_size"]),  # compute_intermediate_size(int(settings["hidden_size"]), ffn_dim_multiplier, multiple_of),
         num_hidden_layers=int(settings["num_layers"]),
@@ -315,9 +319,6 @@ def main():
         eos_token_id=tokenizer.eos_token_id,
     )
     print(f"config:{config}")
-    # Load the model.
-    print(f"Extracting PyTorch state dictionary from {checkpoint_path}")
-    input_state_dict = torch.load(checkpoint_path, map_location="cpu")
 
     # Convert.
     print("Converting")
