@@ -8,14 +8,10 @@
 
 export CUDA_DEVICE_MAX_CONNECTIONS=1
 
-# k mp -> 1 mp
-if [ $# -eq 0 ]; then
-    MODEL_SIZE=125M
-    POST_FIX=0.1.6
-else
-    MODEL_SIZE=$1
-    POST_FIX=$2
-fi
+# k TP -> 1 TP
+MODEL_SIZE=$1
+POST_FIX=$2
+
 MODEL_PATH=$PWD/checkpoints/gpt3_${MODEL_SIZE}_${POST_FIX}
 TOK_MODEL=$(cat $MODEL_PATH/settings.json | jq '.vocab_file' | tr -d '"')
 if [ -d ${MODEL_PATH}/pp_merged ]; then
@@ -31,7 +27,7 @@ cp $MODEL_PATH/settings.json $MODEL_PATH/merged/
 if [ -f tools/merge/args_models.sh ]; then
     source tools/merge/args_models.sh
 else
-    echo "No model arguments files"
+    echo "No model argument files"
     exit 1
 fi
 
@@ -71,28 +67,27 @@ options=" \
     --num-layers $NUM_LAYER \
     --hidden-size $HIDDEN_SIZE \
     --num-attention-heads $NUM_ATTENTION_HEADS \
-    --seq-length 2048 \
-    --max-position-embeddings 2048 \
+    --seq-length 4096 \
+    --max-position-embeddings 4096 \
     --micro-batch-size 8 \
     --load $CHECKPOINT_PATH \
     --save $MODEL_PATH/merged \
     --target-pipeline-model-parallel-size 1 \
     --bf16"
 
-# llama_options=" \
-#     --position-embedding-type rope \
-#     --use-rotary-position-embeddings \
-#     --no-query-key-layer-scaling \
-#     --group-query-attention \
-#     --num-query-groups 8 \
-#     --swiglu \
-#     --untie-embeddings-and-output-weights \
-#     --disable-bias-linear \
-#     --use-rotary-position-embeddings \
-#     --normalization RMSNorm \
-#     --layernorm-epsilon 1e-6
-#     "
-# # if you want to convert LLaMA arch, use this line
+llama_options=" \
+    --position-embedding-type rope \
+    --use-rotary-position-embeddings \
+    --no-query-key-layer-scaling \
+    -
+    --num-query-groups 8 \
+    --swiglu \
+    --untie-embeddings-and-output-weights \
+    --disable-bias-linear \
+    --use-rotary-position-embeddings \
+    --normalization RMSNorm \
+    "
+# if you want to convert LLaMA arch, uncomment the next line
 # options+=${llama_options}
 
 run_cmd="PYTHONPATH=$PWD python -u $PWD/tools/merge/merge_tp_partitions.py ${options}"
@@ -105,7 +100,7 @@ ENROOT_IMAGE_PATH=$PWD/enroot_image
 if command -v srun &> /dev/null; then
     srun -l \
         --no-container-mount-home \
-        --container-image="$ENROOT_IMAGE_PATH/megatron+22.11.sqsh" \
+        --container-image="$ENROOT_IMAGE_PATH/megatron+23.08.sqsh" \
         --container-mounts="/t1data:/t1data" \
         --output=$LOG_PATH/%j.%x.log \
         bash -c "$run_cmd"
