@@ -975,9 +975,6 @@ def evaluate(forward_step_func,
                 forward_only=True,
                 collect_non_loss_data=True)
 
-
-
-
     # Move model back to the train mode.
     for model_module in model:
         model_module.train()
@@ -1063,7 +1060,7 @@ def evaluate_and_print_results_for_ppl(
     original_consumed_valid_samples = args.consumed_valid_samples
 
     for ppl_ds_name, data_iterator in data_iterator_list:
-        total_loss_dict, _ = evaluate(
+        total_loss_dict, _, _ = evaluate(
             forward_step_func, data_iterator, model, None, config, verbose
         )
         string = " {} : validation loss at {} | ".format(ppl_ds_name, prefix)

@@ -1,12 +1,14 @@
 import json
 import numpy as np
 import os
+import torch
 
 from megatron import get_args
 from megatron import print_rank_0
 from megatron.core import mpu
 from megatron.core.datasets.gpt_dataset import GPTDataset
 from megatron.core.datasets.indexed_dataset import MMapIndexedDataset
+from megatron.core.datasets.utils import Split
 from megatron.data.data_samplers import build_pretraining_data_loader
 
 
@@ -45,19 +47,24 @@ def build_ppl_datasets(
     data_prefix, ppl_num_samples, config
 ):
     """build ppl datasets"""
+    if torch.distributed.is_initialized() and torch.distributed.get_rank() == 0:
+        for prefix in data_prefix:
+            # make npy cache
+            _ = MMapIndexedDataset(prefix)
+
+    torch.distributed.barrier()
 
     ppl_datasets = []
-    # Indexed dataset.
     for prefix in data_prefix:
         indexed_dataset = MMapIndexedDataset(prefix)
-        total_num_of_documents = indexed_dataset.sizes.shape[0]
-        documents = np.arange(0, total_num_of_documents, step=1, dtype=np.int32)
+        num_of_documents = len(indexed_dataset)
+        documents = np.arange(0, num_of_documents, step=1, dtype=np.int32)
         name = prefix.split("/")[-1]
         ppl_dataset = GPTDataset(
             indexed_dataset,
             documents,
             ppl_num_samples,
-            "1,0,0",
+            Split.test,
             config
         )
         ppl_datasets.append((name, ppl_dataset))
