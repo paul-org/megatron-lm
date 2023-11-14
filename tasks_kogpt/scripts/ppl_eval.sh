@@ -28,7 +28,6 @@ if [ "$TASK" == "" ] || [ "$TASK" == "all" ]; then
         python -m torch.distributed.launch $EVAL_DISTRIBUTED_ARGS tasks_kogpt/main.py \
             --task ppl \
             --valid-data ${CORPUS%.*} \
-            --data-impl mmap \
             --log-interval 5 \
             --micro-batch-size $MICRO_BATCH_SIZE \
             $EVAL_MODEL_ARGS
@@ -40,7 +39,6 @@ else
     python -m torch.distributed.launch $EVAL_DISTRIBUTED_ARGS tasks_kogpt/main.py \
         --task ppl \
         --valid-data $CORPUS \
-        --data-impl mmap \
         --log-interval 5 \
         --micro-batch-size $MICRO_BATCH_SIZE \
         $EVAL_MODEL_ARGS

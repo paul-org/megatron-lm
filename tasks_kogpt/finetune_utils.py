@@ -314,7 +314,6 @@ def _train(
             "valid_global_batch_size": int(args.valid_global_batch_size),
             "valid_micro_batch_size": int(args.valid_micro_batch_size),
             "split": args.split,
-            "DDP_impl": args.DDP_impl,
             "distributed_backend": args.distributed_backend,
             "world_size": int(args.world_size),
             "tp": int(args.tensor_model_parallel_size),

@@ -18,7 +18,6 @@ CHECKPOINT_PATH=/t1data/project/checkpoints/gpt3_39B_20230503/pp_merged
 run_cmd="python $PWD/tools/run_text_generation_server.py \
         --tensor-model-parallel-size $TP \
         --pipeline-model-parallel-size $PP \
-        --DDP-impl local \
         --num-layers 48 \
         --hidden-size 8192 \
         --load $CHECKPOINT_PATH \

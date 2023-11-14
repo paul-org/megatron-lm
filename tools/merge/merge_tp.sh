@@ -78,8 +78,7 @@ options=" \
 llama_options=" \
     --position-embedding-type rope \
     --use-rotary-position-embeddings \
-    --no-query-key-layer-scaling \
-    -
+    --group-query-attention \
     --num-query-groups 8 \
     --swiglu \
     --untie-embeddings-and-output-weights \

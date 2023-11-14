@@ -51,7 +51,6 @@ options=" \
     --max-position-embeddings 1024 \
     --micro-batch-size 1 \
     --load $CHECKPOINT_PATH \
-    --DDP-impl local \
     --pipeline-model-parallel-size 1 \
     --fp16 \
     --genfile $PWD/unconditional_samples.json \

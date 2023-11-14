@@ -23,7 +23,6 @@ fi
 options=" \
     --task ppl \
     --valid-data $TEST_CORPUS_PATH \
-    --data-impl mmap \
     --micro-batch-size $MICRO_BATCH_SIZE \
     --num-workers 1 \
     --reset-attention-mask \

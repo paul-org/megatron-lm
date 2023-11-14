@@ -1,9 +1,8 @@
-# Copyright (c) 2022, NVIDIA CORPORATION. All rights reserved.
+# Copyright (c) 2023, NVIDIA CORPORATION. All rights reserved.
 
-from .fused_layer_norm import MixedFusedNorm
 from .fused_layer_norm import MixedFusedLayerNorm as LayerNorm
+from .fused_layer_norm import MixedFusedRMSNorm as RMSNorm
 
-from .distributed import DistributedDataParallel
 from .bert_model import BertModel
 from .gpt_model import GPTModel
 from .t5_model import T5Model

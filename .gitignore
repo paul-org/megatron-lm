@@ -3,10 +3,13 @@ __pycache__
 build
 .coverage_*
 *.egg-info
-helpers
+*~
+logs
+.vscode
 
 # Distribution / packaging
 dist/
+helpers
 
 # env
 .env
@@ -19,7 +22,6 @@ Pipfile
 /enroot_image
 /idx
 /tensorboard
-logs/
 outputs/
 result/
 samples/
@@ -34,7 +36,6 @@ ppl_results_ms/
 
 # settings
 .devcontainer
-*.vscode
 
 # Huggingface datasets lock
 *.lock
