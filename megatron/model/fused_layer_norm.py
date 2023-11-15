@@ -18,40 +18,14 @@ try:
 except:
     HAVE_PERSIST_LAYER_NORM = False
 
-from apex.normalization.fused_layer_norm import FusedLayerNormAffineFunction
+try:
+    from apex.normalization.fused_layer_norm import FusedLayerNormAffineFunction
+except:
+    FusedLayerNormAffineFunction = None
 from apex.normalization.fused_layer_norm import FusedRMSNormAffineFunction, FusedRMSNormFunction
-
 
 global fused_layer_norm_cuda
 fused_layer_norm_cuda = None
-
-
-class MixedFusedNorm:
-    """
-    A conditional wrapper to initialize an instance of
-    `MixedFusedLayerNorm` or `MixedFusedRMSNorm` based on input
-    """
-    def __new__(
-        cls,
-        normalization: str,  # LayerNorm or RMSNorm
-        hidden_size: int,
-        eps: float = 1e-5,
-        **kwargs
-    ):
-        if normalization == "LayerNorm":
-            instance = MixedFusedLayerNorm(
-                normalized_shape=hidden_size,
-                eps=eps,
-                **kwargs)
-        elif normalization == "RMSNorm":
-            instance = MixedFusedRMSNorm(
-                normalized_shape=hidden_size,
-                eps=eps,
-                **kwargs)
-        else:
-            raise Exception('Only LayerNorm and RMSNorm are curently supported')
-
-        return instance
 
 
 class MixedFusedLayerNorm(torch.nn.Module):
@@ -106,6 +80,8 @@ class MixedFusedLayerNorm(torch.nn.Module):
     weight = self.weight + 1 if self.apply_layernorm_1p else self.weight
 
     if self.no_persist_layer_norm:
+        assert FusedLayerNormAffineFunction is not None, \
+            "FusedLayerNormAffineFunction is not available, please install apex from https://github.com/NVIDIA/apex"
         return FusedLayerNormAffineFunction.apply(input, weight, self.bias, self.normalized_shape, self.eps)
     else:
         output = FastLayerNormFN.apply(input, weight, self.bias, self.eps)

@@ -34,7 +34,6 @@ options=" \
     --log-interval 10 \
     --eval-iters 10 \
     --eval-interval 1000 \
-    --data-impl mmap \
     --reset-attention-mask \
     --reset-position-ids \
     --data-path $TRAIN_DATASET_PATH \
@@ -53,7 +52,6 @@ options=" \
     --tensorboard-dir $TENSORBOARD_PATH \
     --log-validation-ppl-to-tensorboard \
     --fp16 \
-    --DDP-impl local \
     --sequence-parallel \
     --recompute-activations \
     --use-distributed-optimizer \

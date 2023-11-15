@@ -1,18 +1,21 @@
 import json
 import numpy as np
 import os
+import torch
 
 from megatron import get_args
-from megatron import print_rank_last
+from megatron import print_rank_0
 from megatron.core import mpu
+from megatron.core.datasets.gpt_dataset import GPTDataset
+from megatron.core.datasets.indexed_dataset import MMapIndexedDataset
+from megatron.core.datasets.utils import Split
 from megatron.data.data_samplers import build_pretraining_data_loader
-from megatron.data.gpt_dataset import GPTDataset, get_indexed_dataset_
 
 
 def build_ppl_data_iterator(build_ppl_datasets_provider):
     args = get_args()
     ppl_dataloader_list = []
-    print_rank_last("> building ppl datasets ...")
+    print_rank_0("> building ppl datasets ...")
 
     if mpu.get_tensor_model_parallel_rank() == 0:
         ppl_iters = (args.train_iters // args.eval_interval + 1) * args.eval_iters
@@ -41,51 +44,34 @@ def build_ppl_data_iterator(build_ppl_datasets_provider):
 
 
 def build_ppl_datasets(
-    data_prefix, data_impl, ppl_num_samples, seq_length, seed, skip_warmup, data_cache_path
+    data_prefix, ppl_num_samples, config
 ):
     """build ppl datasets"""
+    if torch.distributed.is_initialized() and torch.distributed.get_rank() == 0:
+        for prefix in data_prefix:
+            # make npy cache
+            _ = MMapIndexedDataset(prefix)
+
+    torch.distributed.barrier()
 
     ppl_datasets = []
-    # Indexed dataset.
     for prefix in data_prefix:
-        indexed_dataset = get_indexed_dataset_(prefix, data_impl, skip_warmup)
-        total_num_of_documents = indexed_dataset.sizes.shape[0]
-        documents = np.arange(0, total_num_of_documents, step=1, dtype=np.int32)
+        indexed_dataset = MMapIndexedDataset(prefix)
+        num_of_documents = len(indexed_dataset)
+        documents = np.arange(0, num_of_documents, step=1, dtype=np.int32)
         name = prefix.split("/")[-1]
         ppl_dataset = GPTDataset(
-            name,
-            prefix,
-            documents,
             indexed_dataset,
-            "1,0,0",
+            documents,
             ppl_num_samples,
-            seq_length,
-            seed,
-            data_cache_path=data_cache_path,
+            Split.test,
+            config
         )
         ppl_datasets.append((name, ppl_dataset))
 
-    print_rank_last(" > finished building indexed ppl dataset ")
+    print_rank_0(" > finished building indexed ppl dataset ")
 
     return ppl_datasets
-
-
-def ppl_datasets_provider(num_samples):
-    args = get_args()
-
-    print_rank_last("> building ppl datasets for GPT ...")
-    ppl_ds_list = build_ppl_datasets(
-        data_prefix=args.ppl_data_path,
-        data_impl=args.data_impl,
-        ppl_num_samples=num_samples,
-        seq_length=args.seq_length,
-        seed=args.seed,
-        skip_warmup=(not args.mmap_warmup),
-        data_cache_path=args.data_cache_path,
-    )
-    print_rank_last("> finished creating evaluation ppl datasets ...")
-
-    return ppl_ds_list
 
 
 def save_settings(args):

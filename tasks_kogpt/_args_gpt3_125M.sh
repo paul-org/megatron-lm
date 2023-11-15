@@ -65,7 +65,6 @@ EVAL_MODEL_ARGS="\
     --tensor-model-parallel-size $EVAL_TP \
     --pipeline-model-parallel-size $EVAL_PP \
     $ACTIVATION_CHECKPOINTING_ARGS \
-    --DDP-impl local \
     --tokenizer-type HFTokenizer \
     --vocab-file $TOKENIZER_PATH \
     --num-layers 12 \
