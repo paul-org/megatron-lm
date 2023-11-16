@@ -152,7 +152,7 @@ def pretrain(train_valid_test_dataset_provider,
     # PPL data
     ppl_data_iterators = None
     if args.ppl_data_path:
-        timers('ppl-data-iterators-setup').start(barrier=True)
+        timers('ppl-data-iterators-setup', log_level=0).start(barrier=True)
         ppl_data_iterators = build_ppl_data_iterator(ppl_datasets_provider)
         timers('ppl-data-iterators-setup').stop()
         print_datetime('after ppl dataloaders are built')
