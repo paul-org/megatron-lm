@@ -144,8 +144,8 @@ def convert_megatron_checkpoint(args, input_state_dict, config):
         # The name of the layer.
         layer_name = f"transformer.h.{layer_idx}"
 
-        # For layernorm(s), simply store the layer norm.
-        if op_name.endswith("layernorm"):
+        # For norm(s), simply store the norm.
+        if op_name.endswith("norm"):
 
             ln_name = "ln_1" if op_name.startswith("input") else "ln_2"
             output_state_dict[layer_name + "." + ln_name + "." + weight_or_bias] = val
@@ -186,8 +186,8 @@ def convert_megatron_checkpoint(args, input_state_dict, config):
     assert config.n_layer == layer_idx + 1
 
     # The final layernorm.
-    output_state_dict["transformer.ln_f.weight"] = transformer["final_layernorm.weight"]
-    output_state_dict["transformer.ln_f.bias"] = transformer["final_layernorm.bias"]
+    output_state_dict["transformer.ln_f.weight"] = transformer["final_norm.weight"]
+    output_state_dict["transformer.ln_f.bias"] = transformer["final_norm.bias"]
 
     # For LM head, transformers' wants the matrix to weight embeddings.
     output_state_dict["lm_head.weight"] = word_embeddings
