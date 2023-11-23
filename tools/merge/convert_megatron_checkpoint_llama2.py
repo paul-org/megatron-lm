@@ -180,15 +180,17 @@ def convert_megatron_checkpoint(args, input_state_dict, config):
         weight_or_bias = m.group(3)
 
         # The name of the layer.
-        # layer_name = f"transformer.h.{layer_idx}"
         layer_name = f"model.layers.{layer_idx}"
 
-        # For layernorm(s), simply store the layer norm.
-        if op_name.endswith("layernorm"):
-            print(f"layernorm op_name:{op_name}")
+        # For norm(s), simply store the layer norm.
+        if op_name.endswith("norm"):
+            if weight_or_bias == "weight":
+                print(f"norm op_name:{op_name}")
 
-            ln_name = "input_layernorm" if op_name.startswith("input") else "post_attention_layernorm"
-            output_state_dict[layer_name + "." + ln_name + "." + weight_or_bias] = val
+                ln_name = "input_layernorm" if op_name.startswith("input") else "post_attention_layernorm"
+                output_state_dict[layer_name + "." + ln_name + "." + weight_or_bias] = val
+            else:
+                pass
 
         # Transpose the QKV matrix.
         elif (
@@ -237,9 +239,8 @@ def convert_megatron_checkpoint(args, input_state_dict, config):
     # DEBUG.
     assert config.num_hidden_layers == layer_idx + 1
 
-    # The final layernorm.
-    output_state_dict["model.norm.weight"] = transformer["final_layernorm.weight"]
-    # output_state_dict["model.norm.bias"] = transformer["final_layernorm.bias"]
+    # The final norm.
+    output_state_dict["model.norm.weight"] = transformer["final_norm.weight"]
 
     # For LM head, transformers' wants the matrix to weight embeddings.
     output_state_dict["lm_head.weight"] = lm["output_layer"]["weight"] if "output_layer" in lm else word_embeddings
@@ -304,7 +305,7 @@ def main():
         resid_pdrop=float(settings["hidden_dropout"]),
         embd_pdrop=float(settings["hidden_dropout"]),
         attn_pdrop=float(settings["attention_dropout"]),
-        rms_norm_eps=float(settings["layernorm_epsilon"]),
+        rms_norm_eps=float(settings["norm_epsilon"]),
         initializer_range=0.02,
         # summary_type="cls_index",
         # summary_use_proj=True,

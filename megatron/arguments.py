@@ -1247,6 +1247,7 @@ def _add_data_args(parser):
                                 'GPT2BPETokenizer',
                                 'HFTokenizer',  # SKT setting
                                 'KoGPTTokenizer',  # SKT setting
+                                'LlamaTokenizer',  # SKT setting
                                 'SentencePieceTokenizer',
                                 'GPTSentencePieceTokenizer',
                                 'Llama2Tokenizer',
