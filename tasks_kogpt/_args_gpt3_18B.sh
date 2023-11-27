@@ -60,7 +60,6 @@ MODEL_ARGS="\
     --hidden-size 6144 \
     --num-attention-heads 48 \
     --seq-length 2048 \
-    --out-seq-length 200 \
     --max-position-embeddings 2048 \
     --position-embedding-type learned_absolute \
     --no-gradient-accumulation-fusion \
