@@ -22,7 +22,7 @@ from tasks_kogpt.utils.metric_file import MetricFile
 from megatron.text_generation import generate
 
 from torch.nn.parallel.distributed import DistributedDataParallel as torchDDP
-from megatron.model import DistributedDataParallel as LocalDDP
+from megatron.core.distributed import DistributedDataParallel as DDP
 from megatron.model import Float16Module
 from megatron.utils import unwrap_model
 from tasks_kogpt.eval_utils.mrc_utils import calculate_squad_correct_answers
@@ -156,9 +156,9 @@ def calculate_correct_answers(name, model, dataloader, epoch):
     model = model[0]
 
     # unwrap model: DistributedDataParallel -> Float16Module -> GPT3Model
-    unwrapped_model = unwrap_model(model, (torchDDP, LocalDDP, Float16Module))
+    unwrapped_model = unwrap_model(model, (torchDDP, DDP, Float16Module))
     unwrapped_model.parallel_output = False  # ready to generate text
-    unwrapped_eval_model = unwrap_model(model, (torchDDP, LocalDDP))
+    unwrapped_eval_model = unwrap_model(model, (torchDDP, DDP))
     model.eval()
     # args setting for text generation
     saved_micro_batch_size = args.valid_micro_batch_size
