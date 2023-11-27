@@ -87,7 +87,8 @@ class GPTModel(LanguageModule):
         # Transformer.
         self.decoder = TransformerBlock(
             config=self.config,
-            spec=transformer_layer_spec,
+            transformer_layer_spec=self.transformer_layer_spec,
+            self_attn_mask_type=AttnMaskType.causal,
             pre_process=self.pre_process,
             post_process=self.post_process,
         )
