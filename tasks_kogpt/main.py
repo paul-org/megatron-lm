@@ -152,6 +152,11 @@ def get_tasks_args(parser):
         "Interval between running calculate metrics on "
         "validation set.",
     )
+    group.add_argument(
+        "--out-seq-length",
+        type=int, 
+        default=300,
+        help='Size of the output generated text.')
 
     return parser
 
