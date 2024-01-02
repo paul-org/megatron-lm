@@ -298,8 +298,12 @@ def main():
 
     print("Reading latest checkpointed iteration")
     with open(os.path.join(args.model_path, "latest_checkpointed_iteration.txt")) as f:
-        iteration = f"{int(f.read().strip()):07d}"
-    partial_checkpoint_path = f"iter_{iteration}/mp_rank_00/model_optim_rng.pt"
+        line = f.read().strip()
+    if line != "release":
+        iteration = f"{int(line):07d}"
+        partial_checkpoint_path = f"iter_{iteration}/mp_rank_00/model_optim_rng.pt"
+    else:
+        partial_checkpoint_path = f"release/mp_rank_00/model_optim_rng.pt"
     if os.path.exists(os.path.join(args.model_path, "merged")):
         partial_checkpoint_path = os.path.join("merged", partial_checkpoint_path)
     checkpoint_path = os.path.join(args.model_path, partial_checkpoint_path)
@@ -334,6 +338,7 @@ def main():
         attn_pdrop=float(settings["attention_dropout"]),
         rms_norm_eps=float(settings["norm_epsilon"]),
         initializer_range=0.02,
+        rope_theta=int(settings["rotary_base"]),
         scale_attn_weights=True,
         gradient_checkpointing=False,
         use_cache=True,
