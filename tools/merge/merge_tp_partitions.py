@@ -263,14 +263,22 @@ def main():
         args.consumed_valid_samples = 0
 
         parallel_state.set_tensor_model_parallel_rank(rank)
-        checkpoint_name, iteration = get_parallel_checkpoint_name(args.load)
+        checkpoint_name, iteration = get_parallel_checkpoint_name(args.load)        
         model_ = get_model(model_type)
+        if args.bf16:
+            model_ = model_.bfloat16()
+        elif args.fp16:
+            model_ = model_.half()            
         print(f'> loading {checkpoint_name} ...')
         load_checkpoint(model_, None, None)
         print(f'> checkpoint version {get_checkpoint_version()}')
         partitions.append(model_)
 
-    # Parameter generators so we can loop through them semiltaneouly.
+    # Parameter generators so we can loop through them semiltaneouly.    
+    if args.bf16:
+        merged_model = merged_model.bfloat16()
+    elif args.fp16:
+        merged_model = merged_model.half()    
     merged_params_gen = merged_model.named_parameters()
     partitions_params_gen = [partition.named_parameters()
                              for partition in partitions]

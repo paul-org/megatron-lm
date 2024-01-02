@@ -20,7 +20,7 @@ import argparse
 import json
 import os
 import re
-
+from collections import OrderedDict
 import torch
 
 from transformers import LlamaConfig, AutoModelForCausalLM, AutoTokenizer
@@ -108,7 +108,7 @@ def fix_query_key_value_ordering(param, checkpoint_version, num_splits, num_head
 
 def convert_megatron_checkpoint(args, input_state_dict, config):
     # The converted output model.
-    output_state_dict = {}
+    output_state_dict = OrderedDict()
 
     # The number of heads.
     heads = config.num_attention_heads
@@ -132,9 +132,21 @@ def convert_megatron_checkpoint(args, input_state_dict, config):
                 print(f"{prev_k}, {k}")
                 print_dict_recursive(val, prev_k)
             elif isinstance(val, torch.Tensor):
-                print(f"{prev_k}, {k}: {val.size()}")
+                print(f"{prev_k}, {k}: {val.size()}, ({val.dtype})")
             else:
                 print(f"{prev_k}, {k}: {val}")
+
+    if args.precision in [32, "32"]:
+        dtype = torch.float32
+    elif args.precision in [16, "16", "16-mixed"]:
+        dtype = torch.float16
+    elif args.precision in ["bf16", "bf16-mixed"]:
+        dtype = torch.bfloat16
+    else:
+        print(f"Precision string {args.precision} is not recognized, falling back to fp32")
+        dtype = torch.float32  # fallback
+
+    param_to_weights = lambda param: param.to(dtype)
 
     model = input_state_dict["model"]
     print_dict_recursive(model, "")
@@ -148,7 +160,7 @@ def convert_megatron_checkpoint(args, input_state_dict, config):
     word_embeddings = embeddings["word_embeddings"]["weight"]
     # Truncate the embedding table to vocab_size rows.
     word_embeddings = word_embeddings[: config.vocab_size, :]
-    output_state_dict["model.embed_tokens.weight"] = word_embeddings
+    output_state_dict["model.embed_tokens.weight"] = param_to_weights(word_embeddings)
 
     # The transformer.
     transformer = lm["transformer"] if "transformer" in lm.keys() else lm["encoder"]
@@ -188,7 +200,7 @@ def convert_megatron_checkpoint(args, input_state_dict, config):
                 print(f"norm op_name:{op_name}")
 
                 ln_name = "input_layernorm" if op_name.startswith("input") else "post_attention_layernorm"
-                output_state_dict[layer_name + "." + ln_name + "." + weight_or_bias] = val
+                output_state_dict[layer_name + "." + ln_name + "." + weight_or_bias] = param_to_weights(val)
             else:
                 pass
 
@@ -200,9 +212,9 @@ def convert_megatron_checkpoint(args, input_state_dict, config):
             query, key, value = fix_query_key_value_ordering(val, checkpoint_version, 3, heads, num_key_value_heads, hidden_size_per_head)
 
             # Store.
-            output_state_dict[layer_name + ".self_attn.q_proj.weight"] = query
-            output_state_dict[layer_name + ".self_attn.k_proj.weight"] = key
-            output_state_dict[layer_name + ".self_attn.v_proj.weight"] = value
+            output_state_dict[layer_name + ".self_attn.q_proj.weight"] = param_to_weights(query)
+            output_state_dict[layer_name + ".self_attn.k_proj.weight"] = param_to_weights(key)
+            output_state_dict[layer_name + ".self_attn.v_proj.weight"] = param_to_weights(value)
 
         # Transpose the bias.
         elif (
@@ -210,9 +222,9 @@ def convert_megatron_checkpoint(args, input_state_dict, config):
         ) and weight_or_bias == "bias":
             query, key, value = fix_query_key_value_ordering(val, checkpoint_version, 3, heads, num_key_value_heads, hidden_size_per_head)
             # Store. No change of shape.
-            output_state_dict[layer_name + ".self_attn.q_proj.bias"] = query
-            output_state_dict[layer_name + ".self_attn.k_proj.bias"] = key
-            output_state_dict[layer_name + ".self_attn.v_proj.bias"] = value
+            output_state_dict[layer_name + ".self_attn.q_proj.bias"] = param_to_weights(query)
+            output_state_dict[layer_name + ".self_attn.k_proj.bias"] = param_to_weights(key)
+            output_state_dict[layer_name + ".self_attn.v_proj.bias"] = param_to_weights(value)
 
         # Transpose the weights.
         elif weight_or_bias == "weight":
@@ -226,24 +238,24 @@ def convert_megatron_checkpoint(args, input_state_dict, config):
                 # 쪼갠뒤 transpose 해야될지, transpose하고 쪼개야할지 봐야할듯, 메가트론에서 이미 값이 나온 상태에서 쪼개기 때문에 transpose를 적용한 뒤 쪼개보자
                 # transpose를 적용한 뒤 쪼개니 성공
                 output_state_dict[layer_name + out_name[0] + "weight"], output_state_dict[layer_name + out_name[1] + "weight"] = torch.chunk(val.transpose(0, 1), 2, dim=-1)
-                output_state_dict[layer_name + out_name[0] + "weight"] = output_state_dict[layer_name + out_name[0] + "weight"].transpose(0, 1)
-                output_state_dict[layer_name + out_name[1] + "weight"] = output_state_dict[layer_name + out_name[1] + "weight"].transpose(0, 1)
+                output_state_dict[layer_name + out_name[0] + "weight"] = param_to_weights(output_state_dict[layer_name + out_name[0] + "weight"].transpose(0, 1))
+                output_state_dict[layer_name + out_name[1] + "weight"] = param_to_weights(output_state_dict[layer_name + out_name[1] + "weight"].transpose(0, 1))
             else:
-                output_state_dict[layer_name + out_name + "weight"] = val
+                output_state_dict[layer_name + out_name + "weight"] = param_to_weights(val)
 
         # Copy the bias.
         elif weight_or_bias == "bias":
             out_name = megatron_to_transformers[op_name]
-            output_state_dict[layer_name + out_name + "bias"] = val
+            output_state_dict[layer_name + out_name + "bias"] = param_to_weights(val)
 
     # DEBUG.
     assert config.num_hidden_layers == layer_idx + 1
 
     # The final norm.
-    output_state_dict["model.norm.weight"] = transformer["final_norm.weight"]
+    output_state_dict["model.norm.weight"] = param_to_weights(transformer["final_norm.weight"])
 
     # For LM head, transformers' wants the matrix to weight embeddings.
-    output_state_dict["lm_head.weight"] = lm["output_layer"]["weight"] if "output_layer" in lm else word_embeddings
+    output_state_dict["lm_head.weight"] = param_to_weights(lm["output_layer"]["weight"]) if "output_layer" in lm else param_to_weights(word_embeddings)
 
     # It should be done!
     return output_state_dict
@@ -266,12 +278,32 @@ def main():
         type=str,
         help="Path to the tokenizer",
     )
+    parser.add_argument(
+        "--precision",
+        type=str,
+        default=None,
+        help="Precision of output weights.",
+    )
     args = parser.parse_args()
+
+    if args.precision in [32, "32"]:
+        dtype = torch.float32
+    elif args.precision in [16, "16", "16-mixed"]:
+        dtype = torch.float16
+    elif args.precision in ["bf16", "bf16-mixed"]:
+        dtype = torch.bfloat16
+    else:
+        print(f"Precision string {args.precision} is not recognized, falling back to fp32")
+        dtype = torch.float32  # fallback
 
     print("Reading latest checkpointed iteration")
     with open(os.path.join(args.model_path, "latest_checkpointed_iteration.txt")) as f:
-        iteration = f"{int(f.read().strip()):07d}"
-    partial_checkpoint_path = f"iter_{iteration}/mp_rank_00/model_optim_rng.pt"
+        line = f.read().strip()
+    if line != "release":
+        iteration = f"{int(line):07d}"
+        partial_checkpoint_path = f"iter_{iteration}/mp_rank_00/model_optim_rng.pt"
+    else:
+        partial_checkpoint_path = f"release/mp_rank_00/model_optim_rng.pt"
     if os.path.exists(os.path.join(args.model_path, "merged")):
         partial_checkpoint_path = os.path.join("merged", partial_checkpoint_path)
     checkpoint_path = os.path.join(args.model_path, partial_checkpoint_path)
@@ -301,23 +333,19 @@ def main():
         hidden_act="silu",
         max_position_embeddings=int(settings["max_position_embeddings"]),
         tie_word_embeddings=not bool(settings["untie_embeddings_and_output_weights"]),
-        n_ctx=int(settings["max_position_embeddings"]),
         resid_pdrop=float(settings["hidden_dropout"]),
         embd_pdrop=float(settings["hidden_dropout"]),
         attn_pdrop=float(settings["attention_dropout"]),
         rms_norm_eps=float(settings["norm_epsilon"]),
         initializer_range=0.02,
-        # summary_type="cls_index",
-        # summary_use_proj=True,
-        # summary_activation=None,
-        # summary_proj_to_labels=True,
-        # summary_first_dropout=0.1,
+        rope_theta=int(settings["rotary_base"]),
         scale_attn_weights=True,
         gradient_checkpointing=False,
         use_cache=True,
         bos_token_id=tokenizer.bos_token_id if tokenizer.bos_token_id is not None else tokenizer.eos_token_id,
         pad_token_id=tokenizer.pad_token_id if tokenizer.pad_token_id is not None else tokenizer.eos_token_id,
         eos_token_id=tokenizer.eos_token_id,
+        torch_dtype=dtype,
     )
     print(f"config:{config}")
 
@@ -334,10 +362,16 @@ def main():
     tokenizer.save_pretrained(save_path)
 
     # Store the state_dict to file.
-    print(f"Saving model to {save_path}")
+    print(f"Saving model to {save_path}\n")
     model = AutoModelForCausalLM.from_config(config)
     model.load_state_dict(state_dict)
+    if bool(settings["bf16"]):
+        model = model.bfloat16()
+    elif bool(settings["fp16"]):
+        model = model.half()
     model.save_pretrained(save_path)
+    print("hf model")
+    print(model)
 
     # generate test
     prompt = "안녕하세요"

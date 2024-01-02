@@ -12,11 +12,11 @@ LOG_PATH=$PWD/logs
 ENROOT_IMAGE_PATH=$PWD/enroot_image
 
 run_cmd="export PYTHONPATH=$PWD:$PYTHONPATH && \
-    python $PWD/tools/merge/convert_megatron_checkpoint_llama2.py --print-checkpoint-structure --model_path ${MODEL_PATH} --tokenizer_path ${TOK_PATH}"
+    python $PWD/tools/merge/convert_megatron_checkpoint_llama2.py --print-checkpoint-structure --model_path ${MODEL_PATH} --tokenizer_path ${TOK_PATH} --precision bf16"
 
 echo $run_cmd
 
-if command -v srun &> /dev/null; then
+if command -v srun &>/dev/null; then
     srun -l \
         --no-container-mount-home \
         --container-image="$ENROOT_IMAGE_PATH/megatron+23.08.sqsh" \
