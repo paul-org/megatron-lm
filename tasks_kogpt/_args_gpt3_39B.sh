@@ -35,11 +35,10 @@ VALID_MICRO_BATCH_SIZE=$MICRO_BATCH_SIZE
 if [ "$TASK" == "klue_mrc" ] || [ "$TASK" == "korquad" ] || [ "$TASK" == "mmlu" ] || [ "$TASK" == "sft" ]; then
     ACTIVATION_CHECKPOINTING_ARGS=""
 else
-    ACTIVATION_CHECKPOINTING_ARGS="--recompute-granularity full --recompute-method uniform"
+    ACTIVATION_CHECKPOINTING_ARGS="--recompute-granularity full --recompute-method uniform --recompute-num-layers 1"
 fi
 
 MODEL_ARGS="\
-    --save-interval 100000 \
     --pretrained-checkpoint $PRETRAINED_CHECKPOINT \
     --tensor-model-parallel-size $TP \
     --pipeline-model-parallel-size $PP \
@@ -49,9 +48,14 @@ MODEL_ARGS="\
     --num-layers 48 \
     --hidden-size 8192 \
     --num-attention-heads 64 \
-    --seq-length 2048 \
-    --max-position-embeddings 2048 \
-    --position-embedding-type learned_absolute \
+    --seq-length 4096 \
+    --max-position-embeddings 4096 \
+    --position-embedding-type rope \
+    --use-flash-attn \
+    --disable-bias-linear \
+    --normalization RMSNorm \
+    --swiglu \
+    --untie-embeddings-and-output-weights \
     --no-gradient-accumulation-fusion \
     --bf16"
 
@@ -65,15 +69,20 @@ EVAL_MODEL_ARGS="\
     --num-layers 48 \
     --hidden-size 8192 \
     --num-attention-heads 64 \
-    --seq-length 2048 \
-    --max-position-embeddings 2048 \
-    --position-embedding-type learned_absolute \
+    --seq-length 4096 \
+    --max-position-embeddings 4096 \
+    --position-embedding-type rope \
+    --use-flash-attn \
+    --disable-bias-linear \
+    --normalization RMSNorm \
+    --swiglu \
+    --untie-embeddings-and-output-weights \
     --no-load-optim \
     --no-load-rng \
     --bf16"
 
-LEARNING_RATE_ARGS="--lr 1e-4 \
-    --min-lr 1e-5 \
+LEARNING_RATE_ARGS="--lr 1.5e-4 \
+    --min-lr 1.5e-5 \
     --lr-decay-style cosine \
     --lr-warmup-fraction 0.0013 \
     --weight-decay 1.0e-1"

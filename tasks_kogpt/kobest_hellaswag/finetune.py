@@ -1,16 +1,14 @@
 # -*- coding: utf-8 -*-
+"""KoBEST HellaSwag"""
 
 from megatron import get_args
 from megatron import print_rank_0
 from megatron import get_tokenizer
-from tasks_kogpt.finetune_utils import finetune
-
-from tasks_kogpt.eval_utils.multiple_choice import accuracy_func_provider
 from megatron.model.multiple_choice_gpt import MultipleChoice
+from tasks_kogpt.eval_utils.multiple_choice import accuracy_func_provider
+from tasks_kogpt.finetune_utils import finetune
+from megatron.arguments import core_transformer_config_from_args
 from .data import KoBestHellaSwagDataset, KoBestHellaSwagFinetuneDataset
-
-
-task_name = get_args().task
 
 
 def train_valid_datasets_provider():
@@ -18,10 +16,10 @@ def train_valid_datasets_provider():
     args = get_args()
     tokenizer = get_tokenizer()
     train_dataset = KoBestHellaSwagFinetuneDataset(
-        f"{task_name}_train", args.train_data[0], tokenizer, args.seq_length
+        f"{args.task}_train", args.train_data[0], tokenizer, args.seq_length
     )
     valid_dataset = KoBestHellaSwagFinetuneDataset(
-        f"{task_name}_test", args.valid_data[0], tokenizer, args.seq_length
+        f"{args.task}_test", args.valid_data[0], tokenizer, args.seq_length
     )
 
     return train_dataset, valid_dataset
@@ -29,8 +27,12 @@ def train_valid_datasets_provider():
 
 def model_provider(pre_process=True, post_process=True):
     """Build the model."""
-    print_rank_0(f"building text MultipleChoice model for {task_name} ...")
+    args = get_args()
+    config = core_transformer_config_from_args(args)
+
+    print_rank_0(f"building text MultipleChoice model for {args.task} ...")
     model = MultipleChoice(
+        config=config,
         # num_classes=KoBestHellaSwagDataset.num_classes,
         num_tokentypes=0,
         pre_process=pre_process,
@@ -47,7 +49,7 @@ def metrics_func_provider():
 
     def single_dataset_provider(datapath):
         return KoBestHellaSwagFinetuneDataset(
-            f"{task_name}_finetune", datapath, tokenizer, args.seq_length
+            f"{args.task}_finetune", datapath, tokenizer, args.seq_length
         )
 
     return accuracy_func_provider(single_dataset_provider)

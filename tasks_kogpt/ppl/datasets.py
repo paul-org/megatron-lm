@@ -20,7 +20,7 @@ import itertools
 from megatron import get_args
 from megatron import print_rank_0
 from megatron import get_tokenizer
-from megatron.data.indexed_dataset import make_dataset as make_indexed_dataset
+from megatron.core.datasets.indexed_dataset import MMapIndexedDataset
 from tasks.zeroshot_gpt.datasets import _LMDataset
 
 MAX_TEST_DOCS = 500
@@ -38,19 +38,8 @@ def _build_kogpt_dataset():
 
     assert len(args.valid_data) == 1
 
-    if args.data_impl == "mmap":
-        tokenized_docs = make_indexed_dataset(
-            args.valid_data[0], "mmap", skip_warmup=(not args.mmap_warmup)
-        )
-        tokenized_docs = [i.tolist() for i in tokenized_docs[:MAX_TEST_DOCS]]
-    else:
-        with open(args.valid_data[0], "rb") as reader:
-            print_rank_0(f"reading : {args.valid_data[0]}")
-            entire_data = reader.read().decode("utf-8")
-        # because it is trained as a continuing sentences.
-        tokenized_docs = [
-            tokenizer.tokenize(i + "\n\n") for i in entire_data.split("\n\n")
-        ][:MAX_TEST_DOCS]
+    tokenized_docs = MMapIndexedDataset(args.valid_data[0])
+    tokenized_docs = [i.tolist() for i in tokenized_docs[:MAX_TEST_DOCS]]
 
     num_original_tokens = sum(
         [

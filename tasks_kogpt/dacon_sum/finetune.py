@@ -1,34 +1,18 @@
 # coding=utf-8
-# Copyright (c) 2020, NVIDIA CORPORATION.  All rights reserved.
-#
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
-#
-#     http://www.apache.org/licenses/LICENSE-2.0
-#
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
-
 """summarization."""
 
 from functools import partial
-
-import torch
 
 from megatron import get_args
 from megatron import print_rank_0
 from megatron import get_timers
 from megatron import get_tokenizer
-from megatron.core import mpu
+from megatron.core import parallel_state
 from megatron.model.gpt_model import GPTModel
-from megatron.utils import average_losses_across_data_parallel_group
 from megatron.utils import get_ltor_masks_and_position_ids
 from pretrain_gpt import loss_func
 from tasks.finetune_utils import build_data_loader, finetune
+from megatron.arguments import core_transformer_config_from_args
 from .data import SummaryDataset
 
 
@@ -36,18 +20,24 @@ def train_valid_datasets_provider(task_type='abstractive'):
     """Provide train and validation datasets."""
     args = get_args()
     tokenizer = get_tokenizer()
-    train_dataset = SummaryDataset('summary_train', args.train_data[0],
-                                   tokenizer, args.seq_length, task_type=task_type)
-    valid_dataset = SummaryDataset('summary_test', args.valid_data[0],
-                                   tokenizer, args.seq_length, task_type=task_type)
+    train_dataset = SummaryDataset(
+        f"{args.task}_train", args.train_data[0], tokenizer, args.seq_length, task_type=task_type
+    )
+    valid_dataset = SummaryDataset(
+        f"{args.task}_test", args.valid_data[0], tokenizer, args.seq_length, task_type=task_type
+    )
 
     return train_dataset, valid_dataset
 
 
 def model_provider(pre_process=True, post_process=True):
     """Build the model."""
-    print_rank_0('building multichoice model for summarization ...')
+    args = get_args()
+    config = core_transformer_config_from_args(args)
+
+    print_rank_0(f"building multichoice model for {args.task} ...")
     model = GPTModel(
+        config=config,
         num_tokentypes=0,
         parallel_output=True,
         pre_process=pre_process,
@@ -67,7 +57,7 @@ def ppl_func_provider(single_dataset_provider):
         dataset = single_dataset_provider(datapath)
         dataloader = build_data_loader(
             dataset, args.micro_batch_size, num_workers=args.num_workers,
-            drop_last=(mpu.get_data_parallel_world_size() > 1))
+            drop_last=(parallel_state.get_data_parallel_world_size() > 1))
         dataloaders.append((dataset.dataset_name, dataloader))
 
     def metrics_func(model, epoch, output_predictions=False):

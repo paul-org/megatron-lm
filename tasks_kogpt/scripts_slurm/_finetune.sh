@@ -12,17 +12,11 @@ TASK=$3
 EPOCHS=$4
 SEED=$5
 JOB_GROUP=$6
-SAVE_LAST_EPOCH_ONLY=$7
 
 source "$PWD/tasks_kogpt/_args_gpt3.sh"
 exit_code=$?
 if [ $exit_code -ne 0 ]; then
     exit $exit_code
-fi
-
-ADDITIONAL_ARGS=""
-if [ -n "$SAVE_LAST_EPOCH_ONLY" ]; then
-    ADDITIONAL_ARGS="--save-last-epoch-only"
 fi
 
 LOG_PATH=$PWD/tasks_kogpt/logs
@@ -32,7 +26,7 @@ TRAIN_DATA="$PWD/../subtask-dataset/$TASK/finetune/train.jsonl"
 VALID_DATA="$PWD/../subtask-dataset/$TASK/finetune/test.jsonl"
 VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/$JOB_GROUP/$TASK/$MODEL_SIZE.$DATA_VERSION.finetune.e$EPOCHS.predict.jsonl"
 VALID_METRIC_FILE="$PWD/tasks_kogpt/result/$JOB_GROUP/$TASK/$MODEL_SIZE.$DATA_VERSION.tsv"
-CHECKPOINT_PATH="$PWD/checkpoints/$TASK.$SLURM_JOB_ID"
+TENSORBOARD_PATH="$PWD/tensorboard/$TASK.$SLURM_JOB_ID"
 
 echo "Script executed from: ${PWD}"
 echo "Script location: $(dirname $0)"
@@ -62,13 +56,14 @@ options=" \
     --valid-data $VALID_DATA \
     --valid-predict-file $VALID_PREDICT_FILE \
     --valid-metric-file $VALID_METRIC_FILE \
-    --tensorboard-dir $CHECKPOINT_PATH \
+    --tensorboard-dir $TENSORBOARD_PATH \
     --micro-batch-size $MICRO_BATCH_SIZE \
     --valid-micro-batch-size $VALID_MICRO_BATCH_SIZE \
     --num-workers 1 \
-    $MODEL_ARGS $FINETUNE_LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS $ADDITIONAL_ARGS"
+    --save-last-epoch-only \
+    $MODEL_ARGS $FINETUNE_LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS"
 
-run_cmd="$RUN_PREFIX PWD=$PWD python -u ${PWD}/tasks_kogpt/main.py ${options} ${@:8}"
+run_cmd="$RUN_PREFIX PWD=$PWD python -u ${PWD}/tasks_kogpt/main.py ${options} ${@:7}"
 
 echo $run_cmd
 

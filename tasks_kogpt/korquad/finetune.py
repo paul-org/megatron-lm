@@ -3,14 +3,11 @@
 from megatron import get_args
 from megatron import print_rank_0
 from megatron import get_tokenizer
-from tasks_kogpt.finetune_utils import finetune
-
-from tasks_kogpt.eval_utils.text_generation import accuracy_func_provider
 from megatron.model.gpt_model import GPTModel
-from .data import KorquadDataset
+from tasks_kogpt.eval_utils.text_generation import accuracy_func_provider
+from tasks_kogpt.finetune_utils import finetune
 from megatron.arguments import core_transformer_config_from_args
-
-task_name = get_args().task
+from .data import KorquadDataset
 
 
 def train_valid_datasets_provider():
@@ -18,10 +15,10 @@ def train_valid_datasets_provider():
     args = get_args()
     tokenizer = get_tokenizer()
     train_dataset = KorquadDataset(
-        f"{task_name}_train", args.train_data[0], tokenizer, args.seq_length
+        f"{args.task}_train", args.train_data[0], tokenizer, args.seq_length
     )
     valid_dataset = KorquadDataset(
-        f"{task_name}_test", args.valid_data[0], tokenizer, args.seq_length
+        f"{args.task}_test", args.valid_data[0], tokenizer, args.seq_length
     )
 
     return train_dataset, valid_dataset
@@ -29,9 +26,10 @@ def train_valid_datasets_provider():
 
 def model_provider(pre_process=True, post_process=True):
     """Build the model."""
-    print_rank_0(f"building text classification model for {task_name} ...")
     args = get_args()
     config = core_transformer_config_from_args(args)
+
+    print_rank_0(f"building text classification model for {args.task} ...")
     config.grad_scale_func = None
     model = GPTModel(
         config,
@@ -51,7 +49,7 @@ def metrics_func_provider():
 
     def single_dataset_provider(datapath):
         return KorquadDataset(
-            f"{task_name}_finetune", datapath, tokenizer, args.seq_length
+            f"{args.task}_finetune", datapath, tokenizer, args.seq_length
         )
 
     return accuracy_func_provider(single_dataset_provider)

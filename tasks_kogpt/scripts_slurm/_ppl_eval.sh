@@ -12,7 +12,6 @@ TEST_CORPUS_PATH=$3
 source "$PWD/tasks_kogpt/_args_gpt3.sh"
 export WORLD_SIZE=$EVAL_WORLD_SIZE
 
-
 ENROOT_IMAGE_PATH=$PWD/enroot_image
 LOG_PATH=$PWD/tasks_kogpt/logs
 PPL_LOG_PATH=$LOG_PATH/gpt3_${MODEL_SIZE}_${DATA_VERSION}_ppl
