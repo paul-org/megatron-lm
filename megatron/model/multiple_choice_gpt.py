@@ -1,58 +1,42 @@
 # coding=utf-8
-# Copyright (c) 2020, NVIDIA CORPORATION.  All rights reserved.
-#
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
-#
-#     http://www.apache.org/licenses/LICENSE-2.0
-#
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
 
 """Multiple choice model."""
 
 import torch
 
 from megatron import get_args, print_rank_last
-from megatron.arguments import core_transformer_config_from_args
-from megatron import mpu
 from megatron.model.enums import AttnMaskType
 from megatron.model.language_model import get_language_model
 from megatron.model.utils import get_linear_layer
 from megatron.model.utils import init_method_normal
-from megatron.model.utils import scaled_init_method_normal
 from .module import MegatronModule
 
 
 class MultipleChoice(MegatronModule):
 
     def __init__(self,
+                 config,
                  num_tokentypes=0,
                  pre_process=True,
                  post_process=True):
-        super(MultipleChoice, self).__init__(share_embeddings_and_output_weights=False)
+        super().__init__(config=config, share_embeddings_and_output_weights=False)
         args = get_args()
-        config = core_transformer_config_from_args(args)
 
-        init_method = init_method_normal(args.init_method_std)
         self.pre_process = pre_process
         self.post_process = post_process
 
         self.language_model, self._language_model_key = get_language_model(
             config=config,
             num_tokentypes=num_tokentypes,
-            add_pooler=False, # True -> False (gpt settings)
-            encoder_attn_mask_type=AttnMaskType.causal, # padding -> causal (gpt settings)
+            add_pooler=False,  # True -> False (gpt settings)
+            encoder_attn_mask_type=AttnMaskType.causal,  # padding -> causal (gpt settings)
             pre_process=self.pre_process,
             post_process=self.post_process)
 
         # Multi-choice head.
         if self.post_process:
             self.multichoice_dropout = torch.nn.Dropout(args.hidden_dropout)
+            init_method = init_method_normal(args.init_method_std)
             self.multichoice_head = get_linear_layer(args.hidden_size, 1,
                                                      init_method)
             self._multichoice_head_key = 'multichoice_head'
@@ -71,7 +55,7 @@ class MultipleChoice(MegatronModule):
 
         # assert len(attention_mask.shape) == 3 # 현재 작동하지 않음 (attention_mask 생성 부분이 달라짐)
         # 추후에 hellaswag 외의 태스크가 추가될 경우 arg 쓰는 방향으로 수정
-        num_choices = 4 # 원래는 attention_mask으로 유추하게 해야되는데, attention_mask이 예시와 다르게 들어와서 4로 셋팅
+        num_choices = 4  # 원래는 attention_mask으로 유추하게 해야되는데, attention_mask이 예시와 다르게 들어와서 4로 셋팅
 
         # Position ids.
         squeezed_position_ids = torch.arange(input_ids.shape[-1], dtype=torch.long, device=input_ids.device)
@@ -103,19 +87,17 @@ class MultipleChoice(MegatronModule):
             return multichoice_logits
         return lm_output
 
-    def state_dict_for_save_checkpoint(self, destination=None, prefix='',
-                                       keep_vars=False):
+    def state_dict_for_save_checkpoint(self, prefix='', keep_vars=False):
         """For easy load when model is combined with other heads,
         add an extra key."""
 
         state_dict_ = {}
         state_dict_[self._language_model_key] \
-            = self.language_model.state_dict_for_save_checkpoint(
-                prefix=prefix, keep_vars=keep_vars)
+            = self.language_model.state_dict_for_save_checkpoint(prefix=prefix,
+                                                                 keep_vars=keep_vars)
         if self.post_process:
             state_dict_[self._multichoice_head_key] \
-                = self.multichoice_head.state_dict(
-                    prefix=prefix, keep_vars=keep_vars)
+                = self.multichoice_head.state_dict(prefix=prefix, keep_vars=keep_vars)
         return state_dict_
 
     def load_state_dict(self, state_dict, strict=True):

@@ -19,7 +19,7 @@ from tasks_kogpt.finetune_utils import (
     _build_train_valid_dataloaders,
     finetune,
 )
-
+from megatron.arguments import core_transformer_config_from_args
 from .data import DialogueDataset
 
 
@@ -55,8 +55,12 @@ def train_valid_datasets_provider():
 
 def model_provider(pre_process=True, post_process=True):
     """Build the model."""
+    args = get_args()
+    config = core_transformer_config_from_args(args)
+
     print_rank_0('building multichoice model for dialogue ...')
     model = GPTModel(
+        config=config,
         num_tokentypes=0,
         parallel_output=True,
         pre_process=pre_process,
@@ -148,7 +152,8 @@ def _cross_entropy_forward_step(batch, model):
 
 def main():
     args = get_args()
-    args.activations_checkpoint_method = None
+    args.recompute_granularity = None
+    args.recompute_method = None
 
     finetune(
         train_valid_datasets_provider,

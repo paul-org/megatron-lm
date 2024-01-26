@@ -5,6 +5,7 @@ from torch.utils.data import Dataset
 
 from megatron import print_rank_0
 
+
 def build_gpt_subtask_sample(ids, end_of_token_index, unique_id):
     """Convert to numpy and return a sample consumed by the batch producer."""
 
@@ -14,6 +15,7 @@ def build_gpt_subtask_sample(ids, end_of_token_index, unique_id):
                'uid': int(unique_id)})
 
     return sample
+
 
 def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, task_type):
     ignore_idx = tokenizer.eod_id
@@ -56,6 +58,7 @@ def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, task_ty
         num_samples += 1
 
     return samples
+
 
 class SummaryDataset(Dataset):
 

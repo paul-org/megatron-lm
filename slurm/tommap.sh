@@ -16,7 +16,6 @@ run_cmd="python $PWD/tools/preprocess_data.py \
        --input $1 \
        --json-keys text \
        --output-prefix $PWD/mmap/train/$o \
-       --dataset-impl mmap \
        --tokenizer-type HFTokenizer \
        --vocab-file $TOK_PATH \
        --workers $SLURM_CPUS_PER_TASK  \

@@ -30,18 +30,18 @@ EVAL_DISTRIBUTED_ARGS="--nproc_per_node $EVAL_GPUS_PER_NODE \
                   --master_port 6000"
 
 # batch_size must be a multiplier of 4. because we want to use `forward_fused_softmax()` function.
-if [ "$TASK" == "klue_mrc" ] || [ "$TASK" == "korquad" ] || [ "$TASK" == "mmlu" ]; then
+MICRO_BATCH_SIZE="32"
+VALID_MICRO_BATCH_SIZE=$MICRO_BATCH_SIZE
+if [ "$TASK" == "klue_mrc" ] || [ "$TASK" == "korquad" ] || [ "$TASK" == "mmlu" ] || [ "$TASK" == "sft" ]; then
     MICRO_BATCH_SIZE="16"
     VALID_MICRO_BATCH_SIZE="16"
     ACTIVATION_CHECKPOINTING_ARGS=""
 elif [ "$TASK" == "kobest_hellaswag" ]; then
     MICRO_BATCH_SIZE="16"
-    VALID_MICRO_BATCH_SIZE="8"
-    ACTIVATION_CHECKPOINTING_ARGS="--recompute-granularity full --recompute-method uniform"
+    VALID_MICRO_BATCH_SIZE="16"
+    ACTIVATION_CHECKPOINTING_ARGS="--recompute-granularity full --recompute-method uniform --recompute-num-layers 1"
 else
-    MICRO_BATCH_SIZE="32"
-    VALID_MICRO_BATCH_SIZE="32"
-    ACTIVATION_CHECKPOINTING_ARGS="--recompute-granularity full --recompute-method uniform"
+    ACTIVATION_CHECKPOINTING_ARGS="--recompute-granularity full --recompute-method uniform --recompute-num-layers 1"
 fi
 
 MODEL_ARGS="\
@@ -57,6 +57,7 @@ MODEL_ARGS="\
     --seq-length 2048 \
     --max-position-embeddings 2048 \
     --position-embedding-type learned_absolute \
+    --use-flash-attn \
     --no-gradient-accumulation-fusion \
     --fp16"
 
@@ -73,6 +74,7 @@ EVAL_MODEL_ARGS="\
     --seq-length 2048 \
     --max-position-embeddings 2048 \
     --position-embedding-type learned_absolute \
+    --use-flash-attn \
     --no-load-optim \
     --no-load-rng \
     --fp16"

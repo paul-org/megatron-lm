@@ -30,21 +30,18 @@ EVAL_DISTRIBUTED_ARGS="--nproc_per_node $EVAL_GPUS_PER_NODE \
                   --master_port 6000"
 
 # batch_size must be a multiplier of 4. because we want to use `forward_fused_softmax()` function.
-VALID_MICRO_BATCH_SIZE="16"
-if [ "$TASK" == "klue_mrc" ] || [ "$TASK" == "korquad" ] || [ "$TASK" == "mmlu" ]; then
+MICRO_BATCH_SIZE="16"
+VALID_MICRO_BATCH_SIZE=$MICRO_BATCH_SIZE
+if [ "$TASK" == "klue_mrc" ] || [ "$TASK" == "korquad" ] || [ "$TASK" == "mmlu" ] || [ "$TASK" == "sft" ]; then
     MICRO_BATCH_SIZE="4"
     VALID_MICRO_BATCH_SIZE="4"
-    ACTIVATION_CHECKPOINTING_ARGS=""
-elif [ "$TASK" == "sft" ]; then
-    MICRO_BATCH_SIZE="4"
     ACTIVATION_CHECKPOINTING_ARGS=""
 elif [ "$TASK" == "kobest_hellaswag" ]; then
     MICRO_BATCH_SIZE="8"
     VALID_MICRO_BATCH_SIZE="8"
-    ACTIVATION_CHECKPOINTING_ARGS="--recompute-granularity full --recompute-method uniform"
+    ACTIVATION_CHECKPOINTING_ARGS="--recompute-granularity full --recompute-method uniform --recompute-num-layers 1"
 else
-    MICRO_BATCH_SIZE="16"
-    ACTIVATION_CHECKPOINTING_ARGS="--recompute-granularity full --recompute-method uniform"
+    ACTIVATION_CHECKPOINTING_ARGS="--recompute-granularity full --recompute-method uniform --recompute-num-layers 1"
 fi
 
 MODEL_ARGS="\
@@ -57,11 +54,16 @@ MODEL_ARGS="\
     --num-layers 24 \
     --hidden-size 2048 \
     --num-attention-heads 16 \
-    --seq-length 2048 \
-    --max-position-embeddings 2048 \
-    --position-embedding-type learned_absolute \
+    --seq-length 4096 \
+    --max-position-embeddings 4096 \
+    --position-embedding-type rope \
+    --use-flash-attn \
+    --disable-bias-linear \
+    --normalization RMSNorm \
+    --swiglu \
+    --untie-embeddings-and-output-weights \
     --no-gradient-accumulation-fusion \
-    --fp16"
+    --bf16"
 
 EVAL_MODEL_ARGS="\
     --pretrained-checkpoint $EVAL_PRETRAINED_CHECKPOINT \
@@ -73,17 +75,22 @@ EVAL_MODEL_ARGS="\
     --num-layers 24 \
     --hidden-size 2048 \
     --num-attention-heads 16 \
-    --seq-length 2048 \
-    --max-position-embeddings 2048 \
-    --position-embedding-type learned_absolute \
+    --seq-length 4096 \
+    --max-position-embeddings 4096 \
+    --position-embedding-type rope \
+    --use-flash-attn \
+    --disable-bias-linear \
+    --normalization RMSNorm \
+    --swiglu \
+    --untie-embeddings-and-output-weights \
     --no-load-optim \
     --no-load-rng \
-    --fp16"
+    --bf16"
 
-LEARNING_RATE_ARGS="--lr 2e-4 \
-    --min-lr 2.0e-5 \
+LEARNING_RATE_ARGS="--lr 3e-4 \
+    --min-lr 3.0e-5 \
     --lr-decay-style cosine \
-    --lr-warmup-fraction 0.1 \
+    --lr-warmup-fraction 0.01 \
     --weight-decay 1.0e-1"
 
 FINETUNE_LEARNING_RATE_ARGS="--lr 1.0e-5 \
