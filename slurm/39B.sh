@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=39B-d230918
+#SBATCH --job-name=39B-d240207
 #SBATCH --nodes=80
 #SBATCH --cpus-per-task=16
 #SBATCH --gpus-per-node=8
@@ -9,7 +9,7 @@
 
 source $PWD/slurm/common.sh
 source $PWD/slurm/platform/titan.sh
-source $PWD/slurm/dataset/2023.09.18.sh
+source $PWD/slurm/dataset/2024.02.07.sh
 
 export NCCL_DEBUG=WARN
 
@@ -28,8 +28,8 @@ options=" \
     --train-samples $TRAIN_SAMPLES \
     --lr-decay-samples $LR_DECAY_SAMPLES \
     --lr-warmup-fraction 0.01 \
-    --lr 9.0e-5 \
-    --min-lr 9.0e-6 \
+    --lr 1.5e-4 \
+    --min-lr 1.5e-5 \
     --lr-decay-style cosine \
     --log-interval 10 \
     --eval-iters 10 \
