@@ -847,6 +847,8 @@ def _add_training_args(parser):
 
 
     # deprecated
+    group.add_argument('--continual-pretraining', action='store_true',
+                       help='Enable continual pretraining for release checkpoint (it will be replaced by --reset-dataloader-state arg)')
     group.add_argument('--checkpoint-activations', action='store_true',
                        help='Checkpoint activation to allow for training '
                        'with larger models, sequences, and batch sizes.')

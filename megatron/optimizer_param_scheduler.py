@@ -158,9 +158,13 @@ class OptimizerParamScheduler(object):
             return cls_value
 
         if not self.use_checkpoint_opt_param_scheduler:
-            assert cls_value == sd_value, \
-                f'OptimizerParamScheduler: class input value {cls_value} and checkpoint' \
-                f'value {sd_value} for {name} do not match'
+            # Will be depreciated by --reset-dataloader-state
+            from .global_vars import get_args
+            args = get_args()
+            if not args.continual_pretraining:
+                assert cls_value == sd_value, \
+                    f'OptimizerParamScheduler: class input value {cls_value} and checkpoint' \
+                    f'value {sd_value} for {name} do not match'
         print_rank_0(' > using checkpoint value {} for {}'.format(sd_value,
                                                                   name))
         return sd_value
@@ -226,10 +230,3 @@ class OptimizerParamScheduler(object):
                                                 sd['wd_incr_style'],
                                                 "weight decay incr style")
             
-
-
-
-
-
-
-
