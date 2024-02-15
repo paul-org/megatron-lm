@@ -230,7 +230,6 @@ TRAIN_DATASET_PATH="\
     "
 
 PREFIX=/t1data/project/dataset/2022.12.15/BIN/test
-# PREFIX=/sas_data/project/dataset/to_sas/to_sas/2022.12.15/BIN/test
 PPL_DATASET_PATH="\
     ${PREFIX}/ko_aihub_book_mrc \
     ${PREFIX}/ko_aihub_book_summary \

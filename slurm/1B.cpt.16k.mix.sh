@@ -12,10 +12,8 @@ source $PWD/slurm/platform/titan.sh
 source $PWD/slurm/dataset/2023.11.25.long.mix.sh
 
 export NCCL_DEBUG=WARN
-# --rampup-batch-size 1024 1024 $RAMPUP_SAMPLES \
-BASE_CHECKPOINT_PATH=/t1data/users/luke/Megatron-LM/checkpoints/gpt3_1B_d231125
+BASE_CHECKPOINT_PATH=/t1data/project/checkpoints/gpt3_1B_d231125_for_cpt
 SEQ_LEN=16384
-# ROPE_BASE=10000 #500000
 ROPE_BASE=500000
 options=" \
     --tensor-model-parallel-size 1 \
