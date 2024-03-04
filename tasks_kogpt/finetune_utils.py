@@ -27,6 +27,7 @@ from megatron.utils import average_losses_across_data_parallel_group
 from megatron.utils import calc_params_l2_norm
 from megatron.utils import check_adlr_autoresume_termination
 from megatron.utils import get_ltor_masks_and_position_ids
+from megatron.utils_skt import save_settings
 
 from pretrain_gpt import loss_func as pretrain_gpt_loss_func
 
@@ -414,7 +415,9 @@ def _train(
                 and iteration % args.save_interval == 0
                 and not args.save_last_epoch_only
             ):
-                save_checkpoint(iteration, model, optimizer, lr_scheduler)
+                if torch.distributed.is_initialized():
+                    if torch.distributed.get_rank() == 0:
+                        save_checkpoint(iteration, model, optimizer, lr_scheduler)
 
             if args.eval_interval and iteration % args.eval_interval == 0:
                 prefix = "iteration {}".format(iteration)
@@ -435,7 +438,10 @@ def _train(
 
         # Checkpointing at the end of each epoch.
         if args.save and (not args.save_last_epoch_only or epoch + 1 == args.epochs):
-            save_checkpoint(iteration, model, optimizer, lr_scheduler)
+            if torch.distributed.is_initialized():
+                if torch.distributed.get_rank() == 0:
+                    save_checkpoint(iteration, model, optimizer, lr_scheduler)
+                    save_settings(args)
 
         # Callback at the end of each epoch.
         if end_of_epoch_callback is not None:

@@ -85,7 +85,7 @@ def save_settings(args):
     if not settings_path:
         return
 
-    print(f" > save settings to: {settings_path}")
+    print_rank_0(f" > save settings to: {settings_path}")
     os.makedirs(os.path.dirname(settings_path), exist_ok=True)
     with open(settings_path, "w") as f:
         json.dump({key: str(getattr(args, key)) for key in vars(args)}, f, indent=2)
