@@ -1,0 +1,46 @@
+#!/bin/bash
+#SBATCH --job-name=convert_parallel
+#SBATCH --nodes=1
+#SBATCH --gpus-per-node=1
+#SBATCH --ntasks-per-node=1
+#SBATCH --output=logs/%j.%x.info.log
+#SBATCH --error=logs/%j.%x.error.log
+
+export CUDA_DEVICE_MAX_CONNECTIONS=1
+
+TARGET_TP_SIZE=1
+TARGET_PP_SIZE=1
+LOAD_DIR=$1
+SAVE_DIR=$1/merged
+MEGATRON_DIR=$PWD
+TOKENIZER_PATH=`jq -r .vocab_file $LOAD_DIR/settings.json`
+VOCAB_SIZE=`jq -r .vocab_size $TOKENIZER_PATH/tokenizer_config.json`
+
+options=" \
+    --model-type GPT \
+    --load-dir=${LOAD_DIR} \
+    --save-dir=${SAVE_DIR} \
+    --megatron-path=${MEGATRON_DIR} \
+    --target-tensor-parallel-size=${TARGET_TP_SIZE} \
+    --target-pipeline-parallel-size=${TARGET_PP_SIZE} \
+    --true-vocab-size=${VOCAB_SIZE} \
+    "
+
+run_cmd="python -u $PWD/tools/checkpoint/util.py ${options}"
+
+echo $run_cmd
+
+LOG_PATH=$PWD/logs
+ENROOT_IMAGE_PATH=$PWD/enroot_image
+
+if command -v srun &> /dev/null; then
+    srun -l \
+        --no-container-mount-home \
+        --container-image="$ENROOT_IMAGE_PATH/megatron+23.08.sqsh" \
+        --container-mounts="/t1data:/t1data,/sas_data:/sas_data" \
+        --output=$LOG_PATH/%j.%x.log \
+        bash -c "$run_cmd"
+else
+    bash -c "$run_cmd"
+fi
+set +x

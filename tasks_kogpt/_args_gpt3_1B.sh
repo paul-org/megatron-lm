@@ -30,19 +30,13 @@ EVAL_DISTRIBUTED_ARGS="--nproc_per_node $EVAL_GPUS_PER_NODE \
                   --master_port 6000"
 
 # batch_size must be a multiplier of 4. because we want to use `forward_fused_softmax()` function.
-MICRO_BATCH_SIZE="16"
-VALID_MICRO_BATCH_SIZE=$MICRO_BATCH_SIZE
-if [ "$TASK" == "klue_mrc" ] || [ "$TASK" == "korquad" ] || [ "$TASK" == "mmlu" ] || [ "$TASK" == "sft" ]; then
-    MICRO_BATCH_SIZE="4"
-    VALID_MICRO_BATCH_SIZE="4"
-    ACTIVATION_CHECKPOINTING_ARGS=""
-elif [ "$TASK" == "kobest_hellaswag" ]; then
+if [ "$TASK" == "klue_mrc" ] || [ "$TASK" == "kobest_hellaswag" ] || [ "$TASK" == "korquad" ] || [ "$TASK" == "mmlu" ] || [ "$TASK" == "sft" ]; then
     MICRO_BATCH_SIZE="8"
-    VALID_MICRO_BATCH_SIZE="8"
-    ACTIVATION_CHECKPOINTING_ARGS="--recompute-granularity full --recompute-method uniform --recompute-num-layers 1"
 else
-    ACTIVATION_CHECKPOINTING_ARGS="--recompute-granularity full --recompute-method uniform --recompute-num-layers 1"
+    MICRO_BATCH_SIZE="16"
 fi
+VALID_MICRO_BATCH_SIZE=$MICRO_BATCH_SIZE
+ACTIVATION_CHECKPOINTING_ARGS="--recompute-granularity full --recompute-method uniform --recompute-num-layers 1"
 
 MODEL_ARGS="\
     --pretrained-checkpoint $PRETRAINED_CHECKPOINT \

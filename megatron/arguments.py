@@ -351,10 +351,11 @@ def validate_args(args, defaults={}):
                 "Using async gradient all reduce requires setting the environment "
                 "variable CUDA_DEVICE_MAX_CONNECTIONS to 1")
 
-    if not hasattr(args, 'task'):  # for pretraining
-        # check for ppl eval interval
+    # check for ppl eval interval
+    if args.ppl_data_path is not None:
         assert args.ppl_eval_interval % args.eval_interval == 0, \
             'ppl eval interval must be a multiple of eval interval'
+
     # Disable bias gelu fusion if we are disabling bias altogether
     if not args.add_bias_linear:
         args.bias_gelu_fusion = False
