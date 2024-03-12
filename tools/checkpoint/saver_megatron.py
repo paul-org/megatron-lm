@@ -253,6 +253,8 @@ def save_checkpoint(queue, args):
             assert not hasattr(model.language_model.embedding, "position_embeddings")
 
     # Layernorm has bias; RMSNorm does not.
+    if not hasattr(md.checkpoint_args, 'normalization'):
+        md.checkpoint_args.normalization = "LayerNorm"
     norm_has_bias = md.checkpoint_args.normalization == "LayerNorm"
 
     # Transformer layers
@@ -342,15 +344,46 @@ def save_checkpoint(queue, args):
             check_message(msg)
 
             if md.output_layer:
-                msg = queue_get("output layer")
+                output_msg = queue_get("output layer")
                 if not hasattr(models[0].language_model, 'output_layer'):
                     print("ERROR: got an output layer, but model does not have one")
                     exit(1)
-                output_layer_weight = torch.chunk(msg.pop("weight"), args.target_tensor_parallel_size, dim=0)
+
+                orig_output = output_msg.pop("weight")
+                check_message(output_msg)
+
+                # Deal with padding
+                if md.true_vocab_size is not None:
+                    # figure out what our padded vocab size is
+                    orig_vocab_size = orig_output.shape[0]
+                    margs.padded_vocab_size = _vocab_size_with_padding(md.true_vocab_size, margs)
+
+                    # Cut out extra padding we don't need
+                    if orig_vocab_size > margs.padded_vocab_size:
+                        full_output = orig_output[0:margs.padded_vocab_size,:]
+
+                    # Expanding output layer to larger size by replicating final entry
+                    elif orig_vocab_size < margs.padded_vocab_size:
+                        padding_size = margs.padded_vocab_size - orig_vocab_size
+
+                        full_output = torch.cat((
+                            orig_output,
+                            orig_output[-1].unsqueeze(0).expand(padding_size, -1)))
+
+                    # Same size!
+                    else:
+                        full_output = orig_output
+                else:
+                    print("Original vocab size not specified, leaving output layer as-is. "
+                          "If you've changed the tensor parallel size this could cause problems.")
+                    margs.padded_vocab_size = orig_output.shape[0]
+                    full_output = orig_output
+
+                # Split into new tensor model parallel sizes
+                output_layer_weight = torch.chunk(full_output, args.target_tensor_parallel_size, dim=0)
                 for tp_rank in range(args.target_tensor_parallel_size):
                     models[tp_rank].language_model.output_layer.weight.data.copy_(output_layer_weight[tp_rank])
                 del output_layer_weight
-                check_message(msg)
 
             msg = queue_get()
             if msg != "done" and msg["name"] == "pooler":

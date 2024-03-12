@@ -16,11 +16,11 @@ run_cmd="export PYTHONPATH=$PWD:$PYTHONPATH && \
 
 echo $run_cmd
 
-if command -v srun &>/dev/null; then
+if command -v srun &> /dev/null; then
     srun -l \
         --no-container-mount-home \
         --container-image="$ENROOT_IMAGE_PATH/megatron+23.08.sqsh" \
-        --container-mounts="/t1data:/t1data" \
+        --container-mounts="/t1data:/t1data,/sas_data:/sas_data" \
         --output=$LOG_PATH/%j.$SLURM_JOB_NAME.log \
         sh -c "$run_cmd"
 else
