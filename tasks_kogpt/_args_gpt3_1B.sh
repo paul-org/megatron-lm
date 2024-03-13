@@ -4,7 +4,7 @@
 GPUS_PER_NODE=8
 NNODES=1
 WORLD_SIZE=$(($GPUS_PER_NODE * $NNODES))
-PRETRAINED_CHECKPOINT="$PWD/checkpoints/gpt3_1B_${DATA_VERSION}"
+PRETRAINED_CHECKPOINT="$PWD/checkpoints/gptL_1B_${DATA_VERSION}"
 TP=1
 PP=1
 TOKENIZER_PATH=$(cat $PRETRAINED_CHECKPOINT/settings.json | jq '.vocab_file' | tr -d '"')
@@ -38,6 +38,9 @@ fi
 VALID_MICRO_BATCH_SIZE=$MICRO_BATCH_SIZE
 ACTIVATION_CHECKPOINTING_ARGS="--recompute-granularity full --recompute-method uniform --recompute-num-layers 1"
 
+SEQ_LEN=4096
+ROPE_BASE=10000
+
 MODEL_ARGS="\
     --pretrained-checkpoint $PRETRAINED_CHECKPOINT \
     --tensor-model-parallel-size $TP \
@@ -48,8 +51,9 @@ MODEL_ARGS="\
     --num-layers 24 \
     --hidden-size 2048 \
     --num-attention-heads 16 \
-    --seq-length 4096 \
-    --max-position-embeddings 4096 \
+    --seq-length $SEQ_LEN \
+    --max-position-embeddings $SEQ_LEN \
+    --rotary-base $ROPE_BASE \
     --position-embedding-type rope \
     --use-flash-attn \
     --disable-bias-linear \
@@ -69,8 +73,10 @@ EVAL_MODEL_ARGS="\
     --num-layers 24 \
     --hidden-size 2048 \
     --num-attention-heads 16 \
-    --seq-length 4096 \
-    --max-position-embeddings 4096 \
+    --seq-length $SEQ_LEN \
+    --max-position-embeddings $SEQ_LEN \
+    --overlapping-eval $SEQ_LEN \
+    --rotary-base $ROPE_BASE \
     --position-embedding-type rope \
     --use-flash-attn \
     --disable-bias-linear \
