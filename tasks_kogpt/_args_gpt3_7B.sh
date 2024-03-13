@@ -4,7 +4,7 @@
 GPUS_PER_NODE=8
 NNODES=1
 WORLD_SIZE=$(($GPUS_PER_NODE * $NNODES))
-PRETRAINED_CHECKPOINT="$PWD/checkpoints/gpt3_7B_${DATA_VERSION}"
+PRETRAINED_CHECKPOINT="$PWD/checkpoints/gptL_7B_${DATA_VERSION}"
 TP=4
 PP=1
 TOKENIZER_PATH=$(cat $PRETRAINED_CHECKPOINT/settings.json | jq '.vocab_file' | tr -d '"')
@@ -33,7 +33,7 @@ EVAL_DISTRIBUTED_ARGS="--nproc_per_node $EVAL_GPUS_PER_NODE \
 MICRO_BATCH_SIZE="8"
 VALID_MICRO_BATCH_SIZE=$MICRO_BATCH_SIZE
 if [ "$TASK" == "klue_mrc" ] || [ "$TASK" == "korquad" ] || [ "$TASK" == "mmlu" ] || [ "$TASK" == "sft" ]; then
-    MICRO_BATCH_SIZE="4"
+    MICRO_BATCH_SIZE="2"
     VALID_MICRO_BATCH_SIZE="4"
     ACTIVATION_CHECKPOINTING_ARGS=""
 elif [ "$TASK" == "kobest_hellaswag" ]; then
@@ -43,6 +43,9 @@ elif [ "$TASK" == "kobest_hellaswag" ]; then
 else
     ACTIVATION_CHECKPOINTING_ARGS="--recompute-granularity full --recompute-method uniform --recompute-num-layers 1"
 fi
+
+SEQ_LEN=4096
+ROPE_BASE=10000
 
 MODEL_ARGS="\
     --pretrained-checkpoint $PRETRAINED_CHECKPOINT \
@@ -54,8 +57,9 @@ MODEL_ARGS="\
     --num-layers 32 \
     --hidden-size 4096 \
     --num-attention-heads 32 \
-    --seq-length 4096 \
-    --max-position-embeddings 4096 \
+    --seq-length $SEQ_LEN \
+    --max-position-embeddings $SEQ_LEN \
+    --rotary-base $ROPE_BASE \
     --position-embedding-type rope \
     --use-flash-attn \
     --disable-bias-linear \
@@ -75,8 +79,10 @@ EVAL_MODEL_ARGS="\
     --num-layers 32 \
     --hidden-size 4096 \
     --num-attention-heads 32 \
-    --seq-length 4096 \
-    --max-position-embeddings 4096 \
+    --seq-length $SEQ_LEN \
+    --max-position-embeddings $SEQ_LEN \
+    --overlapping-eval $SEQ_LEN \
+    --rotary-base $ROPE_BASE \
     --position-embedding-type rope \
     --use-flash-attn \
     --disable-bias-linear \

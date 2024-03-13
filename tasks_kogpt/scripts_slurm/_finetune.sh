@@ -27,6 +27,7 @@ VALID_DATA="$PWD/../subtask-dataset/$TASK/finetune/test.jsonl"
 VALID_PREDICT_FILE="$PWD/tasks_kogpt/result/$JOB_GROUP/$TASK/$MODEL_SIZE.$DATA_VERSION.finetune.e$EPOCHS.predict.jsonl"
 VALID_METRIC_FILE="$PWD/tasks_kogpt/result/$JOB_GROUP/$TASK/$MODEL_SIZE.$DATA_VERSION.tsv"
 TENSORBOARD_PATH="$PWD/tensorboard/$TASK.$SLURM_JOB_ID"
+CHECKPOINT_PATH="$PWD/checkpoints/$TASK.$SLURM_JOB_ID"
 
 echo "Script executed from: ${PWD}"
 echo "Script location: $(dirname $0)"
@@ -60,6 +61,7 @@ options=" \
     --micro-batch-size $MICRO_BATCH_SIZE \
     --valid-micro-batch-size $VALID_MICRO_BATCH_SIZE \
     --num-workers 1 \
+    --save $CHECKPOINT_PATH \
     --save-last-epoch-only \
     $MODEL_ARGS $FINETUNE_LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS"
 
