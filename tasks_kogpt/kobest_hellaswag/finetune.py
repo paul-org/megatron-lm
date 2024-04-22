@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 """KoBEST HellaSwag"""
 
-from megatron import get_args
-from megatron import print_rank_0
-from megatron import get_tokenizer
+from megatron.training import get_args
+from megatron.training.utils import print_rank_0
+from megatron.training import get_tokenizer
 from megatron.model.multiple_choice_gpt import MultipleChoice
 from tasks_kogpt.eval_utils.multiple_choice import accuracy_func_provider
 from tasks_kogpt.finetune_utils import finetune
-from megatron.arguments import core_transformer_config_from_args
+from megatron.training.arguments import core_transformer_config_from_args
 from .data import KoBestHellaSwagDataset, KoBestHellaSwagFinetuneDataset
 
 

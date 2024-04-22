@@ -1,6 +1,6 @@
 import torch
 
-from megatron.utils import get_ltor_masks_and_position_ids
+from megatron.training.utils import get_ltor_masks_and_position_ids
 
 
 def get_ltor_masks_and_position_ids_and_pad_loss(

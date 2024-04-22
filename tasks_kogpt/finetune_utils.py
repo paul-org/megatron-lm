@@ -7,27 +7,27 @@ import os
 
 import torch
 
-from megatron import get_args, get_num_microbatches
-from megatron.arguments import core_transformer_config_from_args
-from megatron import print_rank_0
-from megatron import get_timers
-from megatron import get_tokenizer
-from megatron.checkpointing import load_checkpoint
-from megatron.checkpointing import save_checkpoint
+from megatron.training import get_args, get_num_microbatches
+from megatron.training.arguments import core_transformer_config_from_args
+from megatron.training.utils import print_rank_0
+from megatron.training import get_timers
+from megatron.training import get_tokenizer
+from megatron.training.checkpointing import load_checkpoint
+from megatron.training.checkpointing import save_checkpoint
 from megatron.core import mpu
 from megatron.core.enums import ModelType
 from megatron.core.utils import get_model_config
-from megatron.logger import MLFlowLogger
+from megatron.training.logger import MLFlowLogger
 from megatron.training import evaluate_and_print_results
 from megatron.training import get_model
 from megatron.training import setup_model_and_optimizer
 from megatron.training import train_step
 from megatron.training import training_log
-from megatron.utils import average_losses_across_data_parallel_group
-from megatron.utils import calc_params_l2_norm
-from megatron.utils import check_adlr_autoresume_termination
-from megatron.utils import get_ltor_masks_and_position_ids
-from megatron.utils_skt import save_settings
+from megatron.training.utils import average_losses_across_data_parallel_group
+from megatron.training.utils import calc_params_l2_norm
+from megatron.training.utils import check_adlr_autoresume_termination
+from megatron.training.utils import get_ltor_masks_and_position_ids
+from megatron.training.utils_skt import save_settings
 
 from pretrain_gpt import loss_func as pretrain_gpt_loss_func
 

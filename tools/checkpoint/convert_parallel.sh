@@ -26,7 +26,7 @@ options=" \
     --true-vocab-size=${VOCAB_SIZE} \
     "
 
-run_cmd="python -u $PWD/tools/checkpoint/util.py ${options}"
+run_cmd="python -u $PWD/tools/checkpoint/convert.py ${options}"
 
 echo $run_cmd
 

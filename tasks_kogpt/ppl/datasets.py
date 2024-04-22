@@ -17,10 +17,10 @@
 import os
 import itertools
 
-from megatron import get_args
-from megatron import print_rank_0
-from megatron import get_tokenizer
-from megatron.core.datasets.indexed_dataset import MMapIndexedDataset
+from megatron.training import get_args
+from megatron.training.utils import print_rank_0
+from megatron.training import get_tokenizer
+from megatron.core.datasets.indexed_dataset import IndexedDataset
 from tasks.zeroshot_gpt.datasets import _LMDataset
 
 MAX_TEST_DOCS = 500
@@ -38,7 +38,7 @@ def _build_kogpt_dataset():
 
     assert len(args.valid_data) == 1
 
-    tokenized_docs = MMapIndexedDataset(args.valid_data[0])
+    tokenized_docs = IndexedDataset(args.valid_data[0])
     tokenized_docs = [i.tolist() for i in tokenized_docs[:MAX_TEST_DOCS]]
 
     num_original_tokens = sum(

@@ -15,14 +15,14 @@ from sklearn.metrics import f1_score
 from tasks.data_utils import build_sample
 from tasks.data_utils import build_tokens_types_paddings_from_ids
 
-from megatron import get_args
-from megatron import print_rank_0
-from megatron import print_rank_last
-from megatron import is_last_rank
-from megatron import get_tokenizer
-from megatron import get_num_microbatches
+from megatron.training import get_args
+from megatron.training.utils import print_rank_0
+from megatron.training.utils import print_rank_last
+from megatron.training.utils import is_last_rank
+from megatron.training import get_tokenizer
+from megatron.training import get_num_microbatches
 from megatron.core import mpu
-from megatron.logger import MLFlowLogger
+from megatron.training.logger import MLFlowLogger
 from megatron.core.pipeline_parallel import get_forward_backward_func
 
 from tasks_kogpt.ko_datasets import KoDatasets

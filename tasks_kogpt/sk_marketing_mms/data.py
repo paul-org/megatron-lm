@@ -4,7 +4,7 @@ import pandas as pd
 
 from torch.utils.data import Dataset
 
-from megatron import print_rank_0
+from megatron.training.utils import print_rank_0
 
 
 def build_gpt_subtask_sample(ids, label, end_of_token_index, unique_id):

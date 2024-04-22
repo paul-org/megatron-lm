@@ -6,12 +6,12 @@ from typing import List
 from collections import OrderedDict
 from sklearn.metrics import precision_recall_fscore_support, accuracy_score
 
-from megatron import get_args
-from megatron import print_rank_0
-from megatron import print_rank_last
-from megatron import get_tokenizer
+from megatron.training import get_args
+from megatron.training.utils import print_rank_0
+from megatron.training.utils import print_rank_last
+from megatron.training import get_tokenizer
 from megatron.core import mpu
-from megatron.logger import MLFlowLogger
+from megatron.training.logger import MLFlowLogger
 
 from tasks_kogpt.ko_datasets import KoDatasets
 from tasks_kogpt.eval_utils.utils import get_ltor_masks_and_position_ids_and_pad_loss

@@ -9,11 +9,11 @@ from collections import Counter, OrderedDict
 from difflib import SequenceMatcher
 from typing import Any, Dict, List, Sequence, Tuple
 
-from megatron import get_args
-from megatron import print_rank_last
-from megatron import get_tokenizer
+from megatron.training import get_args
+from megatron.training.utils import print_rank_last
+from megatron.training import get_tokenizer
 from megatron.core import mpu
-from megatron.logger import MLFlowLogger
+from megatron.training.logger import MLFlowLogger
 
 from tasks_kogpt.utils.metric_file import MetricFile
 from megatron.text_generation import generate
@@ -21,7 +21,7 @@ from megatron.text_generation import generate
 from torch.nn.parallel.distributed import DistributedDataParallel as torchDDP
 from megatron.core.distributed import DistributedDataParallel as DDP
 from megatron.model import Float16Module
-from megatron.utils import unwrap_model
+from megatron.training.utils import unwrap_model
 
 NORMALIZE_CHAR_PATTERN = re.compile(r"[\'\"《》<>〈〉]\(\)\‘\’")
 PUNCTUATION_SET = set(string.punctuation)
@@ -75,7 +75,7 @@ def f1_score_for_klue_mrc(pred: str, label: str) -> float:
     recall = 1.0 * num_same / len(ground_truth_tokens)
     f1 = (2 * precision * recall) / (precision + recall)
     return f1
-    
+
 
 def compute_em_rougew_f1_for_klue_mrc(
     pred: str, labels: List[str]
@@ -125,7 +125,7 @@ def evaluate_for_klue_mrc(
         rouge_scores.append(rouge)
         f1_scores.append(f1)
 
-    return {"exact_match": np.mean(exact_match_scores), 
+    return {"exact_match": np.mean(exact_match_scores),
             "rouge": np.mean(rouge_scores),
             "f1": np.mean(f1_scores)}
 
