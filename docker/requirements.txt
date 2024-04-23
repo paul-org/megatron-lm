@@ -1,13 +1,12 @@
-datasets==2.0.0
-flask-restful
+datasets>=2.0.0
+grouped_gemm @ git+https://github.com/fanshiqing/grouped_gemm@v1.0
 mlflow
-nltk==3.7
+nltk
 pecab
-pybind11
-rouge==1.0.1
+rouge>=1.0.1
 sentencepiece
-tensorstore
+tensorstore==0.1.45
 tokenizers>=0.13.3
-transformer-engine @ git+https://github.com/NVIDIA/TransformerEngine.git@stable
 transformers>=4.31.0
+wrapt
 zarr
