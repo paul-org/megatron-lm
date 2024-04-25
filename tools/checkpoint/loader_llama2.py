@@ -323,7 +323,7 @@ def set_attn_state(args, layer, hf_layer):
     assert nh % ng == 0
 
     # Copy weights (re-order dimensions for Megatron).
-    attn.query_key_value.weight.data.copy_(torch.cat([ 
+    attn.query_key_value.weight.data.copy_(torch.cat([
         hf_attn.q_proj.weight.reshape((ng, dim*nh//ng, -1)),
         hf_attn.k_proj.weight.reshape((ng, dim, -1)),
         hf_attn.v_proj.weight.reshape((ng, dim, -1)),
@@ -420,6 +420,7 @@ def _load_checkpoint(queue, args):
                 '--no-save-optim',
                 '--no-save-rng',
                 '--no-initialization',
+                '--attention-softmax-in-fp32',
                 '--load', args.load_dir
                 ]
 

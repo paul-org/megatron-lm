@@ -62,6 +62,7 @@ def _load_checkpoint(queue, args):
                 '--no-save-optim',
                 '--no-save-rng',
                 '--no-initialization',
+                '--attention-softmax-in-fp32',
                 '--load', args.load_dir,
                 '--position-embedding-type', args.position_embedding_type,
                 ]
