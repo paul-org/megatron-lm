@@ -51,7 +51,7 @@ def _build_kogpt_dataset():
     tokenized_data = list(itertools.chain.from_iterable(tokenized_docs))
     num_tokenized_tokens = len(tokenized_data)
     val_dataset = _LMDataset(
-        tokenized_docs, # tokenized_data was passed originally
+        tokenized_data, # tokenized_data was passed originally
         args.seq_length,
         tokenizer.eod,
         num_original_tokens,

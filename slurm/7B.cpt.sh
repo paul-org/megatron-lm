@@ -1,6 +1,6 @@
 #!/bin/bash
-#SBATCH --job-name=1.3B-d231125-16k-mix-500000-continual
-#SBATCH --nodes=8
+#SBATCH --job-name=gptL_7B_d240207_16k_100B_small_lr
+#SBATCH --nodes=32
 #SBATCH --cpus-per-task=16
 #SBATCH --gpus-per-node=8
 #SBATCH --ntasks-per-node=8
@@ -9,25 +9,26 @@
 
 source $PWD/slurm/common.sh
 source $PWD/slurm/platform/titan.sh
-source $PWD/slurm/dataset/2023.11.25.long.mix.sh
+source $PWD/slurm/dataset/2024.02.07.over.4k_mix.sh
 
 export NCCL_DEBUG=WARN
-BASE_CHECKPOINT_PATH=/t1data/project/checkpoints/gpt3_1B_d231125_for_cpt
+BASE_CHECKPOINT_PATH=/t1data/project/checkpoints/gptL_7B_d240207
 SEQ_LEN=16384
+# SEQ_LEN=32768
 ROPE_BASE=500000
 options=" \
-    --tensor-model-parallel-size 1 \
+    --tensor-model-parallel-size 4 \
     --pipeline-model-parallel-size 1 \
-    --num-layers 24 \
-    --hidden-size 2048 \
-    --num-attention-heads 16 \
+    --num-layers 32 \
+    --hidden-size 4096 \
+    --num-attention-heads 32 \
     --seq-length $SEQ_LEN \
     --max-position-embeddings $SEQ_LEN \
     --max-tokens-to-oom $SEQ_LEN \
     --position-embedding-type rope \
     --rotary-base $ROPE_BASE \
     --micro-batch-size 1 \
-    --global-batch-size 256 \
+    --global-batch-size 320 \
     --train-samples $TRAIN_SAMPLES \
     --lr-decay-samples $LR_DECAY_SAMPLES \
     --lr-warmup-fraction 0.01 \
@@ -36,26 +37,25 @@ options=" \
     --lr-decay-style cosine \
     --log-interval 10 \
     --eval-iters 10 \
-    --eval-interval 1000 \
+    --eval-interval 100 \
     --reset-attention-mask \
     --reset-position-ids \
     --data-path $TRAIN_DATASET_PATH \
     --tokenizer-type HFTokenizer \
     --vocab-file $TOK_PATH \
     --data-cache-path $IDX_PATH \
-    --save-interval 1000 \
+    --save-interval 5000 \
     --save $CHECKPOINT_PATH \
     --save-settings-path $CHECKPOINT_PATH/settings.json \
     --load $BASE_CHECKPOINT_PATH \
     --no-load-optim \
-    --split 949,50,1 \
+    --split 990,8,2 \
     --clip-grad 1.0 \
     --weight-decay 0.1 \
     --adam-beta2 0.95 \
-    --init-method-std 0.014 \
+    --init-method-std 0.02 \
     --tensorboard-dir $TENSORBOARD_PATH \
     --log-validation-ppl-to-tensorboard \
-    --attention-softmax-in-fp32 \
     --bf16 \
     --sequence-parallel \
     --recompute-activations \
@@ -79,7 +79,7 @@ echo $run_cmd
 srun -l \
     --mpi=pmix --exclusive \
     --no-container-mount-home \
-    --container-image="$ENROOT_IMAGE_PATH/megatron+24.03.sqsh" \
+    --container-image="$ENROOT_IMAGE_PATH/megatron+23.08.sqsh" \
     --container-mounts="${MOUNT}" \
     --output=$LOG_PATH/%j.%x.log \
     bash -c "$run_cmd"
