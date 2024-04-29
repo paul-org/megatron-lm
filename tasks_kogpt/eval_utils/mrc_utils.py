@@ -20,7 +20,7 @@ from megatron.text_generation import generate
 
 from torch.nn.parallel.distributed import DistributedDataParallel as torchDDP
 from megatron.core.distributed import DistributedDataParallel as DDP
-from megatron.model import Float16Module
+from megatron.legacy.model import Float16Module
 from megatron.training.utils import unwrap_model
 
 NORMALIZE_CHAR_PATTERN = re.compile(r"[\'\"《》<>〈〉]\(\)\‘\’")

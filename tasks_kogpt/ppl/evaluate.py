@@ -26,7 +26,7 @@ from .datasets import build_dataset
 # These are needed to unwrap the model, would be nice to put these in megatron.utils if possible?
 from torch.nn.parallel.distributed import DistributedDataParallel as torchDDP
 from megatron.core.distributed import DistributedDataParallel as DDP
-from megatron.model import Float16Module
+from megatron.legacy.model import Float16Module
 
 
 def write_rank_0(message, file):
