@@ -1,9 +1,7 @@
 import torch
-from megatron.tokenizer.tokenizer import AbstractTokenizer
-
 
 class TokenizerUtil(object):
-    def __init__(self, tokenizer: AbstractTokenizer):
+    def __init__(self, tokenizer):
         self.tokenizer = tokenizer
 
     def __detokenize_1d(self, token):

@@ -62,6 +62,7 @@ options=" \
     --valid-micro-batch-size $VALID_MICRO_BATCH_SIZE \
     --num-workers 1 \
     --save $CHECKPOINT_PATH \
+    --save-interval 500 \
     --save-last-epoch-only \
     $MODEL_ARGS $PARALLEL_ARGS $FINETUNE_LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS"
 

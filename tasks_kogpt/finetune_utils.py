@@ -386,11 +386,12 @@ def _train(
             # Logging.
             params_norm = None
             if args.log_params_norm:
-                params_norm = calc_params_l2_norm(model)
+                params_norm = calc_params_l2_norm(model)                
             report_memory_flag = training_log(
                 losses_dict,
                 losses_dict_sum,
                 optimizer.param_groups[0]["lr"],
+                args.decoupled_lr,
                 iteration,
                 optimizer.get_loss_scale().item(),
                 report_memory_flag,

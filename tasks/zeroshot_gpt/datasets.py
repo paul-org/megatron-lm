@@ -62,7 +62,7 @@ class _LMDataset(torch.utils.data.Dataset):
         if self.overalapping_eval != self.seq_len and idx != 0:
             pad_mask[:-self.overalapping_eval] *= 0
 
-        return {'text': np.array(tokens), 'pad_mask': pad_mask}
+        return {'text': tokens, 'pad_mask': pad_mask}
 
 
 class _LambadaDataset(torch.utils.data.Dataset):
