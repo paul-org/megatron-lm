@@ -3,7 +3,7 @@
 from megatron.training import get_args
 from megatron.training.utils import print_rank_0
 from megatron.training import get_tokenizer
-from megatron.core.models.gpt import GPTModel
+import megatron
 from tasks_kogpt.eval_utils.text_generation import accuracy_func_provider
 from tasks_kogpt.finetune_utils import finetune
 from megatron.training.arguments import core_transformer_config_from_args
@@ -31,7 +31,7 @@ def model_provider(pre_process=True, post_process=True):
 
     print_rank_0(f"building text classification model for {args.task} ...")
     config.grad_scale_func = None
-    model = GPTModel(
+    model = megatron.legacy.model.GPTModel(
         config,
         num_tokentypes=0,
         parallel_output=True,
