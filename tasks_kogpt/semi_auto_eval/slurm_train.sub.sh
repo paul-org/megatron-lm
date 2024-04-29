@@ -47,7 +47,8 @@ options=" \
     --valid-predict-file ${VALID_PREDICT_FILE} \
     --valid-metric-file ${VALID_METRIC_FILE} \
     --micro-batch-size ${MICRO_BATCH_SIZE} \
-    ${EVAL_MODEL_ARGS} \
+    $MODEL_ARGS \
+    $EVAL_ARGS \
     --pretrained-checkpoint ${EVAL_PRETRAINED_CHECKPOINT}
 "
 
@@ -58,7 +59,7 @@ echo WORLD_SIZE:$WORLD_SIZE
 echo $run_cmd
 
 srun -l \
-    --container-image="$ENROOT_IMAGE_PATH/megatron+23.08.sqsh" \
+    --container-image="$ENROOT_IMAGE_PATH/megatron+24.03.sqsh" \
     --container-mounts="/t1data:/t1data,/tmp/enroot-data/user-$UID:/tmp" \
     --output=$LOG_PATH/%j.$MODEL_SIZE.$TASK.fewshot.k$FEWSHOT_K.log \
     sh -c "$run_cmd"

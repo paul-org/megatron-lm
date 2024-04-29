@@ -4,7 +4,7 @@
 GPUS_PER_NODE=8
 NNODES=1
 WORLD_SIZE=$(($GPUS_PER_NODE * $NNODES))
-PRETRAINED_CHECKPOINT="$PWD/checkpoints/gptL_1B_${DATA_VERSION}"
+PRETRAINED_CHECKPOINT="$PWD/checkpoints/gpt3_1B_${DATA_VERSION}"
 TP=1
 PP=1
 TOKENIZER_PATH=$(cat $PRETRAINED_CHECKPOINT/settings.json | jq '.vocab_file' | tr -d '"')
@@ -43,8 +43,6 @@ ROPE_BASE=10000
 
 MODEL_ARGS="\
     --pretrained-checkpoint $PRETRAINED_CHECKPOINT \
-    --tensor-model-parallel-size $TP \
-    --pipeline-model-parallel-size $PP \
     $ACTIVATION_CHECKPOINTING_ARGS \
     --tokenizer-type HFTokenizer \
     --vocab-file $TOKENIZER_PATH \
@@ -53,39 +51,31 @@ MODEL_ARGS="\
     --num-attention-heads 16 \
     --seq-length $SEQ_LEN \
     --max-position-embeddings $SEQ_LEN \
-    --rotary-base $ROPE_BASE \
     --position-embedding-type rope \
+    --rotary-base $ROPE_BASE \
     --use-flash-attn \
     --disable-bias-linear \
     --normalization RMSNorm \
     --swiglu \
     --untie-embeddings-and-output-weights \
     --no-gradient-accumulation-fusion \
-    --bf16"
+    --transformer-impl local \
+    --attention-softmax-in-fp32 \
+    --bf16 \
+    "
 
-EVAL_MODEL_ARGS="\
-    --pretrained-checkpoint $EVAL_PRETRAINED_CHECKPOINT \
+PARALLEL_ARGS="\
+    --tensor-model-parallel-size $TP \
+    --pipeline-model-parallel-size $PP \
+    "
+
+EVAL_ARGS="\
     --tensor-model-parallel-size $EVAL_TP \
     --pipeline-model-parallel-size $EVAL_PP \
-    $ACTIVATION_CHECKPOINTING_ARGS \
-    --tokenizer-type HFTokenizer \
-    --vocab-file $TOKENIZER_PATH \
-    --num-layers 24 \
-    --hidden-size 2048 \
-    --num-attention-heads 16 \
-    --seq-length $SEQ_LEN \
-    --max-position-embeddings $SEQ_LEN \
     --overlapping-eval $SEQ_LEN \
-    --rotary-base $ROPE_BASE \
-    --position-embedding-type rope \
-    --use-flash-attn \
-    --disable-bias-linear \
-    --normalization RMSNorm \
-    --swiglu \
-    --untie-embeddings-and-output-weights \
     --no-load-optim \
     --no-load-rng \
-    --bf16"
+    "
 
 LEARNING_RATE_ARGS="--lr 3e-4 \
     --min-lr 3.0e-5 \

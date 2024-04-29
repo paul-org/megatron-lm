@@ -63,7 +63,7 @@ options=" \
     --num-workers 1 \
     --save $CHECKPOINT_PATH \
     --save-last-epoch-only \
-    $MODEL_ARGS $FINETUNE_LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS"
+    $MODEL_ARGS $PARALLEL_ARGS $FINETUNE_LEARNING_RATE_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS"
 
 run_cmd="$RUN_PREFIX PWD=$PWD python -u ${PWD}/tasks_kogpt/main.py ${options} ${@:7}"
 
@@ -73,7 +73,7 @@ srun -l \
     --mpi=pmix --exclusive \
     --no-container-mount-home \
     --container-workdir="$HOME/Megatron-LM" \
-    --container-image="$ENROOT_IMAGE_PATH/megatron+23.08.sqsh" \
+    --container-image="$ENROOT_IMAGE_PATH/megatron+24.03.sqsh" \
     --container-mounts="${MOUNT}" \
     --output=$LOG_PATH/%j.%x.log \
     bash -c "$run_cmd"

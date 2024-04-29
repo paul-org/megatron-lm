@@ -66,7 +66,7 @@ echo $run_cmd
 # bash -c "$run_cmd"
 
 srun -l \
-    --container-image="$ENROOT_IMAGE_PATH/megatron+23.08.sqsh" \
+    --container-image="$ENROOT_IMAGE_PATH/megatron+24.03.sqsh" \
     --container-mounts="/t1data:/t1data" \
     --output=$LOG_PATH/%j.merge.e$EPOCHS.log \
     sh -c "$run_cmd"

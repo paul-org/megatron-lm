@@ -45,48 +45,39 @@ ROPE_BASE=10000
 
 MODEL_ARGS="\
     --pretrained-checkpoint $PRETRAINED_CHECKPOINT \
+    $ACTIVATION_CHECKPOINTING_ARGS \
+    --tokenizer-type HFTokenizer \
+    --vocab-file $TOKENIZER_PATH \
+    --num-layers 24 \
+    --hidden-size 1024 \
+    --num-attention-heads 16 \
+    --seq-length $SEQ_LEN \
+    --max-position-embeddings $SEQ_LEN \
+    --position-embedding-type rope \
+    --rotary-base $ROPE_BASE \
+    --use-flash-attn \
+    --disable-bias-linear \
+    --normalization RMSNorm \
+    --swiglu \
+    --untie-embeddings-and-output-weights \
+    --no-gradient-accumulation-fusion \
+    --transformer-impl local \
+    --attention-softmax-in-fp32 \
+    --bf16 \
+    "
+
+PARALLEL_ARGS="\
     --tensor-model-parallel-size $TP \
     --pipeline-model-parallel-size $PP \
-    $ACTIVATION_CHECKPOINTING_ARGS \
-    --tokenizer-type HFTokenizer \
-    --vocab-file $TOKENIZER_PATH \
-    --num-layers 24 \
-    --hidden-size 1024 \
-    --num-attention-heads 16 \
-    --seq-length $SEQ_LEN \
-    --max-position-embeddings $SEQ_LEN \
-    --rotary-base $ROPE_BASE \
-    --position-embedding-type rope \
-    --use-flash-attn \
-    --disable-bias-linear \
-    --normalization RMSNorm \
-    --swiglu \
-    --untie-embeddings-and-output-weights \
-    --no-gradient-accumulation-fusion \
-    --bf16"
+    "
 
-EVAL_MODEL_ARGS="\
-    --pretrained-checkpoint $EVAL_PRETRAINED_CHECKPOINT \
+EVAL_ARGS="\
     --tensor-model-parallel-size $EVAL_TP \
     --pipeline-model-parallel-size $EVAL_PP \
-    $ACTIVATION_CHECKPOINTING_ARGS \
-    --tokenizer-type HFTokenizer \
-    --vocab-file $TOKENIZER_PATH \
-    --num-layers 24 \
-    --hidden-size 1024 \
-    --num-attention-heads 16 \
-    --seq-length $SEQ_LEN \
-    --max-position-embeddings $SEQ_LEN \
     --overlapping-eval $SEQ_LEN \
-    --rotary-base $ROPE_BASE \
-    --position-embedding-type rope \
-    --use-flash-attn \
-    --disable-bias-linear \
-    --normalization RMSNorm \
-    --swiglu \
-    --untie-embeddings-and-output-weights \
-    --no-gradient-accumulation-fusion \
-    --bf16"
+    --no-load-optim \
+    --no-load-rng \
+    "
 
 LEARNING_RATE_ARGS="--lr 3.0e-4 \
     --min-lr 3e-5 \

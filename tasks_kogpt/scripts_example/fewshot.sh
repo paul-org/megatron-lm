@@ -43,7 +43,8 @@ if [ "$TASK" == "" ]; then
                 --valid-predict-file $VALID_PREDICT_FILE \
                 --valid-metric-file $VALID_METRIC_FILE \
                 --micro-batch-size $MICRO_BATCH_SIZE \
-                $EVAL_MODEL_ARGS
+                $MODEL_ARGS \
+                $EVAL_ARGS
             exit_code=$?
             if [ $exit_code -ne 0 ]; then
                 exit $exit_code
@@ -67,7 +68,8 @@ else
             --valid-predict-file $VALID_PREDICT_FILE \
             --valid-metric-file $VALID_METRIC_FILE \
             --micro-batch-size $MICRO_BATCH_SIZE \
-            $EVAL_MODEL_ARGS
+            $MODEL_ARGS \
+            $EVAL_ARGS
         exit_code=$?
         if [ $exit_code -ne 0 ]; then
             exit $exit_code

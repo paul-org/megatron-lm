@@ -35,7 +35,8 @@ python -m torch.distributed.launch $EVAL_DISTRIBUTED_ARGS tasks_kogpt/main.py \
     --valid-predict-file $VALID_PREDICT_FILE \
     --valid-metric-file $VALID_METRIC_FILE \
     --micro-batch-size $MICRO_BATCH_SIZE \
-    $EVAL_MODEL_ARGS \
+    $MODEL_ARGS \
+    $EVAL_ARGS \
     --pretrained-checkpoint $EVAL_PRETRAINED_CHECKPOINT
 
 python ${PWD}/tasks_kogpt/semi_auto_eval/get_score.py \

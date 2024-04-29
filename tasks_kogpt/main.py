@@ -33,12 +33,6 @@ def get_tasks_args(parser):
         help="Number of finetuning epochs. Zero results in evaluation only.",
     )
     group.add_argument(
-        "--pretrained-checkpoint",
-        type=str,
-        default=None,
-        help="Pretrained checkpoint used for finetunning.",
-    )
-    group.add_argument(
         "--train-data",
         nargs="+",
         default=None,

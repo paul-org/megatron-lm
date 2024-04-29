@@ -30,7 +30,8 @@ if [ "$TASK" == "" ] || [ "$TASK" == "all" ]; then
             --valid-data ${CORPUS%.*} \
             --log-interval 5 \
             --micro-batch-size $MICRO_BATCH_SIZE \
-            $EVAL_MODEL_ARGS
+            $MODEL_ARGS \
+            $EVAL_ARGS
     done
 else
     CORPUS=/t1data/project/dataset/${PPL_DATA_VERSION}/BIN/test/${TASK}
@@ -41,5 +42,6 @@ else
         --valid-data $CORPUS \
         --log-interval 5 \
         --micro-batch-size $MICRO_BATCH_SIZE \
-        $EVAL_MODEL_ARGS
+        $MODEL_ARGS \
+        $EVAL_ARGS
 fi
