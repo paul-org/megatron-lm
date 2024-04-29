@@ -1,4 +1,5 @@
 datasets>=2.0.0
+flask-restful
 grouped_gemm @ git+https://github.com/fanshiqing/grouped_gemm@v1.0
 mlflow
 nltk
