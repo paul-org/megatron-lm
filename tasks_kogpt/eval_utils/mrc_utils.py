@@ -16,7 +16,7 @@ from megatron.core import mpu
 from megatron.training.logger import MLFlowLogger
 
 from tasks_kogpt.utils.metric_file import MetricFile
-from megatron.text_generation import generate
+from megatron.inference.text_generation import generate
 
 from torch.nn.parallel.distributed import DistributedDataParallel as torchDDP
 from megatron.core.distributed import DistributedDataParallel as DDP

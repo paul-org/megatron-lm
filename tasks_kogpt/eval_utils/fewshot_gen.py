@@ -17,7 +17,7 @@ from tasks_kogpt.ko_datasets import KoDatasets
 from tasks_kogpt.eval_utils.utils import get_ltor_masks_and_position_ids_and_pad_loss
 from tasks_kogpt.finetune_utils import build_data_loader
 from tasks_kogpt.utils.metric_file import MetricFile
-from megatron.text_generation import generate
+from megatron.inference.text_generation import generate
 
 
 class FewshotGenDataset(Dataset):
