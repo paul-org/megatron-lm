@@ -416,7 +416,7 @@ def _train(
                 and iteration % args.save_interval == 0
                 and not args.save_last_epoch_only
             ):
-                save_checkpoint(iteration, model, optimizer, lr_scheduler)
+                save_checkpoint(iteration, model, optimizer, lr_scheduler, args.num_floating_point_operations_so_far)
 
             if args.eval_interval and iteration % args.eval_interval == 0:
                 prefix = "iteration {}".format(iteration)
@@ -437,7 +437,7 @@ def _train(
 
         # Checkpointing at the end of each epoch.
         if args.save and (not args.save_last_epoch_only or epoch + 1 == args.epochs):
-            save_checkpoint(iteration, model, optimizer, lr_scheduler)
+            save_checkpoint(iteration, model, optimizer, lr_scheduler, args.num_floating_point_operations_so_far)
             if torch.distributed.get_rank() == 0:
                 save_settings(args)
 
