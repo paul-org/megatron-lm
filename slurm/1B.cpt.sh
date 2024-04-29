@@ -34,7 +34,7 @@ options=" \
     --lr-decay-samples $LR_DECAY_SAMPLES \
     --lr-warmup-fraction 0.01 \
     --lr 2e-5 \
-    --min-lr 3e-5 \
+    --min-lr 2e-6 \
     --lr-decay-style cosine \
     --log-interval 10 \
     --eval-iters 10 \
@@ -67,6 +67,7 @@ options=" \
     --swiglu \
     --untie-embeddings-and-output-weights \
     --continual-pretraining \
+    --transformer-impl local
     "
 
 run_cmd="$RUN_PREFIX PWD=$PWD python -u ${PWD}/pretrain_gpt.py ${options} $@"

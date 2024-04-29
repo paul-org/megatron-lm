@@ -67,6 +67,7 @@ options=" \
     --group-query-attention \
     --num-query-groups 8 \
     --continual-pretraining \
+    --transformer-impl local
     "
 
 run_cmd="$RUN_PREFIX PWD=$PWD python -u ${PWD}/pretrain_gpt.py ${options} $@"

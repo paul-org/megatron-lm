@@ -66,6 +66,7 @@ options=" \
     --swiglu \
     --untie-embeddings-and-output-weights \
     --continual-pretraining \
+    --transformer-impl local
     "
 
 run_cmd="$RUN_PREFIX PWD=$PWD python -u ${PWD}/pretrain_gpt.py ${options} $@"
