@@ -54,7 +54,8 @@ options=" \
     --valid-metric-file $VALID_METRIC_FILE \
     --micro-batch-size $MICRO_BATCH_SIZE \
     --num-workers 1 \
-    $EVAL_MODEL_ARGS"
+    $MODEL_ARGS \
+    $EVAL_ARGS"
 
 run_cmd="$RUN_PREFIX PWD=$PWD python -u ${PWD}/tasks_kogpt/main.py ${options} ${@:6}"
 
@@ -64,7 +65,7 @@ srun -l \
     --mpi=pmix --exclusive \
     --no-container-mount-home \
     --container-workdir="$HOME/Megatron-LM" \
-    --container-image="$ENROOT_IMAGE_PATH/megatron+23.08.sqsh" \
+    --container-image="$ENROOT_IMAGE_PATH/megatron+24.03.sqsh" \
     --container-mounts="${MOUNT}" \
     --output=$LOG_PATH/%j.%x.log \
     bash -c "$run_cmd"

@@ -9,9 +9,9 @@ import numpy as np
 import torch
 from torch.utils.data import Dataset
 
-from megatron import get_args
-from megatron import print_rank_0
-from megatron import get_tokenizer
+from megatron.training import get_args
+from megatron.training.utils import print_rank_0
+from megatron.training import get_tokenizer
 from megatron.core import mpu
 
 from megatron.text_generation import generate

@@ -10,15 +10,15 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__),
 
 import torch
 
-from megatron import fused_kernels
-from megatron.arguments import parse_args, validate_args
+from megatron.legacy import fused_kernels
+from megatron.training.arguments import parse_args, validate_args
 from megatron.core import parallel_state, utils
-from megatron.checkpointing import load_checkpoint, save_checkpoint
-from megatron.checkpointing import get_checkpoint_name
-from megatron.checkpointing import get_checkpoint_version
-from megatron.checkpointing import get_checkpoint_tracker_filename
-from megatron.global_vars import set_global_variables, get_args
-from megatron.global_vars import rebuild_tokenizer
+from megatron.training.checkpointing import load_checkpoint, save_checkpoint
+from megatron.training.checkpointing import get_checkpoint_name
+from megatron.training.checkpointing import get_checkpoint_version
+from megatron.training.checkpointing import get_checkpoint_tracker_filename
+from megatron.training.global_vars import set_global_variables, get_args
+from megatron.training.global_vars import rebuild_tokenizer
 
 
 def split_into_partitions(tensor, num_partitions, partition_dim, stride):
@@ -263,22 +263,22 @@ def main():
         args.consumed_valid_samples = 0
 
         parallel_state.set_tensor_model_parallel_rank(rank)
-        checkpoint_name, iteration = get_parallel_checkpoint_name(args.load)        
+        checkpoint_name, iteration = get_parallel_checkpoint_name(args.load)
         model_ = get_model(model_type)
         if args.bf16:
             model_ = model_.bfloat16()
         elif args.fp16:
-            model_ = model_.half()            
+            model_ = model_.half()
         print(f'> loading {checkpoint_name} ...')
         load_checkpoint(model_, None, None)
         print(f'> checkpoint version {get_checkpoint_version()}')
         partitions.append(model_)
 
-    # Parameter generators so we can loop through them semiltaneouly.    
+    # Parameter generators so we can loop through them semiltaneouly.
     if args.bf16:
         merged_model = merged_model.bfloat16()
     elif args.fp16:
-        merged_model = merged_model.half()    
+        merged_model = merged_model.half()
     merged_params_gen = merged_model.named_parameters()
     partitions_params_gen = [partition.named_parameters()
                              for partition in partitions]

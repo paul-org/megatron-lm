@@ -4,22 +4,22 @@ import math
 
 from functools import partial
 
-from megatron import get_args
-from megatron import is_last_rank
-from megatron import print_rank_0
-from megatron import print_rank_last
-from megatron import get_timers
-from megatron import get_tokenizer
+from megatron.training import get_args
+from megatron.training.utils import is_last_rank
+from megatron.training.utils import print_rank_0
+from megatron.training.utils import print_rank_last
+from megatron.training import get_timers
+from megatron.training import get_tokenizer
 
 from megatron.training import evaluate
-from megatron.model.gpt_model import GPTModel
-from megatron.utils import get_ltor_masks_and_position_ids
+from megatron.core.models.gpt import GPTModel
+from megatron.training.utils import get_ltor_masks_and_position_ids
 from pretrain_gpt import loss_func
 from tasks_kogpt.finetune_utils import (
     _build_train_valid_dataloaders,
     finetune,
 )
-from megatron.arguments import core_transformer_config_from_args
+from megatron.training.arguments import core_transformer_config_from_args
 from .data import DialogueDataset
 
 

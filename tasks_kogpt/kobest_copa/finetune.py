@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 """KoBEST COPA"""
 
-from megatron import get_args
-from megatron import print_rank_0
-from megatron import get_tokenizer
+from megatron.training import get_args
+from megatron.training.utils import print_rank_0
+from megatron.training import get_tokenizer
 from megatron.model.classification_gpt import Classification
 from tasks_kogpt.eval_utils.text_classification import accuracy_func_provider
 from tasks_kogpt.finetune_utils import finetune
-from megatron.arguments import core_transformer_config_from_args
+from megatron.training.arguments import core_transformer_config_from_args
 from .data import KoBestCOPADataset
 
 

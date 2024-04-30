@@ -26,7 +26,8 @@ options=" \
     --num-workers 1 \
     --reset-attention-mask \
     --reset-position-ids \
-    $EVAL_MODEL_ARGS
+    $MODEL_ARGS \
+    $EVAL_ARGS
     "
 
 run_cmd="python -u $PWD/tasks_kogpt/main.py $options"
@@ -36,7 +37,7 @@ echo $run_cmd
 
 srun -l \
     --no-container-mount-home \
-    --container-image="$ENROOT_IMAGE_PATH/megatron+23.08.sqsh" \
+    --container-image="$ENROOT_IMAGE_PATH/megatron+24.03.sqsh" \
     --container-mounts=$MOUNT \
     --output=$PPL_LOG_PATH/%j.%x.log \
     sh -c "$run_cmd"

@@ -2,9 +2,9 @@
 
 """QPairs"""
 
-from megatron import get_args
-from megatron import print_rank_0
-from megatron import get_tokenizer
+from megatron.training import get_args
+from megatron.training.utils import print_rank_0
+from megatron.training import get_tokenizer
 from tasks_kogpt.finetune_utils import finetune
 
 from tasks_kogpt.eval_utils.text_classification import accuracy_func_provider

@@ -1,6 +1,6 @@
-from megatron import get_args
-from megatron import print_rank_0
-from megatron.model.gpt_model import GPTModel
+from megatron.training import get_args
+from megatron.training.utils import print_rank_0
+from megatron.core.models.gpt import GPTModel
 from tasks_kogpt.finetune_utils import finetune
 
 from .finetune import (

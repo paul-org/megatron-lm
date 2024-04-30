@@ -19,5 +19,6 @@ python -m torch.distributed.launch $EVAL_DISTRIBUTED_ARGS tasks_kogpt/main.py \
     --fewshot-k 1 \
     --valid-data $VALID_DATA \
     --micro-batch-size $MICRO_BATCH_SIZE \
-    $EVAL_MODEL_ARGS \
+    $MODEL_ARGS \
+    $EVAL_ARGS \
     --pretrained-checkpoint $EVAL_PRETRAINED_CHECKPOINT

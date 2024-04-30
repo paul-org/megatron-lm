@@ -1,14 +1,14 @@
 """KLUE MRC"""
 
-from megatron import get_args
-from megatron import print_rank_0
-from megatron import get_tokenizer
+from megatron.training import get_args
+from megatron.training.utils import print_rank_0
+from megatron.training import get_tokenizer
 from tasks_kogpt.finetune_utils import finetune
 
 from tasks_kogpt.eval_utils.text_generation import accuracy_func_provider
-from megatron.model.gpt_model import GPTModel
+import megatron
 from .data import MMLUDataset
-from megatron.arguments import core_transformer_config_from_args
+from megatron.training.arguments import core_transformer_config_from_args
 
 task_name = get_args().task
 
@@ -33,7 +33,7 @@ def model_provider(pre_process=True, post_process=True):
     args = get_args()
     config = core_transformer_config_from_args(args)
     config.grad_scale_func = None
-    model = GPTModel(
+    model = megatron.legacy.model.GPTModel(
         config,
         num_tokentypes=0,
         parallel_output=True,

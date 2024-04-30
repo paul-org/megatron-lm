@@ -44,7 +44,7 @@ if [ "$TASK" == "" ]; then
                 --valid-metric-file $VALID_METRIC_FILE \
                 --micro-batch-size $MICRO_BATCH_SIZE \
                 --gen-based-eval \
-                $MODEL_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
+                $MODEL_ARGS $EVAL_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
             exit_code=$?
             if [ $exit_code -ne 0 ]; then
                 exit $exit_code
@@ -69,7 +69,7 @@ else
             --valid-metric-file $VALID_METRIC_FILE \
             --micro-batch-size $MICRO_BATCH_SIZE \
             --gen-based-eval \
-           $MODEL_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
+           $MODEL_ARGS $EVAL_ARGS $REGULARIZATION_ARGS $LOGGING_ARGS
         exit_code=$?
         if [ $exit_code -ne 0 ]; then
             exit $exit_code

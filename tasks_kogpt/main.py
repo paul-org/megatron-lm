@@ -11,8 +11,8 @@ sys.path.append(
 )
 
 from functools import partial
-from megatron import get_args
-from megatron.initialize import initialize_megatron
+from megatron.training import get_args
+from megatron.training.initialize import initialize_megatron
 from tools.run_text_generation_server import add_text_generate_args
 from tasks_kogpt.common import TASKS, CATEGORY2TASKS
 from tasks_kogpt.utils.file_util import FileUtil
@@ -31,12 +31,6 @@ def get_tasks_args(parser):
         type=int,
         default=None,
         help="Number of finetuning epochs. Zero results in evaluation only.",
-    )
-    group.add_argument(
-        "--pretrained-checkpoint",
-        type=str,
-        default=None,
-        help="Pretrained checkpoint used for finetunning.",
     )
     group.add_argument(
         "--train-data",
@@ -90,6 +84,13 @@ def get_tasks_args(parser):
         type=str,
         default=None,
         help="Output file got from --sample-input-file",
+    )
+    group.add_argument(
+        "--fewshot",
+        action="store_true",
+        help="Load model for fewshot evaluation. Do not load optimizer "
+        "or rng state from checkpoint and set iteration to 0. "
+        "Assumed when loading a release checkpoint.",
     )
     group.add_argument(
         "--fewshot-k",
@@ -154,7 +155,7 @@ def get_tasks_args(parser):
     )
     group.add_argument(
         "--out-seq-length",
-        type=int, 
+        type=int,
         default=300,
         help='Size of the output generated text.')
 

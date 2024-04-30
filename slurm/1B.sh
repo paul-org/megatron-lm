@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=1.3B-quality
+#SBATCH --job-name=1.3B
 #SBATCH --nodes=64
 #SBATCH --cpus-per-task=16
 #SBATCH --gpus-per-node=8
@@ -9,7 +9,7 @@
 
 source $PWD/slurm/common.sh
 source $PWD/slurm/platform/titan.sh
-source $PWD/slurm/dataset/2023.06.12.sh
+source $PWD/slurm/dataset/2024.02.07.sh
 
 export NCCL_DEBUG=WARN
 
@@ -51,10 +51,16 @@ options=" \
     --init-method-std 0.014 \
     --tensorboard-dir $TENSORBOARD_PATH \
     --log-validation-ppl-to-tensorboard \
-    --fp16 \
+    --attention-softmax-in-fp32 \
+    --bf16 \
     --sequence-parallel \
     --recompute-activations \
     --use-distributed-optimizer \
+    --use-flash-attn \
+    --disable-bias-linear \
+    --normalization RMSNorm \
+    --swiglu \
+    --untie-embeddings-and-output-weights \
     "
 
 run_cmd="$RUN_PREFIX PWD=$PWD python -u ${PWD}/pretrain_gpt.py ${options} $@"
@@ -68,7 +74,7 @@ echo $run_cmd
 srun -l \
     --mpi=pmix --exclusive \
     --no-container-mount-home \
-    --container-image="$ENROOT_IMAGE_PATH/megatron+23.08.sqsh" \
+    --container-image="$ENROOT_IMAGE_PATH/megatron+24.03.sqsh" \
     --container-mounts="${MOUNT}" \
     --output=$LOG_PATH/%j.%x.log \
     bash -c "$run_cmd"

@@ -19,14 +19,12 @@ from functools import partial
 
 import torch
 
-from megatron import get_args
-from megatron import print_rank_0
-from megatron import get_timers
-from megatron import get_tokenizer
+from megatron.training import get_args
+from megatron.training.utils import print_rank_0
+from megatron.training import get_timers
+from megatron.training import get_tokenizer
 from megatron.core import mpu
-from megatron.model.gpt_model import GPTModel
-from megatron.utils import average_losses_across_data_parallel_group
-from megatron.utils import get_ltor_masks_and_position_ids
+from megatron.core.models.gpt import GPTModel
 from pretrain_gpt import loss_func
 from tasks_kogpt.finetune_utils import build_data_loader, finetune, process_batch
 from .data import MMSDataset

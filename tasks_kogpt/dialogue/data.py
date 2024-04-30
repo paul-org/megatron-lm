@@ -6,7 +6,7 @@ from multiprocessing import Pool
 from functools import partial
 from torch.utils.data import Dataset
 
-from megatron import print_rank_0
+from megatron.training.utils import print_rank_0
 
 
 def build_gpt_subtask_sample(ids, loss_mask, end_of_token_index, unique_id):

@@ -1,15 +1,14 @@
 """SFT"""
 
-from megatron import get_args
-from megatron import print_rank_0
-from megatron import get_tokenizer
-from megatron.arguments import core_transformer_config_from_args
+from megatron.training import get_args
+from megatron.training.utils import print_rank_0
+from megatron.training import get_tokenizer
+from megatron.training.arguments import core_transformer_config_from_args
 from tasks_kogpt.finetune_utils import finetune
 
 from tasks_kogpt.eval_utils.text_generation import accuracy_func_provider
-from megatron.model.gpt_model import GPTModel
 from .data import SFTDataset
-
+import megatron
 
 task_name = get_args().task
 
@@ -31,12 +30,13 @@ def model_provider(pre_process=True, post_process=True):
     """Build the model."""
     config = core_transformer_config_from_args(get_args())
     print_rank_0(f"building text generation model for {task_name} ...")
-    model = GPTModel(
-        config=config,
+
+    model = megatron.legacy.model.GPTModel(
+        config,
         num_tokentypes=0,
         parallel_output=True,
         pre_process=pre_process,
-        post_process=post_process,
+        post_process=post_process
     )
 
     return model

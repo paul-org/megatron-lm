@@ -4,7 +4,7 @@
 
 import torch
 
-from megatron import get_args, print_rank_last
+from megatron.training import get_args, print_rank_last
 from megatron.model.enums import AttnMaskType
 from megatron.model.language_model import get_language_model
 from megatron.model.utils import get_linear_layer

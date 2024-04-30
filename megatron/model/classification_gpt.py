@@ -4,12 +4,12 @@
 
 import torch
 
-from megatron import get_args, print_rank_last
-from megatron.model.enums import AttnMaskType
-from megatron.model.language_model import get_language_model
-from megatron.model.utils import get_linear_layer
-from megatron.model.utils import init_method_normal
-from .module import MegatronModule
+from megatron.training import get_args, print_rank_last
+from megatron.legacy.model.enums import AttnMaskType
+from megatron.legacy.model.language_model import get_language_model
+from megatron.legacy.model.utils import get_linear_layer
+from megatron.legacy.model.utils import init_method_normal
+from megatron.legacy.model.module import MegatronModule
 
 
 def gpt_position_ids(input_ids):
