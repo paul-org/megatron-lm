@@ -62,7 +62,6 @@ def parse_args(extra_args_provider=None, ignore_unknown_args=False):
         assert args.yaml_cfg and args.use_mcore_models, "To use yaml, mcore must be enabled"
         args = load_yaml(args.yaml_cfg)
 
-
     # Args from environment
     args.rank = int(os.getenv('RANK', '0'))
     args.world_size = int(os.getenv("WORLD_SIZE", '1'))
@@ -521,6 +520,12 @@ def validate_args(args, defaults={}):
     if args.use_tp_pp_dp_mapping:
         assert args.context_parallel_size * args.expert_model_parallel_size <= 1, \
             "context_parallel and expert_model_parallel can't be used with tp-pp-dp mapping."
+
+    # Custom assert
+    if args.lr_decay_style == "wsd":
+        if not args.continual_pretraining:
+            assert args.lr_decay_samples is None, \
+                '--lr-decay-samples should be None when lr-decay-style is "wsd".'
 
     # Print arguments.
     _print_args("arguments", args)
@@ -1158,7 +1163,7 @@ def _add_learning_rate_args(parser):
                        'and initial warmup, the learning rate at each '
                        'iteration would be different.')
     group.add_argument('--lr-decay-style', type=str, default='linear',
-                       choices=['constant', 'linear', 'cosine', 'inverse-square-root'],
+                       choices=['constant', 'linear', 'cosine', 'inverse-square-root', 'wsd'],
                        help='Learning rate decay function.')
     group.add_argument('--lr-decay-iters', type=int, default=None,
                        help='number of iterations to decay learning rate over,'
