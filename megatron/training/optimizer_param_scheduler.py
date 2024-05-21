@@ -5,6 +5,7 @@
 import math
 
 from .utils import print_rank_0
+from . import get_args
 
 class OptimizerParamScheduler(object):
     """Anneals learning rate and weight decay"""
@@ -16,6 +17,7 @@ class OptimizerParamScheduler(object):
                  override_opt_param_scheduler=False):
 
         # Class values.
+        self.continual_pretraining = get_args().continual_pretraining
         self.optimizer = optimizer
 
         self.init_lr = init_lr
@@ -85,14 +87,17 @@ class OptimizerParamScheduler(object):
 
         # Use linear warmup for the initial part.
         if self.lr_warmup_steps > 0 and self.num_steps <= self.lr_warmup_steps:
-            return (
-                self.init_lr
-                + (
-                    (max_lr - self.init_lr)
-                    * float(self.num_steps)
-                    / float(self.lr_warmup_steps)
+            if self.lr_decay_style == "wsd":
+                return (float(self.num_steps) / self.lr_warmup_steps) * max_lr
+            else:
+                return (
+                    self.init_lr
+                    + (
+                        (max_lr - self.init_lr)
+                        * float(self.num_steps)
+                        / float(self.lr_warmup_steps)
+                    )
                 )
-            )
 
         # If the learning rate is constant, just return the initial value.
         if self.lr_decay_style == 'constant':
@@ -120,6 +125,14 @@ class OptimizerParamScheduler(object):
             coeff = (1.0 - decay_ratio)
         elif self.lr_decay_style == 'cosine':
             coeff = 0.5 * (math.cos(math.pi * decay_ratio) + 1.0)
+        elif self.lr_decay_style == "wsd":
+            if self.continual_pretraining:
+                coeff = (1.0 - decay_ratio)
+            else: 
+                if self.num_steps < self.lr_decay_steps:
+                    return max_lr
+                else:
+                    coeff = (1.0 - decay_ratio)
         else:
             raise Exception('{} decay style is not supported.'.format(
                 self.lr_decay_style))
