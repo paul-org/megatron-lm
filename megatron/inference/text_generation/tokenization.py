@@ -29,10 +29,13 @@ def detokenize_generations(tokens_gpu_tensor,
             for token in sequence_tokens:
                 if args.tokenizer_type in ['SentencePieceTokenizer',
                                            'GPTSentencePieceTokenizer',
-                                           'Llama2Tokenizer']:
+                                           'Llama2Tokenizer',
+                                           'MistralTokenizer']:
                     word = tokenizer.decoder[token]
                 elif args.tokenizer_type == "HFTokenizer":
                     word = tokenizer.inv_vocab[token]
+                elif args.tokenizer_type == 'Llama3Tokenizer':
+                    word = tokenizer.decode([token])
                 elif args.tokenizer_type == 'NullTokenizer':
                     word = str(token)
                 else:
