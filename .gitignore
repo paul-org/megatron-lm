@@ -18,21 +18,16 @@ Pipfile
 /pip
 
 # logs
-/checkpoints
-/enroot_image
-/idx
-/tensorboard
+checkpoints/
+enroot_image/
+idx/
+mlruns/
+mmap/
 outputs/
 result/
 samples/
-mmap/
+tensorboard/
 *.out
-
-# ppl related files
-2022.12.15_bbpe_json/
-2022.12.15_ppl_test/
-ppl_results/
-ppl_results_ms/
 
 # settings
 .devcontainer
