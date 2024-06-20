@@ -128,7 +128,7 @@ class OptimizerParamScheduler(object):
         elif self.lr_decay_style == "wsd":
             if self.continual_pretraining:
                 coeff = (1.0 - decay_ratio)
-            else: 
+            else:
                 if self.num_steps < self.lr_decay_steps:
                     return max_lr
                 else:

@@ -70,12 +70,13 @@ def build_indexed_dataset(prefix, ppl_num_samples, config):
     num_of_documents = len(indexed_dataset)
     documents = np.arange(0, num_of_documents, step=1, dtype=np.int32)
     ppl_dataset = GPTDataset(
-                indexed_dataset,
-                documents,
-                ppl_num_samples,
-                Split.test,
-                config
-            )
+        indexed_dataset,
+        None,
+        documents,
+        ppl_num_samples,
+        Split.test,
+        config
+    )
 
     return ppl_dataset
 
