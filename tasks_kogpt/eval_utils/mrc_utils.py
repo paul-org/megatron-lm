@@ -20,9 +20,9 @@ from megatron.inference.text_generation import generate
 
 from torch.nn.parallel.distributed import DistributedDataParallel as torchDDP
 from megatron.core.distributed import DistributedDataParallel as DDP
+from megatron.inference.text_generation.forward_step import ForwardStep
 from megatron.legacy.model import Float16Module
 from megatron.training.utils import unwrap_model
-from megatron.inference.text_generation.forward_step import ForwardStep
 
 
 NORMALIZE_CHAR_PATTERN = re.compile(r"[\'\"《》<>〈〉]\(\)\‘\’")
