@@ -161,7 +161,6 @@ def pretrain(train_valid_test_dataset_provider,
              forward_step_func,
              process_non_loss_data_func=None,
              extra_args_provider=None,
-             ppl_datasets_provider=None,
              args_defaults={}):
     """Main training program.
 
@@ -186,8 +185,6 @@ def pretrain(train_valid_test_dataset_provider,
             network. It can be used for dumping output tensors (e.g images) to
             tensorboard. It takes `collected data`(list of tensors),
             `current iteration index` and `tensorboard writer` as arguments.
-        ppl_datasets_provider: a function that takes the size of ppl dataset
-            and returns `ppl` datasets.
         extra_args_provider: a function that takes a parser and adds arguments
             to it. It is used for programs to add their own arguments.
         args_defaults: a dictionary from argument-name to argument-value. It
@@ -266,7 +263,7 @@ def pretrain(train_valid_test_dataset_provider,
     ppl_data_iterators = None
     if args.ppl_data_path:
         timers('ppl-data-iterators-setup', log_level=0).start(barrier=True)
-        ppl_data_iterators = build_ppl_data_iterator(ppl_datasets_provider)
+        ppl_data_iterators = build_ppl_data_iterator()
         timers('ppl-data-iterators-setup').stop()
         print_datetime('after ppl dataloaders are built')
 
@@ -1141,13 +1138,28 @@ def train(forward_step_func, model, optimizer, opt_param_scheduler,
                 optimizer.enable_pre_hook()
             timers('interval-time', log_level=0).start(barrier=True)
 
-            if args.ppl_data_path and iteration % args.ppl_eval_interval == 0:
-                timers('eval-ppl', log_level=0).start()
-                evaluate_and_print_results_for_ppl(prefix, forward_step_func,
-                                                   ppl_data_iterators, model,
-                                                   iteration, config, 20, False)
-                timers('eval-ppl').stop(barrier=True)
-                timers.log(['eval-ppl'])
+        # PPL evaluation (SKT)
+        if args.ppl_eval_interval and iteration % args.ppl_eval_interval == 0 and \
+           args.do_valid:
+            timers('interval-time').stop()
+            if args.use_distributed_optimizer and args.overlap_param_gather:
+                optimizer.disable_pre_hook()
+            if args.manual_gc and args.manual_gc_eval:
+                # Collect all objects.
+                gc.collect()
+            prefix = 'iteration {}'.format(iteration)
+            timers('eval-ppl', log_level=0).start(barrier=True)
+            evaluate_and_print_results_for_ppl(prefix, forward_step_func,
+                                               ppl_data_iterators, model,
+                                               iteration, process_non_loss_data_func,
+                                               config, False)
+            timers('eval-ppl').stop(barrier=True)
+            if args.manual_gc and args.manual_gc_eval:
+                # Collect only the objects created and used in evaluation.
+                gc.collect(generation=0)
+            if args.use_distributed_optimizer and args.overlap_param_gather:
+                optimizer.enable_pre_hook()
+            timers('interval-time', log_level=0).start(barrier=True)
 
         # Checkpointing
         saved_checkpoint = False
@@ -1396,35 +1408,37 @@ def evaluate_and_print_results(prefix, forward_step_func,
     print_rank_last('-' * length)
 
 
-def evaluate_and_print_results_for_ppl(
-    prefix,
-    forward_step_func,
-    data_iterator_list,
-    model,
-    iteration,
-    config,
-    ppl_cross_entropy_max=20,
-    verbose=False,
-):
+def evaluate_and_print_results_for_ppl(prefix, forward_step_func,
+                                       data_iterator_list, model,
+                                       iteration, process_non_loss_data_func, config,
+                                       verbose=False, write_to_tensorboard=True):
+    assert data_iterator_list is not None, \
+        "ERROR: no data iterator for ppl evaluation"
+
     """Helper function to evaluate and dump results on screen."""
     args = get_args()
-    writer = get_tensorboard_writer()
-    logs = []
-    length = 0
-
-    if not data_iterator_list:
-        data_iterator_list = [(i.split("/")[-1], None) for i in args.ppl_data_path]
+    if write_to_tensorboard:
+        writer = get_tensorboard_writer()
+    else:
+        writer = None
 
     # Save consumed valid samples. This will be restored after ppl evaluation
     original_consumed_valid_samples = args.consumed_valid_samples
 
+    logs = []
     for ppl_ds_name, data_iterator in data_iterator_list:
-        total_loss_dict, _, _ = evaluate(
-            forward_step_func, data_iterator, model, None, config, verbose
+        total_loss_dict, _, timelimit = evaluate(
+            forward_step_func, data_iterator, model, process_non_loss_data_func, config, verbose
         )
+        # Timelimit hit during evaluation
+        if timelimit:
+            print_rank_last(f"hit timelimit during ppl evaluation for {ppl_ds_name}")
+            continue
+
         string = " {} : validation loss at {} | ".format(ppl_ds_name, prefix)
         for key in total_loss_dict:
             string += "{} value: {:.6E} | ".format(key, total_loss_dict[key].item())
+            ppl_cross_entropy_max = 20
             ppl = math.exp(min(ppl_cross_entropy_max, total_loss_dict[key].item()))
             string += "{} PPL: {:.6E} | ".format(key, ppl)
             if writer and is_last_rank():
