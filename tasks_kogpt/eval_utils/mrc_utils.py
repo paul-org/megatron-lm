@@ -20,8 +20,10 @@ from megatron.inference.text_generation import generate
 
 from torch.nn.parallel.distributed import DistributedDataParallel as torchDDP
 from megatron.core.distributed import DistributedDataParallel as DDP
+from megatron.inference.text_generation.forward_step import ForwardStep
 from megatron.legacy.model import Float16Module
 from megatron.training.utils import unwrap_model
+
 
 NORMALIZE_CHAR_PATTERN = re.compile(r"[\'\"《》<>〈〉]\(\)\‘\’")
 PUNCTUATION_SET = set(string.punctuation)
@@ -165,7 +167,7 @@ def calculate_squad_correct_answers(name, model, dataloader, epoch):
         ):
             # batch text generation with greedy decoding
             generated = generate(
-                unwrapped_eval_model, batch["context"], out_seq_length, top_k_sampling=1
+                unwrapped_eval_model, ForwardStep, prompts=batch["context"], tokens_to_generate=out_seq_length, top_k_sampling=1
             )
 
             # decoding
