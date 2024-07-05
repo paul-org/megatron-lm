@@ -27,6 +27,7 @@ outputs/
 result/
 samples/
 tensorboard/
+test_trainer/
 *.out
 
 # settings

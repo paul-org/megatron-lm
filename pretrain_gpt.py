@@ -27,7 +27,6 @@ from megatron.training.utils import (
 )
 from megatron.training.arguments import core_transformer_config_from_args
 from megatron.training.yaml_arguments import core_transformer_config_from_yaml
-from megatron.training.utils_skt import build_ppl_datasets
 from megatron.core.models.gpt.gpt_layer_specs import (
     get_gpt_layer_local_spec,
     get_gpt_layer_with_transformer_engine_spec,
@@ -241,27 +240,6 @@ def train_valid_test_datasets_provider(train_val_test_num_samples):
     return train_ds, valid_ds, test_ds
 
 
-def ppl_datasets_provider(num_samples):
-    """Build a list of ppl datasets.
-
-    Args:
-        num_samples: number of samples per PPL dataset
-    """
-    args = get_args()
-
-    print_rank_0("> building ppl datasets for GPT ...")
-
-    ppl_datasets = build_ppl_datasets(
-        args.ppl_data_path,
-        num_samples,
-        core_gpt_dataset_config_from_args(args)
-    )
-
-    print_rank_0("> finished creating evaluation ppl datasets ...")
-
-    return ppl_datasets
-
-
 if __name__ == "__main__":
 
     # Temporary for transition to core datasets
@@ -272,6 +250,5 @@ if __name__ == "__main__":
         model_provider,
         ModelType.encoder_or_decoder,
         forward_step,
-        ppl_datasets_provider=ppl_datasets_provider,
         args_defaults={'tokenizer_type': 'GPT2BPETokenizer'},
     )
