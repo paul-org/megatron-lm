@@ -1416,7 +1416,7 @@ def _add_validation_args(parser):
                        help='Interval between running evaluation on '
                        'validation set.')
     # SKT setting
-    group.add_argument('--ppl-eval-interval', type=int, default=10000,
+    group.add_argument('--ppl-eval-interval', type=int, default=None,
                        help='Interval between running ppl evaluation on '
                        'validation set. Should be a multiple of eval-interval')
     group.add_argument("--test-mode", action="store_true", help='Run all real-time test alongside the experiment.')
