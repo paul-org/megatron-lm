@@ -261,7 +261,7 @@ def pretrain(train_valid_test_dataset_provider,
     # SKT custom settings
     # PPL data
     ppl_data_iterators = None
-    if args.ppl_data_path:
+    if args.ppl_data_path and args.ppl_eval_interval:
         timers('ppl-data-iterators-setup', log_level=0).start(barrier=True)
         ppl_data_iterators = build_ppl_data_iterator()
         timers('ppl-data-iterators-setup').stop()
