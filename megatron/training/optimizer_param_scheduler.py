@@ -17,7 +17,7 @@ class OptimizerParamScheduler(object):
                  override_opt_param_scheduler=False):
 
         # Class values.
-        self.continual_pretraining = get_args().continual_pretraining
+        self.continual_pretraining = get_args().continual_pretraining  # SKT
         self.optimizer = optimizer
 
         self.init_lr = init_lr
@@ -32,6 +32,8 @@ class OptimizerParamScheduler(object):
         self.lr_decay_steps = lr_decay_steps
         assert self.lr_decay_steps > 0
         assert self.lr_warmup_steps < self.lr_decay_steps
+
+        self.total_steps = get_args().train_iters  # SKT
 
         self.lr_decay_style = lr_decay_style
 
@@ -132,6 +134,8 @@ class OptimizerParamScheduler(object):
                 if self.num_steps < self.lr_decay_steps:
                     return max_lr
                 else:
+                    decay_ratio = float(self.num_steps - self.lr_decay_steps) / float(self.total_steps - self.lr_decay_steps)
+                    assert 0.0 <= decay_ratio <= 1.0
                     coeff = (1.0 - decay_ratio)
         else:
             raise Exception('{} decay style is not supported.'.format(
