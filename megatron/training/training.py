@@ -14,7 +14,6 @@ from .log_handler import CustomHandler
 logging.basicConfig(handlers=[CustomHandler()], level=logging.INFO)
 from .theoretical_memory_usage import report_theoretical_memory
 import time
-
 # The earliest we can measure the start time.
 _TRAIN_START_TIME = time.time()
 import torch
@@ -38,7 +37,7 @@ from megatron.core.transformer.moe.moe_utils import track_moe_metrics
 from megatron.core.pipeline_parallel import get_forward_backward_func
 
 from megatron.training.logger import MLFlowLogger
-from megatron.training.utils_skt import build_ppl_data_iterator, save_settings
+from megatron.training.utils_skt import save_settings
 
 from .async_utils import maybe_finalize_async_save
 from .utils import (
@@ -257,15 +256,6 @@ def pretrain(train_valid_test_dataset_provider,
                 train_valid_test_dataset_provider)
     timers('train/valid/test-data-iterators-setup').stop()
     print_datetime('after dataloaders are built')
-
-    # SKT custom settings
-    # PPL data
-    ppl_data_iterators = None
-    if args.ppl_data_path and args.ppl_eval_interval:
-        timers('ppl-data-iterators-setup', log_level=0).start(barrier=True)
-        ppl_data_iterators = build_ppl_data_iterator()
-        timers('ppl-data-iterators-setup').stop()
-        print_datetime('after ppl dataloaders are built')
 
     if is_last_rank():
         save_settings(args)
@@ -1138,29 +1128,6 @@ def train(forward_step_func, model, optimizer, opt_param_scheduler,
                 optimizer.enable_pre_hook()
             timers('interval-time', log_level=0).start(barrier=True)
 
-        # PPL evaluation (SKT)
-        if args.ppl_eval_interval and iteration % args.ppl_eval_interval == 0 and \
-           args.do_valid:
-            timers('interval-time').stop()
-            if args.use_distributed_optimizer and args.overlap_param_gather:
-                optimizer.disable_pre_hook()
-            if args.manual_gc and args.manual_gc_eval:
-                # Collect all objects.
-                gc.collect()
-            prefix = 'iteration {}'.format(iteration)
-            timers('eval-ppl', log_level=0).start(barrier=True)
-            evaluate_and_print_results_for_ppl(prefix, forward_step_func,
-                                               ppl_data_iterators, model,
-                                               iteration, process_non_loss_data_func,
-                                               config, False)
-            timers('eval-ppl').stop(barrier=True)
-            if args.manual_gc and args.manual_gc_eval:
-                # Collect only the objects created and used in evaluation.
-                gc.collect(generation=0)
-            if args.use_distributed_optimizer and args.overlap_param_gather:
-                optimizer.enable_pre_hook()
-            timers('interval-time', log_level=0).start(barrier=True)
-
         # Checkpointing
         saved_checkpoint = False
         if args.exit_signal_handler:
@@ -1406,76 +1373,6 @@ def evaluate_and_print_results(prefix, forward_step_func,
     print_rank_last('-' * length)
     print_rank_last(string)
     print_rank_last('-' * length)
-
-
-def evaluate_and_print_results_for_ppl(prefix, forward_step_func,
-                                       data_iterator_list, model,
-                                       iteration, process_non_loss_data_func, config,
-                                       verbose=False, write_to_tensorboard=True):
-    assert data_iterator_list is not None, \
-        "ERROR: no data iterator for ppl evaluation"
-
-    """Helper function to evaluate and dump results on screen."""
-    args = get_args()
-    if write_to_tensorboard:
-        writer = get_tensorboard_writer()
-    else:
-        writer = None
-
-    # Save consumed valid samples. This will be restored after ppl evaluation
-    original_consumed_valid_samples = args.consumed_valid_samples
-
-    logs = []
-    for ppl_ds_name, data_iterator in data_iterator_list:
-        total_loss_dict, _, timelimit = evaluate(
-            forward_step_func, data_iterator, model, process_non_loss_data_func, config, verbose
-        )
-        # Timelimit hit during evaluation
-        if timelimit:
-            print_rank_last(f"hit timelimit during ppl evaluation for {ppl_ds_name}")
-            continue
-
-        string = " {} : validation loss at {} | ".format(ppl_ds_name, prefix)
-        for key in total_loss_dict:
-            string += "{} value: {:.6E} | ".format(key, total_loss_dict[key].item())
-            ppl_cross_entropy_max = 20
-            ppl = math.exp(min(ppl_cross_entropy_max, total_loss_dict[key].item()))
-            string += "{} PPL: {:.6E} | ".format(key, ppl)
-            if writer and is_last_rank():
-                writer.add_scalar(
-                    "PPL Corpus/{}| {} value-validation".format(ppl_ds_name, key),
-                    total_loss_dict[key].item(),
-                    iteration,
-                )
-                writer.add_scalar(
-                    "PPL Corpus/{}| {} ppl-validation".format(ppl_ds_name, key),
-                    ppl,
-                    iteration,
-                )
-                writer.add_scalar(
-                    "PPL Corpus/{}| {} value-validation vs samples".format(
-                        ppl_ds_name, key
-                    ),
-                    total_loss_dict[key].item(),
-                    args.consumed_train_samples,
-                )
-                writer.add_scalar(
-                    "PPL Corpus/{}| {} ppl-validation vs samples".format(
-                        ppl_ds_name, key
-                    ),
-                    ppl,
-                    args.consumed_train_samples,
-                )
-        logs.append(string)
-
-    # Restore consumed valid samples
-    args.consumed_valid_samples = original_consumed_valid_samples
-
-    length = len(string) + 1
-    print_rank_last("-" * length)
-    print_rank_last("[PPL Dataset Evaluation]")
-    print_rank_last("\n".join(logs))
-    print_rank_last("-" * length)
 
 
 def cyclic_iter(iter):
