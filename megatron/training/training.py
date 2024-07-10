@@ -287,7 +287,6 @@ def pretrain(train_valid_test_dataset_provider,
                 forward_step_func,
                 model, optimizer, opt_param_scheduler,
                 train_data_iterator, valid_data_iterator,
-                ppl_data_iterators,
                 process_non_loss_data_func, config, checkpointing_context)
 
         print_datetime('after training is done')
@@ -916,7 +915,6 @@ def save_checkpoint_and_time(iteration, model, optimizer, opt_param_scheduler,
 
 def train(forward_step_func, model, optimizer, opt_param_scheduler,
           train_data_iterator, valid_data_iterator,
-          ppl_data_iterators,
           process_non_loss_data_func, config, checkpointing_context):
     """Train the model function."""
     args = get_args()

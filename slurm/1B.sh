@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH --job-name=1.3B
-#SBATCH --nodes=64
+#SBATCH --nodes=60
 #SBATCH --cpus-per-task=16
 #SBATCH --gpus-per-node=8
 #SBATCH --ntasks-per-node=8
@@ -19,17 +19,16 @@ options=" \
     --num-layers 24 \
     --hidden-size 2048 \
     --num-attention-heads 16 \
-    --seq-length 2048 \
-    --max-position-embeddings 2048 \
-    --position-embedding-type learned_absolute \
+    --seq-length 4096 \
+    --max-position-embeddings 4096 \
+    --position-embedding-type rope \
     --micro-batch-size 2 \
-    --global-batch-size 4096 \
-    --rampup-batch-size 1024 1024 $RAMPUP_SAMPLES \
+    --global-batch-size 960 \
     --train-samples $TRAIN_SAMPLES \
     --lr-decay-samples $LR_DECAY_SAMPLES \
     --lr-warmup-fraction 0.01 \
-    --lr 2.0e-4 \
-    --min-lr 2.0e-5 \
+    --lr 3.0e-4 \
+    --min-lr 3.0e-5 \
     --lr-decay-style cosine \
     --log-interval 100 \
     --eval-iters 100 \
@@ -40,16 +39,17 @@ options=" \
     --tokenizer-type HFTokenizer \
     --vocab-file $TOK_PATH \
     --data-cache-path $IDX_PATH \
-    --save-interval 10000 \
-    --save $CHECKPOINT_PATH \
-    --save-settings-path $CHECKPOINT_PATH/settings.json \
     --load $CHECKPOINT_PATH \
-    --split 949,50,1 \
+    --save $CHECKPOINT_PATH \
+    --save-interval 10000 \
+    --save-settings-path $CHECKPOINT_PATH/settings.json \
+    --split 990,8,2 \
     --clip-grad 1.0 \
     --weight-decay 0.1 \
     --adam-beta2 0.95 \
     --init-method-std 0.014 \
     --tensorboard-dir $TENSORBOARD_PATH \
+    --transformer-impl local \
     --log-validation-ppl-to-tensorboard \
     --attention-softmax-in-fp32 \
     --bf16 \
