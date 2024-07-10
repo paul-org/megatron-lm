@@ -1,4 +1,4 @@
-TOK_PATH=/t1data/project/tokenizers/bbpe_100k_231018
+TOK_PATH=/t1data/project/tokenizers/bbpe_100k_240620
 
 TRAIN_SAMPLES=374517692
 LR_DECAY_SAMPLES=318340038
