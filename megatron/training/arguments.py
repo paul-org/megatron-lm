@@ -531,12 +531,6 @@ def validate_args(args, defaults={}):
         assert args.context_parallel_size * args.expert_model_parallel_size <= 1, \
             "context_parallel and expert_model_parallel can't be used with tp-pp-dp mapping."
 
-    # SKT custom assert
-    if args.lr_decay_style == "wsd":
-        if not args.continual_pretraining:
-            assert args.lr_decay_samples is None, \
-                '--lr-decay-samples should be None when lr-decay-style is "wsd".'
-
     # Deterministic mode
     if args.deterministic_mode:
         assert not args.use_flash_attn, 'Flash attention can not be used in deterministic mode.'

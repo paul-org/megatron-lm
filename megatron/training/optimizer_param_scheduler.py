@@ -33,8 +33,6 @@ class OptimizerParamScheduler(object):
         assert self.lr_decay_steps > 0
         assert self.lr_warmup_steps < self.lr_decay_steps
 
-        self.total_steps = get_args().train_iters  # SKT
-
         self.lr_decay_style = lr_decay_style
 
         self.start_wd = start_wd
@@ -106,7 +104,8 @@ class OptimizerParamScheduler(object):
             return max_lr
 
         # For any steps larger than `self.lr_decay_steps`, use `min_lr`.
-        if self.num_steps > self.lr_decay_steps:
+        # except for wsd pretraining
+        if self.num_steps > self.lr_decay_steps and (self.lr_decay_style != 'wsd' or self.continual_pretraining):
             return min_lr
 
         # If we are done with the warmup period, use the decay style.
@@ -118,7 +117,10 @@ class OptimizerParamScheduler(object):
 
         num_steps_ = self.num_steps - self.lr_warmup_steps
         decay_steps_ = self.lr_decay_steps - self.lr_warmup_steps
-        decay_ratio = float(num_steps_) / float(decay_steps_)
+        if self.lr_decay_style != 'wsd' or self.continual_pretraining:
+            decay_ratio = float(num_steps_) / float(decay_steps_)
+        else:
+            decay_ratio = float(self.num_steps - self.lr_decay_steps) / float(self.wd_incr_steps - self.lr_decay_steps)
         assert decay_ratio >= 0.0
         assert decay_ratio <= 1.0
         delta_lr = max_lr - min_lr
@@ -128,15 +130,10 @@ class OptimizerParamScheduler(object):
         elif self.lr_decay_style == 'cosine':
             coeff = 0.5 * (math.cos(math.pi * decay_ratio) + 1.0)
         elif self.lr_decay_style == "wsd":
-            if self.continual_pretraining:
+            if self.num_steps > self.lr_decay_steps or self.continual_pretraining:
                 coeff = (1.0 - decay_ratio)
             else:
-                if self.num_steps < self.lr_decay_steps:
-                    return max_lr
-                else:
-                    decay_ratio = float(self.num_steps - self.lr_decay_steps) / float(self.total_steps - self.lr_decay_steps)
-                    assert 0.0 <= decay_ratio <= 1.0
-                    coeff = (1.0 - decay_ratio)
+                return max_lr
         else:
             raise Exception('{} decay style is not supported.'.format(
                 self.lr_decay_style))
