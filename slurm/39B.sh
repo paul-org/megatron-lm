@@ -34,11 +34,9 @@ options=" \
     --log-interval 10 \
     --eval-iters 10 \
     --eval-interval 1000 \
-    --ppl-eval-interval 10000 \
     --reset-attention-mask \
     --reset-position-ids \
     --data-path $TRAIN_DATASET_PATH \
-    --ppl-data-path $PPL_DATASET_PATH \
     --tokenizer-type HFTokenizer \
     --vocab-file $TOK_PATH \
     --data-cache-path $IDX_PATH \
@@ -52,6 +50,7 @@ options=" \
     --adam-beta2 0.95 \
     --init-method-std 0.007 \
     --tensorboard-dir $TENSORBOARD_PATH \
+    --transformer-impl local \
     --log-validation-ppl-to-tensorboard \
     --attention-softmax-in-fp32 \
     --bf16 \

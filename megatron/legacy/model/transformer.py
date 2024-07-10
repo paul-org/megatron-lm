@@ -1584,6 +1584,7 @@ class ParallelTransformer(MegatronModule):
                     kv_channels=config.kv_channels,
                     self_attn_mask_type=self_attn_mask_type.name,
                     tp_group=mpu.get_tensor_model_parallel_group() if mpu.is_initialized() else None,
+                    tp_size=mpu.get_tensor_model_parallel_world_size(),
                     get_rng_state_tracker=tensor_parallel.get_cuda_rng_tracker if mpu.is_initialized() else None,
                     fuse_wgrad_accumulation=config.gradient_accumulation_fusion,
                     seq_length=args.seq_length,
