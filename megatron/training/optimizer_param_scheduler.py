@@ -121,7 +121,11 @@ class OptimizerParamScheduler(object):
             decay_ratio = float(num_steps_) / float(decay_steps_)
         else:
             total_steps_ = self.wd_incr_steps - self.lr_warmup_steps
-            decay_ratio = max(float(num_steps_ - decay_steps_) / float(total_steps_ - decay_steps_), 0.0)
+            # In other schedulers, the LR decrease ends at decay_steps_, but in the WSD scheduler, the LR starts to decrease from decay_steps_.
+            if total_steps_ == decay_steps_:
+                decay_ratio = 0.0
+            else:
+                decay_ratio = max(float(num_steps_ - decay_steps_) / float(total_steps_ - decay_steps_), 0.0)
         assert decay_ratio >= 0.0
         assert decay_ratio <= 1.0
         delta_lr = max_lr - min_lr
