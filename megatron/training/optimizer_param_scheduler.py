@@ -87,7 +87,7 @@ class OptimizerParamScheduler(object):
 
         # Use linear warmup for the initial part.
         if self.lr_warmup_steps > 0 and self.num_steps <= self.lr_warmup_steps:
-            if self.lr_decay_style == "wsd":
+            if self.lr_decay_style.startswith('wsd'):
                 return (float(self.num_steps) / self.lr_warmup_steps) * max_lr
             else:
                 return (
@@ -105,7 +105,7 @@ class OptimizerParamScheduler(object):
 
         # For any steps larger than `self.lr_decay_steps`, use `min_lr`.
         # except for wsd pretraining
-        if self.num_steps > self.lr_decay_steps and (self.lr_decay_style != 'wsd' or self.continual_pretraining):
+        if self.num_steps > self.lr_decay_steps and (not self.lr_decay_style.startswith('wsd') or self.continual_pretraining):
             return min_lr
 
         # If we are done with the warmup period, use the decay style.
@@ -117,7 +117,7 @@ class OptimizerParamScheduler(object):
 
         num_steps_ = self.num_steps - self.lr_warmup_steps
         decay_steps_ = self.lr_decay_steps - self.lr_warmup_steps
-        if self.lr_decay_style != 'wsd' or self.continual_pretraining:
+        if not self.lr_decay_style.startswith('wsd') or self.continual_pretraining:
             decay_ratio = float(num_steps_) / float(decay_steps_)
         else:
             total_steps_ = self.wd_incr_steps - self.lr_warmup_steps
@@ -126,11 +126,13 @@ class OptimizerParamScheduler(object):
                 decay_ratio = 0.0
             else:
                 decay_ratio = max(float(num_steps_ - decay_steps_) / float(total_steps_ - decay_steps_), 0.0)
+            if self.lr_decay_style == 'wsd-inv-sqrt-decay':
+                decay_ratio **= 0.5
         assert decay_ratio >= 0.0
         assert decay_ratio <= 1.0
         delta_lr = max_lr - min_lr
 
-        if self.lr_decay_style in ['linear', 'wsd']:
+        if self.lr_decay_style in ['linear', 'wsd-linear-decay', 'wsd-inv-sqrt-decay']:
             coeff = (1.0 - decay_ratio)
         elif self.lr_decay_style == 'cosine':
             coeff = 0.5 * (math.cos(math.pi * decay_ratio) + 1.0)
