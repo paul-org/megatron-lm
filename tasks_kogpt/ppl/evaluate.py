@@ -8,17 +8,18 @@ import math
 from pathlib import Path
 
 import torch
-
+import megatron.legacy.model
 from megatron.training import get_args
 from megatron.training.utils import print_rank_0, is_last_rank
 from megatron.training import get_tokenizer
 from megatron.training.checkpointing import load_checkpoint
 from megatron.core import parallel_state, tensor_parallel
-from megatron.legacy.model import GPTModel
 from megatron.training import get_model
 from megatron.training.utils import get_ltor_masks_and_position_ids, unwrap_model
 from megatron.core.pipeline_parallel.p2p_communication import recv_forward, send_forward
+from megatron.core.transformer.spec_utils import import_module
 from megatron.training.arguments import core_transformer_config_from_args
+from megatron.training.yaml_arguments import core_transformer_config_from_yaml
 from tasks_kogpt.finetune_utils import build_data_loader
 
 from .datasets import build_dataset
@@ -26,7 +27,12 @@ from .datasets import build_dataset
 # These are needed to unwrap the model, would be nice to put these in megatron.utils if possible?
 from torch.nn.parallel.distributed import DistributedDataParallel as torchDDP
 from megatron.core.distributed import DistributedDataParallel as DDP
+from megatron.core.models.gpt import GPTModel
 from megatron.legacy.model import Float16Module
+from megatron.core.models.gpt.gpt_layer_specs import (
+    get_gpt_layer_local_spec,
+    get_gpt_layer_with_transformer_engine_spec,
+)
 
 
 def write_rank_0(message, file):
@@ -57,8 +63,16 @@ def get_model_provider(eval_metric):
 
     def model_provider(pre_process=True, post_process=True):
         """Build the model."""
+        args = get_args()
+        use_te = args.transformer_impl == "transformer_engine"
 
-        config = core_transformer_config_from_args(get_args())
+        print_rank_0('building GPT model ...')
+        # Experimental loading arguments from yaml
+        if args.yaml_cfg is not None:
+            config = core_transformer_config_from_yaml(args, "language_model")
+        else:
+            config = core_transformer_config_from_args(args)
+
 
         if eval_metric == "loss":
             parallel_output = True
@@ -71,15 +85,44 @@ def get_model_provider(eval_metric):
             )
 
         print_rank_0("building GPT model ...")
-        model = GPTModel(
-            config=config,
-            num_tokentypes=0,
-            parallel_output=parallel_output,
-            pre_process=pre_process,
-            post_process=post_process,
-        )
+        if args.use_mcore_models:
+            if args.spec is not None:
+                transformer_layer_spec = import_module(args.spec)
+            else:
+                if use_te:
+                    transformer_layer_spec = get_gpt_layer_with_transformer_engine_spec(args.num_experts, args.moe_grouped_gemm, args.qk_layernorm)
+                else:
+                    transformer_layer_spec = get_gpt_layer_local_spec(args.num_experts, args.moe_grouped_gemm, args.qk_layernorm)
+
+            model = GPTModel(
+                config=config,
+                transformer_layer_spec=transformer_layer_spec,
+                vocab_size=args.padded_vocab_size,
+                max_sequence_length=args.max_position_embeddings,
+                pre_process=pre_process,
+                post_process=post_process,
+                fp16_lm_cross_entropy=args.fp16_lm_cross_entropy,
+                parallel_output=parallel_output,
+                share_embeddings_and_output_weights=not args.untie_embeddings_and_output_weights,
+                position_embedding_type=args.position_embedding_type,
+                rotary_percent=args.rotary_percent,
+                rotary_base=args.rotary_base,
+            )
+        else:
+            assert (
+                args.context_parallel_size == 1
+            ), "Context parallelism is only supported with Megatron Core!"
+
+            model = megatron.legacy.model.GPTModel(
+                config,
+                num_tokentypes=0,
+                parallel_output=parallel_output,
+                pre_process=pre_process,
+                post_process=post_process,
+            )
 
         return model
+
 
     return model_provider
 
