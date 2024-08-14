@@ -3,7 +3,7 @@
 import torch
 
 
-from megatron.training import get_tokenizer, get_args
+from megatron.training import get_args, get_tokenizer
 from .communication import broadcast_int_list, broadcast_tensor
 
 
@@ -12,8 +12,8 @@ def detokenize_generations(tokens_gpu_tensor,
                            return_segments):
     """Detokenize the generated tokens."""
 
-    tokenizer = get_tokenizer()
     args = get_args()
+    tokenizer = get_tokenizer()
     prompts_plus_generations = []
     if return_segments:
         prompts_plus_generations_segments = []
@@ -29,12 +29,12 @@ def detokenize_generations(tokens_gpu_tensor,
             for token in sequence_tokens:
                 if args.tokenizer_type in ['SentencePieceTokenizer',
                                            'GPTSentencePieceTokenizer',
-                                           'Llama2Tokenizer',
-                                           'MistralTokenizer']:
+                                           'HuggingFaceTokenizer',
+                                           'Llama2Tokenizer']:
                     word = tokenizer.decoder[token]
-                elif args.tokenizer_type == "HFTokenizer":
-                    word = tokenizer.inv_vocab[token]
-                elif args.tokenizer_type == 'Llama3Tokenizer':
+                elif args.tokenizer_type == 'TikTokenizer':
+                    word = tokenizer.detokenize([token])
+                elif args.tokenizer_type in ['Llama3Tokenizer', 'MistralTokenizer']:
                     word = tokenizer.decode([token])
                 elif args.tokenizer_type == 'NullTokenizer':
                     word = str(token)
@@ -98,8 +98,18 @@ def _tokenize_prompts_and_batch(prompts, tokens_to_generate, add_BOS):
     """
 
     # Tokenize all the prompts.
+    args = get_args()
     tokenizer = get_tokenizer()
-    if isinstance(prompts[0], str):
+    if hasattr(tokenizer, 'eod'):
+        eod_token = tokenizer.eod
+    elif hasattr(tokenizer, 'eos_id'):
+        eod_token = tokenizer.eos_id
+    else:
+        raise AttributeError('No eod token found in Tokenizer')
+    if add_BOS:
+        prompts_tokens = [[eod_token] + tokenizer.tokenize(prompt)
+                          for prompt in prompts]
+    else:
         prompts_tokens = [tokenizer.tokenize(prompt) for prompt in prompts]
     else: # assume prompts is a list of integer lists
         prompts_tokens = prompts
@@ -131,7 +141,7 @@ def _tokenize_prompts_and_batch(prompts, tokens_to_generate, add_BOS):
                 prompt_length = max(prompt_length - diff_len, 0)
 
             padding_size = min(samples_length, args.max_position_embeddings) - prompt_length
-            prompt_tokens.extend([tokenizer.eod] * padding_size)
+            prompt_tokens.extend([eod_token] * padding_size)
             truncated_prompts_length.append(prompt_length)
         prompts_length = truncated_prompts_length
     if hasattr(args, 'valid_micro_batch_size') and samples_length * args.valid_micro_batch_size > args.max_tokens_to_oom:
@@ -148,14 +158,14 @@ def _tokenize_prompts_and_batch(prompts, tokens_to_generate, add_BOS):
                 prompt_length = max(prompt_length - diff_len, 0)
 
             padding_size = min(samples_length, max_token_len) - prompt_length
-            prompt_tokens.extend([tokenizer.eod] * padding_size)
+            prompt_tokens.extend([eod_token] * padding_size)
             truncated_prompts_length.append(prompt_length)
         prompts_length = truncated_prompts_length
     else:
         # Now update the list of list to be of the same size: samples_length.
         for prompt_tokens, prompt_length in zip(prompts_tokens, prompts_length):
             padding_size = samples_length - prompt_length
-            prompt_tokens.extend([tokenizer.eod] * padding_size)
+            prompt_tokens.extend([eod_token] * padding_size)
 
     # Now we are in a structured format, we can convert to tensors.
     prompts_tokens_tensor = torch.tensor(prompts_tokens, dtype=torch.long, device='cuda')

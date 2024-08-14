@@ -20,8 +20,8 @@ from megatron.training.utils import print_rank_0
 from megatron.training.utils import print_rank_last
 from megatron.training.utils import is_last_rank
 from megatron.training import get_tokenizer
-from megatron.training import get_num_microbatches
 from megatron.core import mpu
+from megatron.core.num_microbatches_calculator import get_num_microbatches
 from megatron.training.logger import MLFlowLogger
 from megatron.core.pipeline_parallel import get_forward_backward_func
 

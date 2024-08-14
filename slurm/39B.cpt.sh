@@ -40,12 +40,12 @@ options=" \
     --reset-attention-mask \
     --reset-position-ids \
     --data-path $TRAIN_DATASET_PATH \
-    --tokenizer-type HFTokenizer \
+    --tokenizer-type HuggingFaceTokenizer \
     --vocab-file $TOK_PATH \
     --data-cache-path $IDX_PATH \
     --save-interval 5000 \
     --save $CHECKPOINT_PATH \
-    --save-settings-path $CHECKPOINT_PATH/settings.json \
+    --config-logger-dir $CHECKPOINT_PATH \
     --load $BASE_CHECKPOINT_PATH \
     --no-load-optim \
     --split 990,8,2 \
@@ -67,7 +67,6 @@ options=" \
     --group-query-attention \
     --num-query-groups 8 \
     --continual-pretraining \
-    --transformer-impl local
     "
 
 run_cmd="$RUN_PREFIX PWD=$PWD python -u ${PWD}/pretrain_gpt.py ${options} $@"

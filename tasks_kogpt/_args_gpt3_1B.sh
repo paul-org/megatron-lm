@@ -45,7 +45,7 @@ ROPE_BASE=10000
 MODEL_ARGS="\
     --pretrained-checkpoint $PRETRAINED_CHECKPOINT \
     $ACTIVATION_CHECKPOINTING_ARGS \
-    --tokenizer-type HFTokenizer \
+    --tokenizer-type HuggingFaceTokenizer \
     --vocab-file $TOKENIZER_PATH \
     --num-layers 24 \
     --hidden-size 2048 \

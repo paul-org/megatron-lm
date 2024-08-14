@@ -7,7 +7,8 @@ import os
 
 import torch
 
-from megatron.training import get_args, get_num_microbatches
+from megatron.training import get_args
+from megatron.core.num_microbatches_calculator import get_num_microbatches
 from megatron.training.arguments import core_transformer_config_from_args
 from megatron.training.utils import print_rank_0
 from megatron.training import get_timers
@@ -27,7 +28,6 @@ from megatron.training.utils import average_losses_across_data_parallel_group
 from megatron.training.utils import calc_params_l2_norm
 from megatron.training.utils import check_adlr_autoresume_termination
 from megatron.training.utils import get_ltor_masks_and_position_ids
-from megatron.training.utils_skt import save_settings
 
 from pretrain_gpt import loss_func as pretrain_gpt_loss_func
 
@@ -386,7 +386,7 @@ def _train(
             # Logging.
             params_norm = None
             if args.log_params_norm:
-                params_norm = calc_params_l2_norm(model)                
+                params_norm = calc_params_l2_norm(model)
             report_memory_flag = training_log(
                 losses_dict,
                 losses_dict_sum,
@@ -438,8 +438,6 @@ def _train(
         # Checkpointing at the end of each epoch.
         if args.save and (not args.save_last_epoch_only or epoch + 1 == args.epochs):
             save_checkpoint(iteration, model, optimizer, lr_scheduler, args.num_floating_point_operations_so_far)
-            if torch.distributed.get_rank() == 0:
-                save_settings(args)
 
         # Callback at the end of each epoch.
         if end_of_epoch_callback is not None:

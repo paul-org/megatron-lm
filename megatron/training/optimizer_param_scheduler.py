@@ -5,7 +5,6 @@
 import math
 
 from .utils import print_rank_0
-from . import get_args
 
 class OptimizerParamScheduler(object):
     """Anneals learning rate and weight decay"""
@@ -14,10 +13,11 @@ class OptimizerParamScheduler(object):
                  lr_warmup_steps, lr_decay_steps, lr_decay_style,
                  start_wd, end_wd, wd_incr_steps, wd_incr_style,
                  use_checkpoint_opt_param_scheduler=True,
-                 override_opt_param_scheduler=False):
+                 override_opt_param_scheduler=False,
+                 wsd_decay_steps=None,
+                 lr_wsd_decay_style=None):
 
         # Class values.
-        self.continual_pretraining = get_args().continual_pretraining  # SKT
         self.optimizer = optimizer
 
         self.init_lr = init_lr
@@ -30,10 +30,14 @@ class OptimizerParamScheduler(object):
         self.lr_warmup_steps = lr_warmup_steps
         self.num_steps = 0
         self.lr_decay_steps = lr_decay_steps
+        self.wsd_decay_steps = wsd_decay_steps
+        self.lr_wsd_decay_style = lr_wsd_decay_style
         assert self.lr_decay_steps > 0
         assert self.lr_warmup_steps < self.lr_decay_steps
 
         self.lr_decay_style = lr_decay_style
+        if self.lr_decay_style == "WSD":
+            assert self.wsd_decay_steps is not None
 
         self.start_wd = start_wd
         self.end_wd = end_wd
@@ -87,25 +91,21 @@ class OptimizerParamScheduler(object):
 
         # Use linear warmup for the initial part.
         if self.lr_warmup_steps > 0 and self.num_steps <= self.lr_warmup_steps:
-            if self.lr_decay_style.startswith('wsd'):
-                return (float(self.num_steps) / self.lr_warmup_steps) * max_lr
-            else:
-                return (
-                    self.init_lr
-                    + (
-                        (max_lr - self.init_lr)
-                        * float(self.num_steps)
-                        / float(self.lr_warmup_steps)
-                    )
+            return (
+                self.init_lr
+                + (
+                    (max_lr - self.init_lr)
+                    * float(self.num_steps)
+                    / float(self.lr_warmup_steps)
                 )
+            )
 
         # If the learning rate is constant, just return the initial value.
         if self.lr_decay_style == 'constant':
             return max_lr
 
         # For any steps larger than `self.lr_decay_steps`, use `min_lr`.
-        # except for wsd pretraining
-        if self.num_steps > self.lr_decay_steps and (not self.lr_decay_style.startswith('wsd') or self.continual_pretraining):
+        if self.num_steps > self.lr_decay_steps:
             return min_lr
 
         # If we are done with the warmup period, use the decay style.
@@ -117,25 +117,28 @@ class OptimizerParamScheduler(object):
 
         num_steps_ = self.num_steps - self.lr_warmup_steps
         decay_steps_ = self.lr_decay_steps - self.lr_warmup_steps
-        if not self.lr_decay_style.startswith('wsd') or self.continual_pretraining:
-            decay_ratio = float(num_steps_) / float(decay_steps_)
-        else:
-            total_steps_ = self.wd_incr_steps - self.lr_warmup_steps
-            # In other schedulers, the LR decrease ends at decay_steps_, but in the WSD scheduler, the LR starts to decrease from decay_steps_.
-            if total_steps_ == decay_steps_:
-                decay_ratio = 0.0
-            else:
-                decay_ratio = max(float(num_steps_ - decay_steps_) / float(total_steps_ - decay_steps_), 0.0)
-            if self.lr_decay_style == 'wsd-inv-sqrt-decay':
-                decay_ratio **= 0.5
+        decay_ratio = float(num_steps_) / float(decay_steps_)
         assert decay_ratio >= 0.0
         assert decay_ratio <= 1.0
         delta_lr = max_lr - min_lr
 
-        if self.lr_decay_style in ['linear', 'wsd-linear-decay', 'wsd-inv-sqrt-decay']:
+        if self.lr_decay_style == 'linear':
             coeff = (1.0 - decay_ratio)
         elif self.lr_decay_style == 'cosine':
             coeff = 0.5 * (math.cos(math.pi * decay_ratio) + 1.0)
+        elif self.lr_decay_style == 'WSD':
+            wsd_anneal_start_ = self.lr_decay_steps - self.wsd_decay_steps
+            if self.num_steps <= wsd_anneal_start_:
+                coeff = 1.0
+            else:
+                wsd_steps = self.num_steps - wsd_anneal_start_
+                wsd_decay_ratio = float(wsd_steps) / float(self.wsd_decay_steps)
+                if self.lr_wsd_decay_style == "linear":
+                    coeff = (1.0 - wsd_decay_ratio)
+                elif self.lr_wsd_decay_style == "cosine":
+                    coeff = 0.5 * (math.cos(math.pi * wsd_decay_ratio) + 1.0)
+                elif self.lr_wsd_decay_style == "exponential":
+                    coeff = ((2.0 * math.pow(0.5, wsd_decay_ratio)) - 1.0)
         else:
             raise Exception('{} decay style is not supported.'.format(
                 self.lr_decay_style))
