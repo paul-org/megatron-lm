@@ -41,7 +41,7 @@ options=" \
     --reset-position-ids \
     --data-path $TRAIN_DATASET_PATH \
     --tokenizer-type HuggingFaceTokenizer \
-    --vocab-file $TOK_PATH \
+    --tokenizer-model $TOK_PATH \
     --data-cache-path $IDX_PATH \
     --save-interval 5000 \
     --save $CHECKPOINT_PATH \

@@ -29,7 +29,7 @@ run_cmd="python $PWD/tools/run_text_generation_server.py \
         --bf16 \
         --micro-batch-size 1 \
         --tokenizer-type HuggingFaceTokenizer \
-        --vocab-file $TOK_PATH \
+        --tokenizer-model $TOK_PATH \
         --temperature 1.0 \
         --top_k 1 \
         --seed 42 \

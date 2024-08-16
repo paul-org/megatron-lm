@@ -47,7 +47,7 @@ MODEL_ARGS="\
     --pretrained-checkpoint $PRETRAINED_CHECKPOINT \
     $ACTIVATION_CHECKPOINTING_ARGS \
     --tokenizer-type HuggingFaceTokenizer \
-    --vocab-file $TOKENIZER_PATH \
+    --tokenizer-model $TOKENIZER_PATH \
     --num-layers 24 \
     --hidden-size 1024 \
     --num-attention-heads 16 \
