@@ -320,8 +320,6 @@ def save_checkpoint(iteration, model, optimizer, opt_param_scheduler, num_floati
 
     # Only rank zero of the data parallel writes to the disk.
     model = unwrap_model(model)
-    if type(model) is not list:
-        model = [model]
 
     # Handle non_persistent_ckpt flag. Besides overwriting `args.save` and
     # `args.use_dist_ckpt`, non-persistent global ckpt requires no additional logic

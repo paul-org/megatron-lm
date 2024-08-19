@@ -7,7 +7,6 @@ from abc import ABC, abstractmethod
 import base64
 import json
 from pathlib import Path
-from transformers import AutoTokenizer
 from typing import Dict, List, Optional
 
 import types
