@@ -40,6 +40,7 @@ options=" \
     --reset-attention-mask \
     --reset-position-ids \
     --data-path $TRAIN_DATASET_PATH \
+    --renormalize-blend-weights \
     --tokenizer-type HuggingFaceTokenizer \
     --tokenizer-model $TOK_PATH \
     --data-cache-path $IDX_PATH \
