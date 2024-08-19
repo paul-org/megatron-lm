@@ -18,7 +18,7 @@ run_cmd="python $PWD/tools/preprocess_data.py \
        --output-prefix $PWD/mmap/train/$o \
        --tokenizer-type HuggingFaceTokenizer \
        --tokenizer-model $TOK_PATH \
-       --workers $SLURM_CPUS_PER_TASK  \
+       --workers $SLURM_CPUS_PER_TASK \
        --partitions 1 \
        --append-eod"
 
@@ -30,3 +30,5 @@ srun -l \
      --container-mounts="/t1data:/t1data,/tmp/enroot-data/user-$UID:/tmp" \
      --output=$LOG_PATH/%j.%x.log \
      sh -c "$run_cmd"
+
+echo "done" $o
