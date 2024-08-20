@@ -326,7 +326,7 @@ def _train(
             ),
             "seed": int(args.seed),
             "seq_length": int(args.seq_length),
-            "vocab_file": os.path.basename(args.vocab_file),
+            "vocab_file": os.path.basename(args.tokenizer_model),
             "padded_vocab_size": int(args.padded_vocab_size),
             "recompute_granularity": args.recompute_granularity,
             "recompute_method": args.recompute_method,

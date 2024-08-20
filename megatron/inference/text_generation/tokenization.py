@@ -106,15 +106,18 @@ def _tokenize_prompts_and_batch(prompts, tokens_to_generate, add_BOS):
         eod_token = tokenizer.eos_id
     else:
         raise AttributeError('No eod token found in Tokenizer')
-    if add_BOS:
-        prompts_tokens = [[eod_token] + tokenizer.tokenize(prompt)
-                          for prompt in prompts]
-    else:
-        prompts_tokens = [tokenizer.tokenize(prompt) for prompt in prompts]
+    
+    if type(prompts[0]) == str:
+        if add_BOS:
+            prompts_tokens = [[eod_token] + tokenizer.tokenize(prompt)
+                            for prompt in prompts]
+        else:
+            prompts_tokens = [tokenizer.tokenize(prompt) for prompt in prompts]
     else: # assume prompts is a list of integer lists
-        prompts_tokens = prompts
-    if add_BOS:
-        prompts_tokens = [[tokenizer.eod] + prompt_token for prompt_token in prompts_tokens]
+        if add_BOS:
+            prompts_tokens = [[tokenizer.eod] + prompt_token for prompt_token in prompts_tokens]
+        else:
+            prompts_tokens = prompts
 
     # Now we have a list of list of tokens which each list has a different
     # size. We want to extend this list to:
