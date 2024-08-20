@@ -85,7 +85,7 @@ def get_model_provider(eval_metric):
             )
 
         print_rank_0("building GPT model ...")
-        if args.use_mcore_models:
+        if not args.use_legacy_models:
             if args.spec is not None:
                 transformer_layer_spec = import_module(args.spec)
             else:
