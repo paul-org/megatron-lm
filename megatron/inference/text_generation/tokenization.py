@@ -111,8 +111,6 @@ def _tokenize_prompts_and_batch(prompts, tokens_to_generate, add_BOS):
                           for prompt in prompts]
     else:
         prompts_tokens = [tokenizer.tokenize(prompt) for prompt in prompts]
-    else: # assume prompts is a list of integer lists
-        prompts_tokens = prompts
     if add_BOS:
         prompts_tokens = [[tokenizer.eod] + prompt_token for prompt_token in prompts_tokens]
 
