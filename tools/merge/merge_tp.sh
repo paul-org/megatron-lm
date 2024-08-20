@@ -13,7 +13,7 @@ MODEL_SIZE=$1
 POST_FIX=$2
 
 MODEL_PATH=$PWD/checkpoints/gpt3_${MODEL_SIZE}_${POST_FIX}
-TOK_MODEL=$(cat $MODEL_PATH/settings.json | jq '.vocab_file' | tr -d '"')
+TOK_MODEL=$(cat $MODEL_PATH/settings.json | jq '.tokenizer_model' | tr -d '"')
 if [ -d ${MODEL_PATH}/pp_merged ]; then
     CHECKPOINT_PATH=${MODEL_PATH}/pp_merged
 else

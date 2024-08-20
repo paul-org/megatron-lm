@@ -7,7 +7,7 @@ WORLD_SIZE=$(($GPUS_PER_NODE * $NNODES))
 PRETRAINED_CHECKPOINT="$PWD/checkpoints/gptL_39B_${DATA_VERSION}"
 TP=8
 PP=2
-TOKENIZER_PATH=$(cat $PRETRAINED_CHECKPOINT/settings.json | jq '.vocab_file' | tr -d '"')
+TOKENIZER_PATH=$(cat $PRETRAINED_CHECKPOINT/settings.json | jq '.tokenizer_model' | tr -d '"')
 
 # Fewshot / PPL Evaluation
 EVAL_GPUS_PER_NODE=8
