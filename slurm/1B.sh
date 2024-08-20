@@ -25,24 +25,25 @@ options=" \
     --micro-batch-size 2 \
     --global-batch-size 960 \
     --train-samples $TRAIN_SAMPLES \
-    --lr-decay-samples $LR_DECAY_SAMPLES \
+    --lr-wsd-decay-samples $LR_WSD_DECAY_SAMPLES \
     --lr-warmup-fraction 0.01 \
-    --lr 3.0e-4 \
-    --min-lr 3.0e-5 \
-    --lr-decay-style cosine \
+    --lr 6.0e-4 \
+    --min-lr 0 \
+    --lr-decay-style WSD \
     --log-interval 100 \
     --eval-iters 100 \
     --eval-interval 1000 \
     --reset-attention-mask \
     --reset-position-ids \
     --data-path $TRAIN_DATASET_PATH \
+    --renormalize-blend-weights \
     --tokenizer-type HuggingFaceTokenizer \
     --tokenizer-model $TOK_PATH \
     --data-cache-path $IDX_PATH \
     --load $CHECKPOINT_PATH \
     --save $CHECKPOINT_PATH \
     --save-interval 10000 \
-    --config-logger-dir $CHECKPOINT_PATH \
+    --skt-config-path $CHECKPOINT_PATH/settings.json \
     --split 990,8,2 \
     --clip-grad 1.0 \
     --weight-decay 0.1 \
@@ -60,6 +61,8 @@ options=" \
     --normalization RMSNorm \
     --swiglu \
     --untie-embeddings-and-output-weights \
+    --overlap-grad-reduce \
+    --overlap-param-gather \
     "
 
 run_cmd="$RUN_PREFIX PWD=$PWD python -u ${PWD}/pretrain_gpt.py ${options} $@"

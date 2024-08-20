@@ -33,6 +33,7 @@ from megatron.training.initialize import write_args_to_tensorboard
 from megatron.training.initialize import set_jit_fusion_options
 from megatron.training.logger import MLFlowLogger  # SKT setting
 from megatron.training.optimizer_param_scheduler import OptimizerParamScheduler
+from megatron.training.utils_skt import save_settings  # SKT setting
 from megatron.legacy.data.data_samplers import build_pretraining_data_loader
 from megatron.core.transformer.moe.moe_utils import track_moe_metrics
 from megatron.core.parallel_state import (
@@ -303,6 +304,9 @@ def pretrain(
     one_logger_utils.track_config_flags(args.train_iters, args.skip_train, args.do_train,
                                         args.do_valid, args.do_test, args.dataloader_type,
                                         args.retro_project_dir, args.retro_cyclic_train_iters)
+
+    if is_last_rank():
+        save_settings(args)
 
     # Initialize MLFlow
     MLFlowLogger.initialize("GLM pretrain")

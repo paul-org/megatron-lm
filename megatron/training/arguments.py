@@ -980,6 +980,8 @@ def _add_logging_args(parser):
                        help='Set default logging level')
 
     # SKT settings
+    group.add_argument('--skt-config-path', type=str, default=None,
+                       help='Path to save config as json')
     group.add_argument('--disable-mlflow', action='store_false',
                        help='Disable MLflow logging', dest='mlflow_is_enabled')
     group.add_argument('--mlflow-run-id',

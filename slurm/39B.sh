@@ -44,7 +44,7 @@ options=" \
     --load $CHECKPOINT_PATH \
     --save $CHECKPOINT_PATH \
     --save-interval 1000 \
-    --config-logger-dir $CHECKPOINT_PATH \
+    --skt-config-path $CHECKPOINT_PATH/settings.json \
     --split 990,8,2 \
     --clip-grad 1.0 \
     --weight-decay 0.1 \
