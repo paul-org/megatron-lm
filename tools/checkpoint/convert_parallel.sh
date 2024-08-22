@@ -13,7 +13,11 @@ TARGET_PP_SIZE=1
 LOAD_DIR=$1
 SAVE_DIR=$1/hf
 MEGATRON_DIR=$PWD
-TOKENIZER_PATH=$(jq -r '.tokenizer_model // .vocab_file' $LOAD_DIR/settings.json)
+TOKENIZER_PATH=$(jq -r '.tokenizer_model' $LOAD_DIR/settings.json)
+# support for old version
+if [ -z "$TOKENIZER_PATH" ] || [ "$TOKENIZER_PATH" == "None" ]; then
+    TOKENIZER_PATH=$(jq -r '.vocab_file' $LOAD_DIR/settings.json)
+fi
 VOCAB_SIZE=`jq -r .vocab_size $TOKENIZER_PATH/tokenizer_config.json`
 
 options=" \
