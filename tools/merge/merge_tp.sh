@@ -13,7 +13,7 @@ MODEL_SIZE=$1
 POST_FIX=$2
 
 MODEL_PATH=$PWD/checkpoints/gpt3_${MODEL_SIZE}_${POST_FIX}
-TOK_MODEL=$(cat $MODEL_PATH/settings.json | jq '.vocab_file' | tr -d '"')
+TOK_MODEL=$(cat $MODEL_PATH/settings.json | jq '.tokenizer_model' | tr -d '"')
 if [ -d ${MODEL_PATH}/pp_merged ]; then
     CHECKPOINT_PATH=${MODEL_PATH}/pp_merged
 else
@@ -62,8 +62,8 @@ done
 options=" \
     --model-type GPT \
     --tensor-model-parallel-size $TP_SIZE \
-    --tokenizer-type HFTokenizer \
-    --vocab-file $TOK_MODEL \
+    --tokenizer-type HuggingFaceTokenizer \
+    --tokenizer-model $TOK_MODEL \
     --num-layers $NUM_LAYER \
     --hidden-size $HIDDEN_SIZE \
     --num-attention-heads $NUM_ATTENTION_HEADS \

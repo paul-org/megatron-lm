@@ -7,7 +7,7 @@ WORLD_SIZE=$(($GPUS_PER_NODE * $NNODES))
 PRETRAINED_CHECKPOINT="$PWD/checkpoints/gptL_7B_${DATA_VERSION}"
 TP=4
 PP=1
-TOKENIZER_PATH=$(cat $PRETRAINED_CHECKPOINT/settings.json | jq '.vocab_file' | tr -d '"')
+TOKENIZER_PATH=$(cat $PRETRAINED_CHECKPOINT/settings.json | jq '.tokenizer_model' | tr -d '"')
 
 # Fewshot / PPL Evaluation
 EVAL_GPUS_PER_NODE=4
@@ -50,8 +50,8 @@ ROPE_BASE=10000
 MODEL_ARGS="\
     --pretrained-checkpoint $PRETRAINED_CHECKPOINT \
     $ACTIVATION_CHECKPOINTING_ARGS \
-    --tokenizer-type HFTokenizer \
-    --vocab-file $TOKENIZER_PATH \
+    --tokenizer-type HuggingFaceTokenizer \
+    --tokenizer-model $TOKENIZER_PATH \
     --num-layers 32 \
     --hidden-size 4096 \
     --num-attention-heads 32 \

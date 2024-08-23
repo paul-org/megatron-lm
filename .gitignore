@@ -6,6 +6,7 @@ build
 *~
 logs
 .vscode
+local/
 
 # Distribution / packaging
 dist/

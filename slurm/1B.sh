@@ -25,31 +25,32 @@ options=" \
     --micro-batch-size 2 \
     --global-batch-size 960 \
     --train-samples $TRAIN_SAMPLES \
-    --lr-decay-samples $LR_DECAY_SAMPLES \
+    --lr-wsd-decay-samples $LR_WSD_DECAY_SAMPLES \
     --lr-warmup-fraction 0.01 \
-    --lr 3.0e-4 \
-    --min-lr 3.0e-5 \
-    --lr-decay-style cosine \
+    --lr 6.0e-4 \
+    --min-lr 0 \
+    --lr-decay-style WSD \
     --log-interval 100 \
     --eval-iters 100 \
     --eval-interval 1000 \
     --reset-attention-mask \
     --reset-position-ids \
     --data-path $TRAIN_DATASET_PATH \
-    --tokenizer-type HFTokenizer \
-    --vocab-file $TOK_PATH \
+    --renormalize-blend-weights \
+    --tokenizer-type HuggingFaceTokenizer \
+    --tokenizer-model $TOK_PATH \
     --data-cache-path $IDX_PATH \
     --load $CHECKPOINT_PATH \
     --save $CHECKPOINT_PATH \
     --save-interval 10000 \
-    --save-settings-path $CHECKPOINT_PATH/settings.json \
+    --skt-config-path $CHECKPOINT_PATH/settings.json \
+    --ckpt-format torch \
     --split 990,8,2 \
     --clip-grad 1.0 \
     --weight-decay 0.1 \
     --adam-beta2 0.95 \
     --init-method-std 0.014 \
     --tensorboard-dir $TENSORBOARD_PATH \
-    --transformer-impl local \
     --log-validation-ppl-to-tensorboard \
     --attention-softmax-in-fp32 \
     --bf16 \
@@ -61,6 +62,8 @@ options=" \
     --normalization RMSNorm \
     --swiglu \
     --untie-embeddings-and-output-weights \
+    --overlap-grad-reduce \
+    --overlap-param-gather \
     "
 
 run_cmd="$RUN_PREFIX PWD=$PWD python -u ${PWD}/pretrain_gpt.py ${options} $@"
@@ -79,3 +82,9 @@ srun -l \
     --output=$LOG_PATH/%j.%x.log \
     bash -c "$run_cmd"
 set +x
+
+TITLE="finished"
+MSG="$SLURM_JOB_ID $SLURM_JOB_NAME has been finished"
+PAYLOAD="{\"text\": \"$TITLE \n\n $MSG\"}"
+HOOK=https://hooks.slack.com/triggers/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
+/usr/bin/curl -x "http://10.40.21.71:3128" -X POST -H 'Content-type: application/json' --data "$PAYLOAD" "$HOOK" > /dev/null

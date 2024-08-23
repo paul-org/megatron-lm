@@ -17,8 +17,8 @@ from megatron.training.utils import print_rank_0
 from megatron.training.utils import print_rank_last
 from megatron.training.utils import is_last_rank
 from megatron.training import get_tokenizer
-from megatron.training import get_num_microbatches
 from megatron.core import mpu
+from megatron.core.num_microbatches_calculator import get_num_microbatches
 from megatron.core.pipeline_parallel import get_forward_backward_func
 from megatron.training.logger import MLFlowLogger
 
@@ -43,8 +43,8 @@ class TextClassificationDataset(Dataset):
         self.max_seq_length = max_seq_length
         self.num_classes = num_classes
 
-        eod_id = self.tokenizer.eod_id
-        pad_id = self.tokenizer.pad_id
+        eod_id = self.tokenizer._tokenizer.eos_token_id
+        pad_id = self.tokenizer._tokenizer.pad_token_id
         self.samples = self.process_single_datapath(
             datapath, tokenizer, max_seq_length, pad_id, eod_id
         )

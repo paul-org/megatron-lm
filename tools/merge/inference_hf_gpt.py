@@ -1,7 +1,7 @@
 import argparse
 import torch
 from transformers import GPT2LMHeadModel
-from megatron.tokenizer.tokenizer import _HFTokenizer as HFTokenizer
+from megatron.training.tokenizer.tokenizer import _HuggingFaceTokenizer as HFTokenizer
 
 
 def main():

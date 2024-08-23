@@ -20,6 +20,16 @@ def add_arguments(parser):
     group.add_argument(
         '--megatron-path', type=str, required=True, help='Base directory of Megatron repository'
     )
+    group.add_argument(
+        '--target-tensor-parallel-size',
+        default=1,
+        help='Just for compatibility with Megatron, defaults to 1',
+    )
+    group.add_argument(
+        '--target-pipeline-parallel-size',
+        default=1,
+        help='Just for compatibility with Megatron, defaults to 1',
+    )
 
 
 @contextmanager

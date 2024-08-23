@@ -41,8 +41,8 @@ echo "${MODEL_SIZE} NUM_ATTENTION_HEADS: $NUM_ATTENTION_HEADS"
 
 options=" \
     --tensor-model-parallel-size $TP_SIZE \
-    --tokenizer-type HFTokenizer \
-    --vocab-file $TOK_MODEL \
+    --tokenizer-type HuggingFaceTokenizer \
+    --tokenizer-model $TOK_MODEL \
     --num-layers $NUM_LAYER\
     --hidden-size $HIDDEN_SIZE \
     --num-attention-heads $NUM_ATTENTION_HEADS \

@@ -13,7 +13,7 @@ source $PWD/slurm/common.sh
 TP=8
 PP=1
 
-CHECKPOINT_PATH=/t1data/project/checkpoints/gpt3_39B_20230503/pp_merged
+CHECKPOINT_PATH=/t1data/checkpoints/A.X_v1.5_34B_r240411/merged
 
 run_cmd="python $PWD/tools/run_text_generation_server.py \
         --tensor-model-parallel-size $TP \
@@ -22,14 +22,14 @@ run_cmd="python $PWD/tools/run_text_generation_server.py \
         --hidden-size 8192 \
         --load $CHECKPOINT_PATH \
         --num-attention-heads 64 \
-        --max-position-embeddings 2048 \
-        --seq-length 2048 \
+        --max-position-embeddings 4096 \
+        --seq-length 4096 \
         --out-seq-length 256 \
-        --position-embedding-type learned_absolute \
+        --position-embedding-type rope \
         --bf16 \
         --micro-batch-size 1 \
-        --tokenizer-type HFTokenizer \
-        --vocab-file $TOK_PATH \
+        --tokenizer-type HuggingFaceTokenizer \
+        --tokenizer-model $TOK_PATH \
         --temperature 1.0 \
         --top_k 1 \
         --seed 42 \

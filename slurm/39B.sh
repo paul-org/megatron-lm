@@ -37,20 +37,21 @@ options=" \
     --reset-attention-mask \
     --reset-position-ids \
     --data-path $TRAIN_DATASET_PATH \
-    --tokenizer-type HFTokenizer \
-    --vocab-file $TOK_PATH \
+    --renormalize-blend-weights \
+    --tokenizer-type HuggingFaceTokenizer \
+    --tokenizer-model $TOK_PATH \
     --data-cache-path $IDX_PATH \
     --load $CHECKPOINT_PATH \
     --save $CHECKPOINT_PATH \
     --save-interval 1000 \
-    --save-settings-path $CHECKPOINT_PATH/settings.json \
+    --skt-config-path $CHECKPOINT_PATH/settings.json \
+    --ckpt-format torch \
     --split 990,8,2 \
     --clip-grad 1.0 \
     --weight-decay 0.1 \
     --adam-beta2 0.95 \
     --init-method-std 0.007 \
     --tensorboard-dir $TENSORBOARD_PATH \
-    --transformer-impl local \
     --log-validation-ppl-to-tensorboard \
     --attention-softmax-in-fp32 \
     --bf16 \
