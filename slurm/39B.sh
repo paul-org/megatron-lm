@@ -45,6 +45,7 @@ options=" \
     --save $CHECKPOINT_PATH \
     --save-interval 1000 \
     --skt-config-path $CHECKPOINT_PATH/settings.json \
+    --ckpt-format torch \
     --split 990,8,2 \
     --clip-grad 1.0 \
     --weight-decay 0.1 \

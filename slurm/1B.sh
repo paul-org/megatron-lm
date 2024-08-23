@@ -44,6 +44,7 @@ options=" \
     --save $CHECKPOINT_PATH \
     --save-interval 10000 \
     --skt-config-path $CHECKPOINT_PATH/settings.json \
+    --ckpt-format torch \
     --split 990,8,2 \
     --clip-grad 1.0 \
     --weight-decay 0.1 \
@@ -81,3 +82,9 @@ srun -l \
     --output=$LOG_PATH/%j.%x.log \
     bash -c "$run_cmd"
 set +x
+
+TITLE="finished"
+MSG="$SLURM_JOB_ID $SLURM_JOB_NAME has been finished"
+PAYLOAD="{\"text\": \"$TITLE \n\n $MSG\"}"
+HOOK=https://hooks.slack.com/triggers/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
+/usr/bin/curl -x "http://10.40.21.71:3128" -X POST -H 'Content-type: application/json' --data "$PAYLOAD" "$HOOK" > /dev/null
