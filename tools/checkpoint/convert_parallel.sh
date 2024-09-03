@@ -30,6 +30,7 @@ options=" \
     --target-tensor-parallel-size=${TARGET_TP_SIZE} \
     --target-pipeline-parallel-size=${TARGET_PP_SIZE} \
     --true-vocab-size=${VOCAB_SIZE} \
+    --hf-tokenizer-path=${TOKENIZER_PATH} \
     "
 
 run_cmd="python -u $PWD/tools/checkpoint/convert.py ${options}"

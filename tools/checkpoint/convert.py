@@ -135,7 +135,7 @@ def main():
     loader.add_arguments(parser)
     saver.add_arguments(parser)
 
-    args = parser.parse_args()
+    args, _ = parser.parse_known_args()
 
     queue = mp.Queue(maxsize=args.max_queue_size)
 
