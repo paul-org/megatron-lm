@@ -559,10 +559,11 @@ def _load_checkpoint(queue, args):
     if margs.tokenizer_model is not None and "llama3" in args.model_size:
         try:
             from llama.tokenizer import Tokenizer as Llama3Tokenizer
+            tokenizer = Llama3Tokenizer(margs.tokenizer_model)
         except ImportError:
-            raise AssertionError("Module 'llama' is required but not installed.")
-        tokenizer = Llama3Tokenizer(margs.tokenizer_model)
-        md.true_vocab_size = tokenizer.vocab_size
+            from transformers import AutoTokenizer
+            tokenizer = AutoTokenizer.from_pretrained(margs.tokenizer_model)
+        md.true_vocab_size = len(tokenizer)
     else:
         md.true_vocab_size = None
 
