@@ -617,6 +617,7 @@ def setup_model_and_optimizer(model_provider_func,
         })
         if args.continual_pretraining:
             args.iteration = 0
+            opt_param_scheduler.num_steps = 0
     else:
         args.iteration = 0
         args.num_floating_point_operations_so_far = 0
