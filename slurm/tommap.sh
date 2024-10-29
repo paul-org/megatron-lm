@@ -1,5 +1,6 @@
 #!/bin/bash
 #SBATCH --job-name=mmap
+#SBATCH --partition=cpu
 #SBATCH --nodes=1
 #SBATCH --gpus-per-node=0
 #SBATCH --ntasks-per-node=1
@@ -9,7 +10,7 @@
 
 LOG_PATH=$PWD/logs/mmap
 ENROOT_IMAGE_PATH=$PWD/enroot_image
-TOK_PATH=/t1data/project/tokenizers/bbpe_100k_240816
+TOK_PATH=/t1data/project/tokenizers/bbpe
 
 o=`basename -s ".jsonl" $1`
 run_cmd="python $PWD/tools/preprocess_data.py \
@@ -25,7 +26,7 @@ run_cmd="python $PWD/tools/preprocess_data.py \
 echo $run_cmd
 
 srun -l \
-	 --no-container-mount-home \
+     --no-container-mount-home \
      --container-image="$ENROOT_IMAGE_PATH/megatron+24.03.sqsh" \
      --container-mounts="/t1data:/t1data,/tmp/enroot-data/user-$UID:/tmp" \
      --output=$LOG_PATH/%j.%x.log \
