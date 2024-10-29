@@ -4,9 +4,11 @@ build
 .coverage_*
 *.egg-info
 *~
+slurm*
 logs
 .vscode
 local/
+.gitmodules
 
 # Distribution / packaging
 dist/
@@ -16,11 +18,11 @@ helpers
 .env
 .python-version
 Pipfile
-/pip
+pip/
 
 # logs
 checkpoints/
-enroot_image/
+enroot_image
 idx/
 mlruns/
 mmap/
