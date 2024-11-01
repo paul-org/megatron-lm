@@ -4,7 +4,6 @@ export WORLD_SIZE=$((SLURM_JOB_NUM_NODES * SLURM_GPUS_PER_NODE))
 
 # for sequence parallelism
 export CUDA_DEVICE_MAX_CONNECTIONS=1
-export NVTE_DEBUG_LEVEL=0
 
 LOG_PATH=$PWD/logs
 ENROOT_IMAGE_PATH=$PWD/enroot_image
