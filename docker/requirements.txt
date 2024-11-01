@@ -8,7 +8,6 @@ mamba-ssm @ git+https://github.com/state-spaces/mamba.git@v2.0.3
 mlflow
 nltk
 pecab
-pyarrow<15.0.0a0,>=14.0.1
 rouge>=1.0.1
 sentencepiece
 tensorstore==0.1.45
