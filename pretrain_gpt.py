@@ -89,6 +89,10 @@ def model_provider(pre_process=True, post_process=True) -> Union[GPTModel, megat
             rotary_percent=args.rotary_percent,
             rotary_base=args.rotary_base
         )
+        if args.freeze_decoder:
+            for param in model.decoder.parameters():
+                param.requires_grad = False
+                
 
     return model
 
