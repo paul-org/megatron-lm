@@ -1303,7 +1303,9 @@ def _add_training_args(parser):
     group.add_argument('--disable-tp-comm-split-rs', action='store_false',
                        help='Disables the Reduce-Scatter overlap with fprop GEMM.',
                        dest='tp_comm_split_rs')
-
+    group.add_argument('--freeze-decoder', action='store_true',
+                       help='Freeze the decoder during training.')
+    
     return parser
 
 

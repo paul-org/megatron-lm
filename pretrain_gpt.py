@@ -109,6 +109,10 @@ def model_provider(pre_process=True, post_process=True) -> Union[GPTModel, megat
                 rope_scaling=args.use_rope_scaling
             )
 
+        if args.freeze_decoder:
+            for param in model.decoder.parameters():
+                param.requires_grad = False
+
     return model
 
 
