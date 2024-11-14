@@ -1,36 +1,21 @@
 # Copyright (c) 2022, NVIDIA CORPORATION. All rights reserved.
 import datetime
-import torch
 import json
-import threading
-from flask import Flask, request, jsonify, current_app
+
+from flask import Flask, request, jsonify
 from flask_restful import Resource, Api
-from megatron.training import get_args
+
 from megatron.inference.text_generation import generate_and_post_process
 from megatron.inference.text_generation import beam_search_and_post_process
+from megatron.inference.endpoints.common import send_do_generate, send_do_beam_search, LOCK
+from megatron.inference.endpoints.completions import MegatronCompletions
 
-
-GENERATE_NUM = 0
-BEAM_NUM = 1
-lock = threading.Lock()
 
 class MegatronGenerate(Resource):
     def __init__(self, model):
         self.model = model
 
-    @staticmethod
-    def send_do_generate():
-        choice = torch.tensor([GENERATE_NUM], dtype=torch.long, device='cuda')
-        torch.distributed.broadcast(choice, 0)
-
-    @staticmethod
-    def send_do_beam_search():
-        choice = torch.tensor([BEAM_NUM], dtype=torch.long, device='cuda')
-        torch.distributed.broadcast(choice, 0)
-
     def put(self):
-        args = get_args()
-
         if not "prompts" in request.get_json():
             return "prompts argument required", 400
 
@@ -70,15 +55,15 @@ class MegatronGenerate(Resource):
         temperature = 1.0
         if "temperature" in request.get_json():
             temperature = request.get_json()["temperature"]
-            if not (type(temperature) == int or type(temperature) == float):
-                return "temperature must be a positive number less than or equal to 100.0"
+            if not (isinstance(temperature, (int, float))):
+                return "temperature must be a positive number less than or equal to 1000.0"
             if not (0.0 < temperature <= 100.0):
                 return "temperature must be a positive number less than or equal to 100.0"
 
-        top_k = 0.0
+        top_k = 0
         if "top_k" in request.get_json():
             top_k = request.get_json()["top_k"]
-            if not (type(top_k) == int):
+            if not (isinstance(top_k, int)):
                 return "top_k must be an integer equal to or greater than 0 and less than or equal to 1000"
             if not (0 <= top_k <= 1000):
                 return "top_k must be equal to or greater than 0 and less than or equal to 1000"
@@ -86,7 +71,7 @@ class MegatronGenerate(Resource):
         top_p = 0.0
         if "top_p" in request.get_json():
             top_p = request.get_json()["top_p"]
-            if not (type(top_p) == float):
+            if not (isinstance(top_p, float)):
                 return "top_p must be a positive float less than or equal to 1.0"
             if top_p > 0.0 and top_k > 0.0:
                 return "cannot set both top-k and top-p samplings."
@@ -96,7 +81,7 @@ class MegatronGenerate(Resource):
         top_p_decay = 0.0
         if "top_p_decay" in request.get_json():
             top_p_decay = request.get_json()["top_p_decay"]
-            if not (type(top_p_decay) == float):
+            if not (isinstance(top_p_decay, float)):
                 return "top_p_decay must be a positive float less than or equal to 1.0"
             if top_p == 0.0:
                 return "top_p_decay cannot be set without top_p"
@@ -106,7 +91,7 @@ class MegatronGenerate(Resource):
         top_p_bound = 0.0
         if "top_p_bound" in request.get_json():
             top_p_bound = request.get_json()["top_p_bound"]
-            if not (type(top_p_bound) == float):
+            if not (isinstance(top_p_bound, float)):
                 return "top_p_bound must be a positive float less than or equal to top_p"
             if top_p == 0.0:
                 return "top_p_bound cannot be set without top_p"
@@ -164,7 +149,7 @@ class MegatronGenerate(Resource):
             if len(prompts) > 1:
                 return "When doing beam_search, batch size must be 1"
 
-        stop_token=50256
+        stop_token = 50256
         if "stop_token" in request.get_json():
             stop_token = request.get_json()["stop_token"]
             if not isinstance(stop_token, int):
@@ -176,36 +161,34 @@ class MegatronGenerate(Resource):
             if not isinstance(length_penalty, float):
                 return "length_penalty must be a float"
 
-        with lock:  # Need to get lock to keep multiple threads from hitting code
+        with LOCK:  # Need to get lock to keep multiple threads from hitting code
 
             if not no_log:
                 print("request IP: " + str(request.remote_addr))
-                print(json.dumps(request.get_json(), ensure_ascii=False),flush=True)
+                print(json.dumps(request.get_json()), flush=True)
                 print("start time: ", datetime.datetime.now())
 
             try:
                 if beam_width is not None:
-                    MegatronGenerate.send_do_beam_search()  # Tell other ranks we're doing beam_search
-                    response, response_seg, response_scores = \
-                        beam_search_and_post_process(
+                    send_do_beam_search()  # Tell other ranks we're doing beam_search
+                    response, response_seg, response_scores = beam_search_and_post_process(
                         self.model,
                         prompts=prompts,
                         tokens_to_generate=tokens_to_generate,
-                        beam_size = beam_width,
+                        beam_size=beam_width,
                         add_BOS=add_BOS,
                         stop_token=stop_token,
                         num_return_gen=beam_width,  # Returning whole beam
                         length_penalty=length_penalty,
-                        prevent_newline_after_colon=prevent_newline_after_colon
-                        )
+                        prevent_newline_after_colon=prevent_newline_after_colon,
+                    )
 
-                    return jsonify({"text": response,
-                        "segments": response_seg,
-                        "scores": response_scores})
+                    return jsonify(
+                        {"text": response, "segments": response_seg, "scores": response_scores}
+                    )
                 else:
-                    MegatronGenerate.send_do_generate()  # Tell other ranks we're doing generate
-                    response, response_seg, response_logprobs, _ = \
-                        generate_and_post_process(
+                    send_do_generate()  # Tell other ranks we're doing generate
+                    result = generate_and_post_process(
                         self.model,
                         prompts=prompts,
                         tokens_to_generate=tokens_to_generate,
@@ -220,11 +203,17 @@ class MegatronGenerate(Resource):
                         stop_on_double_eol=stop_on_double_eol,
                         stop_on_eol=stop_on_eol,
                         prevent_newline_after_colon=prevent_newline_after_colon,
-                        random_seed=random_seed)
+                        random_seed=random_seed,
+                    )
 
-                    return jsonify({"text": response,
+                    response, response_seg, response_logprobs = result[:3]
+                    response = {
+                        "text": response,
                         "segments": response_seg,
-                        "logprobs": response_logprobs})
+                        "logprobs": response_logprobs,
+                    }
+
+                    return jsonify(response)
 
             except ValueError as ve:
                 return ve.args[0]
@@ -236,6 +225,7 @@ class MegatronServer(object):
         self.app = Flask(__name__, static_url_path='')
         api = Api(self.app)
         api.add_resource(MegatronGenerate, '/api', resource_class_args=[model])
+        api.add_resource(MegatronCompletions, '/completions', resource_class_args=[model])
 
     def run(self, url, port):
         self.app.run(url, threaded=True, debug=False, port=port)
