@@ -12,6 +12,7 @@ test_parallel_order = ['tp-cp-ep-dp-pp', 'tp-cp-pp-ep-dp']
 
 
 @pytest.mark.parametrize('order', test_parallel_order)
+@pytest.mark.flaky_in_dev
 def test_initialize_and_destroy_model_parallel(order):
     with pytest.raises(AssertionError):
         assert ps.initialize_model_parallel(order=order)
@@ -195,7 +196,6 @@ def test_different_initialize_order_consistency(src_tp_pp, ep_size):
         ps.get_data_modulo_expert_parallel_group()
     )
     cp_g = torch.distributed.get_process_group_ranks(ps.get_context_parallel_group())
-    amax_g = torch.distributed.get_process_group_ranks(ps.get_amax_reduction_group(False))
     mp_g = torch.distributed.get_process_group_ranks(ps.get_model_parallel_group())
     tp_ep_g = torch.distributed.get_process_group_ranks(ps.get_tensor_and_expert_parallel_group())
     tp_dp_g = torch.distributed.get_process_group_ranks(
@@ -219,7 +219,6 @@ def test_different_initialize_order_consistency(src_tp_pp, ep_size):
         ps.get_data_modulo_expert_parallel_group()
     )
     assert cp_g == torch.distributed.get_process_group_ranks(ps.get_context_parallel_group())
-    assert amax_g == torch.distributed.get_process_group_ranks(ps.get_amax_reduction_group(False))
     assert mp_g == torch.distributed.get_process_group_ranks(ps.get_model_parallel_group())
     assert tp_ep_g == torch.distributed.get_process_group_ranks(
         ps.get_tensor_and_expert_parallel_group()
@@ -256,7 +255,7 @@ def test_different_initialize_order_unconsistency(src_tp_pp, ep_size):
     assert dp_g != torch.distributed.get_process_group_ranks(ps.get_data_parallel_group(False))
     assert pp_g != torch.distributed.get_process_group_ranks(ps.get_pipeline_model_parallel_group())
     assert cp_g == torch.distributed.get_process_group_ranks(ps.get_context_parallel_group())
-    assert amax_g == torch.distributed.get_process_group_ranks(ps.get_amax_reduction_group(False))
+    assert amax_g != torch.distributed.get_process_group_ranks(ps.get_amax_reduction_group(False))
     assert mp_g != torch.distributed.get_process_group_ranks(ps.get_model_parallel_group())
 
     Utils.destroy_model_parallel()

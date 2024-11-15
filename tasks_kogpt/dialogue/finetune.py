@@ -36,7 +36,7 @@ def train_valid_datasets_provider():
             args.speaker_id1,
             args.speaker_id2,
         ],
-        num_workers=args.num_data_load_workers,
+        num_workers=args.num_workers,
     )
     valid_dataset = DialogueDataset(
         'dialogue_valid',
@@ -47,7 +47,7 @@ def train_valid_datasets_provider():
             args.speaker_id1,
             args.speaker_id2,
         ],
-        num_workers=args.num_data_load_workers,
+        num_workers=args.num_workers,
     )
 
     return train_dataset, valid_dataset

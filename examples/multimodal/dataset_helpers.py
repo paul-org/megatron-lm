@@ -1,273 +1,54 @@
 # Copyright (c) 2024, NVIDIA CORPORATION.  All rights reserved.
 import dataclasses
 import json
-import random
-import re
 import sys
 import traceback
 from dataclasses import dataclass
-from typing import Any, List, Dict, Optional, Tuple, Union
+from typing import Dict, List, Optional, Union
 
+from image_processing import get_visual_transform
 import numpy as np
 import torch
-from PIL import Image, ImageDraw
-from torchvision import transforms as T
-from torchvision.transforms import Compose, RandAugment, RandomResizedCrop, Resize, ToPILImage
 
-from megatron.core import mpu
-from megatron.energon import Batch, CaptioningSample, DefaultTaskEncoder, OCRSample, VQASample
-from megatron.energon.transforms import CustomTransform, MergeTransform
-from megatron.training import get_args
-from megatron.training.tokenizer import build_tokenizer
+from megatron.core.models.multimodal.llava_model import IGNORE_INDEX
+from megatron.energon import (
+    Batch,
+    CaptioningSample,
+    DefaultTaskEncoder,
+    OCRSample,
+    SimilarityInterleavedSample,
+    VQASample,
+    MultiChoiceVQASample
+)
+from megatron.training import get_args, get_tokenizer
 
-try:
-    from torchvision.transforms import InterpolationMode
-    BICUBIC = InterpolationMode.BICUBIC
-except ImportError:
-    BICUBIC = Image.BICUBIC
-
-
-# Imagenet's mean and std.
-pixel_mean = [123.675, 116.28, 103.53]
-pixel_std = [58.395, 57.12, 57.375]
-
-
-def convert_to_rgb(image):
-    return image.convert("RGB")
-
-def _transform_train(img_h, img_w):
-    return Compose([
-        ToPILImage(),
-        RandomResizedCrop((img_h, img_w), scale=(0.5, 1.0)),
-        convert_to_rgb,
-    ])
-
-def _transform_train_aug(img_h, img_w):
-    return Compose([
-        ToPILImage(),
-        RandomResizedCrop((img_h, img_w), scale=(0.5, 1.0)),
-        convert_to_rgb,
-        RandAugment(2, 5, isPIL=True, augs=['Identity', 'AutoContrast', 'Brightness', 'Sharpness', 'Equalize',
-                                              'ShearX', 'ShearY', 'TranslateX', 'TranslateY', 'Rotate']),
-    ])
-
-def _transform_test(img_h, img_w):
-    return Compose([
-        ToPILImage(),
-        Resize((img_h, img_w)),
-        convert_to_rgb,
-    ])
-
-class RandomResize(CustomTransform):
-    """Resizes the image by a random scale factor in the given interval, but at most max_size"""
-
-    def __init__(self, min_scale: float, max_scale: float, max_size: int):
-        self._min_scale = min_scale
-        self._max_scale = max_scale
-        self._max_size = max_size
-
-    def apply_transform(self, matrix: np.ndarray, dst_size: np.ndarray) -> Tuple[Any, Any, Any]:
-        scale = random.uniform(self._min_scale, self._max_scale)
-        new_size = tuple(int(x * scale) for x in dst_size)
-
-        if max(new_size) > self._max_size:
-            scale = self._max_size / max(new_size)
-            new_size = tuple(int(x * scale) for x in dst_size)
-
-        matrix = self.scale(scale, scale) @ matrix
-        dst_size = np.array(new_size, dtype=dst_size.dtype)
-
-        return matrix, dst_size, (self.__class__.__name__, scale)
-
-
-class RandomResizeLongEdge(CustomTransform):
-    """Resizes the image's longer edge to a random length between min_size and max_size pixels."""
-
-    def __init__(self, min_size: int, max_size: int):
-        self._min_size = min_size
-        self._max_size = max_size
-
-    def apply_transform(self, matrix: np.ndarray, dst_size: np.ndarray) -> Tuple[Any, Any, Any]:
-        new_long = random.randint(self._min_size, self._max_size)
-        if dst_size[0] > dst_size[1]:  # h > w
-            new_w, new_h = int(new_long * dst_size[1] / dst_size[0]), new_long
-        else:  # w > h
-            new_w, new_h = new_long, int(new_long * dst_size[0] / dst_size[1])
-
-        new_size = (new_h, new_w)
-        matrix = self.scale(new_w / dst_size[1], new_h / dst_size[0]) @ matrix
-        dst_size = np.array(new_size, dtype=dst_size.dtype)
-
-        return matrix, dst_size, (self.__class__.__name__, new_size)
-
-
-class RandomPad(CustomTransform):
-    """Pads the image to the given size, randomly choosing the position of the image within the new larger image.
-    If the image is already larger than the given size, it will not be padded in that direction(s)."""
-
-    def __init__(self, size: Tuple[int, int]):
-        self._new_size = size  # h, w
-
-    def apply_transform(self, matrix: np.ndarray, dst_size: np.ndarray) -> Tuple[Any, Any, Any]:
-        h_pad = max(self._new_size[0] - dst_size[0], 0)
-        w_pad = max(self._new_size[1] - dst_size[1], 0)
-
-        if h_pad == 0 and w_pad == 0:
-            return matrix, dst_size, (self.__class__.__name__, None)
-        else:
-            # TODO: fix me
-            # top = random.randint(0, h_pad)
-            # left = random.randint(0, w_pad)
-            top = 0
-            left = 0
-
-            matrix = self.translate(left, top) @ matrix
-            dst_size = np.array(self._new_size, dtype=dst_size.dtype)
-            return matrix, dst_size, (self.__class__.__name__, (top, left))
-
-
-def _get_ocr_document_visual_transform(IMG_H=1024, IMG_W=1024):
-    document_visual_transform = T.Compose(
-        [
-            MergeTransform(
-                [
-                    # T.RandomResizedCrop(size=FINAL_SIZE, scale=(0.5, 1.0), ratio=(0.8, 1.2)),
-                    RandomResizeLongEdge(960, 1008),  # Note: 1008 comes from list(range(960, 1024, 16))[-1]
-                    T.RandomRotation(5, interpolation=T.InterpolationMode.BILINEAR),
-                    T.RandomPerspective(distortion_scale=0.1, p=0.1),
-                    RandomPad((IMG_H, IMG_W)),
-                ]
-            ),
-            T.ColorJitter(brightness=(0.8, 1.2), contrast=(0.7, 1.0)),
-            T.RandomGrayscale(p=0.5),
-            T.RandomInvert(p=0.5),
-            T.RandomAdjustSharpness(sharpness_factor=0.0, p=0.5),
-            T.RandomAdjustSharpness(sharpness_factor=2.0, p=0.5),
-            # LogImage(),
-            # T.ToTensor(),
-            # T.Normalize(IMAGE_MEAN, IMAGE_STD),
-        ]
-    )
-    return document_visual_transform
-
-def _get_ocr_document_identity_transform(IMG_H=1024, IMG_W=1024):
-    long_edge = max(IMG_H, IMG_W)
-    document_identity_transform = T.Compose(
-        [
-            MergeTransform(
-                [
-                    RandomResizeLongEdge(long_edge, long_edge),
-                    RandomPad((long_edge, long_edge)),
-                ]
-            )
-        ]
-    )
-    return document_identity_transform
-
-def _get_ocr_paragraph_visual_transform(IMG_H=1024, IMG_W=1024):
-    paragraph_visual_transform = T.Compose(
-        [
-            MergeTransform(
-                [
-                    # T.RandomResizedCrop(size=FINAL_SIZE, scale=(0.5, 1.0), ratio=(0.8, 1.2)),
-                    RandomResize(0.5, 2.0, min(IMG_H, IMG_W)), #FINAL_SIZE),
-                    T.RandomRotation(1, interpolation=T.InterpolationMode.BILINEAR),
-                    T.RandomPerspective(distortion_scale=0.1, p=0.1),
-                    RandomPad((IMG_H, IMG_W)),
-                ]
-            ),
-            T.ColorJitter(brightness=(0.8, 1.2), contrast=(0.7, 1.0)),
-            T.RandomGrayscale(p=0.5),
-            T.RandomInvert(p=0.5),
-            # T.RandomAdjustSharpness(sharpness_factor=0.0, p=0.5),
-            # T.RandomAdjustSharpness(sharpness_factor=2.0, p=0.5),
-            # LogImage(),
-            # T.ToTensor(),
-            # T.Normalize(IMAGE_MEAN, IMAGE_STD),
-        ]
-    )
-    return paragraph_visual_transform
 
 # Type for intermediate batch, after batch()
 @dataclass
 class ImageTaskSample:
     __key__: str
+    __restore_key__: str
     __subflavors__: Dict
     # (c, h, w)
-    img: torch.Tensor
+    imgs: List[torch.Tensor]
+    num_tiles: List[int]
     text: np.ndarray
-    prompt_len: np.int64
-    img_clip: Optional[torch.Tensor] = None
+    target: torch.Tensor = None
 
 
 # Typing for the resulting batch data after encode_batch()
 @dataclass
 class ImageTaskBatch(Batch):
     __keys__: List[str]
+    __restore_key__: str
     __subflavors__: List[Dict]
-    # (n, c, h, w)
-    img: torch.Tensor
+    # (num_tiles, c, h, w)
+    imgs: torch.Tensor
+    num_tiles: List[int]
     # (n, seq_len)
     text: torch.Tensor
-    # (n, 1)
-    prompt_len: torch.Tensor
-    # (n, c, h, w)
-    img_clip: Optional[torch.Tensor] = None
-
-
-class IdentitySplitter(object):
-    def tokenize(self, *text):
-        return text
-
-
-class Tokenizer:
-    def __init__(self):
-
-        args = get_args()
-        self.args = args
-
-        self.IMAGE_TOKEN_INDEX = -200
-        self.initializer()
-
-    def initializer(self):
-        # Use Encoder class as a container for global data
-        Tokenizer.tokenizer = build_tokenizer(self.args)
-        if hasattr(Tokenizer.tokenizer, 'eod'):
-            self.eod_token = Tokenizer.tokenizer.eod
-        elif hasattr(Tokenizer.tokenizer, 'eos_id'):
-            self.eod_token = Tokenizer.tokenizer.eos_id
-        else:
-            raise AttributeError('No eod token found in Tokenizer')
-        self.split_token = 313131
-
-        if (
-            hasattr(self.args, "split_sentences") and self.args.split_sentences
-        ):  # default false
-            if not nltk_available:
-                print("NLTK is not available to split sentences.")
-                exit()
-            library = "tokenizers/punkt/{}.pickle".format("english")
-            # print("loading: " + library)
-            splitter = nltk.load(library)
-            if self.args.keep_newlines:
-                # this prevents punkt from eating newlines after sentences
-                Tokenizer.splitter = nltk.tokenize.punkt.PunktSentenceTokenizer(
-                    train_text=splitter._params, lang_vars=CustomLanguageVars()
-                )
-            else:
-                Tokenizer.splitter = splitter
-        else:
-            Tokenizer.splitter = IdentitySplitter()
-
-    def __call__(self, text: str, padded: bool = True): # -> torch.Tensor:
-        sentence = Tokenizer.splitter.tokenize(text)[0]
-        sentence = Tokenizer.tokenizer.tokenize(sentence)
-        return sentence
-
-    def pad(self, content, seq_len=1024):
-        out = np.pad(content, pad_width=(0,max(0,seq_len-len(content))), mode='constant', constant_values=self.eod_token)
-
-        return out
+    # (n, seq_len)
+    target: torch.Tensor
 
 
 class TaskEncoder(DefaultTaskEncoder[OCRSample, OCRSample, ImageTaskBatch, dict]):
@@ -282,227 +63,403 @@ class TaskEncoder(DefaultTaskEncoder[OCRSample, OCRSample, ImageTaskBatch, dict]
 
         self.args = get_args()
 
-        self.tokenizer = Tokenizer()
+        self.tokenizer = get_tokenizer()
         self.manual_prompts = json.load(open(self.args.prompt_path))
-        self.seq_len = self.args.decoder_seq_length - self.args.seq_length
+        self.seq_len = self.args.dataloader_seq_length
 
         self.txt_to_token_dict = {}
 
         self.img_h, self.img_w = self.args.img_h, self.args.img_w
 
-        self.pixel_mean = torch.Tensor(pixel_mean).view(-1, 1, 1)
-        self.pixel_std = torch.Tensor(pixel_std).view(-1, 1, 1)
 
-        self.ocr_document_visual_transform = _get_ocr_document_visual_transform(self.img_h, self.img_w)
-        self.ocr_document_identity_transform = _get_ocr_document_identity_transform(self.img_h, self.img_w)
-        self.ocr_paragraph_visual_transform = _get_ocr_paragraph_visual_transform(self.img_h, self.img_w)
-
-
-    def get_visual_transform(self, img_sample, sample_augmentation=False):
-        raw_h, raw_w = img_sample.shape[0], img_sample.shape[1]
-        ratio = float(max(self.img_h, self.img_w)) / max(raw_h, raw_w)
-        scaled_h, scaled_w = int(raw_h * ratio + 0.5), int(raw_w * ratio + 0.5)
-
-        # if the sample needs augmentation or not
-        if sample_augmentation:
-            # further check if augmentation is a global flag in args
-            if self.args.aug:
-                visual_transform = _transform_train_aug(scaled_h, scaled_w)
-            else:
-                visual_transform = _transform_train(scaled_h, scaled_w)
-        else:
-            visual_transform = _transform_test(scaled_h, scaled_w)
-
-        img = visual_transform(img_sample)
-
-        # Normalize pixel values.
-        img = (torch.Tensor(np.array(img)).permute(2, 0, 1) - self.pixel_mean) / self.pixel_std
-
-        # Pad to target image size.
-        delta_h, delta_w = self.img_h - scaled_h, self.img_w - scaled_w
-        img = torch.nn.functional.pad(img, (0, delta_w, 0, delta_h))
-
-        return img
-
-    def encode_sample(self, sample: Union[
-        CaptioningSample, OCRSample, VQASample]
-        ):
-
+    def encode_sample(self, sample: Union[CaptioningSample, OCRSample, VQASample, SimilarityInterleavedSample]):
         if isinstance(sample, OCRSample):
-            yield self.encode_ocr(sample)
-
+            if "pdfa" in sample.__key__:
+                yield self.combined_ocr_encoder(sample, task_type='encode_pdf')
+            elif "multi" in sample.__key__:
+                yield self.combined_ocr_encoder(sample, task_type='_encode_ocr')
+            else:
+                yield self.combined_ocr_encoder(sample, task_type='encode_ocr_ref')
         elif isinstance(sample, CaptioningSample):
             yield self.encode_captioning(sample)
-
         elif isinstance(sample, VQASample):
-            yield self.encode_vqa(sample)
+            is_llava_training = sample.__subflavors__["is_llava_training"] if "is_llava_training" in sample.__subflavors__ else False
 
+            if "llava" in sample.__key__ or is_llava_training:
+                yield self.encode_llava_pretrain(sample)
+            else:
+                yield self.encode_any_single_turn_vqa(sample)
+        elif isinstance(sample, SimilarityInterleavedSample):
+            yield self.encode_llava_sft(sample)
+        elif isinstance(sample, MultiChoiceVQASample):
+            yield self.encode_any_single_turn_vqa(sample)
         else:
-            raise NotImplementedError('Sample format not supported')
-            yield None
+            raise NotImplementedError("Sample format not supported", sample)
 
     def encode_captioning(self, sample: CaptioningSample):
-        sample_augmentation = sample.__subflavors__["augmentation"] == True
+        """Encode CaptioningSample."""
+        augment = sample.__subflavors__.get("augmentation")
 
-        img = self.get_visual_transform(np.array(sample.image), sample_augmentation=sample_augmentation)
+        imgs = get_visual_transform(
+            sample.image, self.img_h, self.img_w, self.args.use_tiling, self.args.max_num_tiles, self.args.use_thumbnail, augment,
+            self.args.vision_model_type,
+        )
+        num_tiles = [len(imgs)]
 
-        # randomly select a prompt
-        if 'CaptioningDetailed' in sample.__subflavors__["type"]:
-            prompt_idx = np.random.randint(len(self.manual_prompts["CaptioningDetailed"]["raw"]))
-            cur_prompt = self.manual_prompts["CaptioningDetailed"]["raw"][prompt_idx]
-        else:
-            prompt_idx = np.random.randint(len(self.manual_prompts["Captioning"]["raw"]))
-            cur_prompt = self.manual_prompts["Captioning"]["raw"][prompt_idx]
+        prompt_list = self.manual_prompts["CaptioningPretraining"]["raw"]
 
-        if cur_prompt not in self.txt_to_token_dict:
-            self.txt_to_token_dict[cur_prompt] = self.tokenizer(cur_prompt)
-        cur_prompt = self.txt_to_token_dict[cur_prompt]
+        prompt_idx = np.random.randint(len(prompt_list))
+        cur_prompt = prompt_list[prompt_idx]
+        cur_prompt = "<image>\n" + cur_prompt + "\n"
 
-        prompt_len = len(cur_prompt)
+        caption = sample.caption.strip()
 
-        caption = sample.caption
-        if 'SplitByLine' in sample.__subflavors__["type"]:
-            # caption = re.sub(r"\n+", "\n", caption)
+        split_by_line_flag = sample.__subflavors__.get("SplitByLine")
+        if split_by_line_flag:
             caption_list = caption.split('\n')
-            caption_list = [caption for caption in caption_list if caption.strip() != '']
             caption = np.random.choice(caption_list)
-        caption_token = self.tokenizer(caption.strip())
 
-        if len(caption.strip()) == 0:
-            raise RuntimeError('Empty string in caption!')
+        conv = [
+            # Note: no system message.
+            {"role": "user", "content": cur_prompt},
+            {"role": "assistant", "content": caption},
+        ]
 
-        seq_len = self.seq_len + 4
-        text_sample = np.concatenate([[self.tokenizer.IMAGE_TOKEN_INDEX], cur_prompt, caption_token])
-        text_sample = self.tokenizer.pad(text_sample, seq_len)
-        text_sample = text_sample[:seq_len]
-
-        return ImageTaskSample(
-            __key__=sample.__key__,
-            __subflavors__=sample.__subflavors__,
-            img=img,
-            text=text_sample,
-            prompt_len=prompt_len
-        )
-
-    def encode_vqa(self, sample: VQASample):
-        task_name = None
-
-        no_image_flag = True if '-noimage' in sample.__key__ else False
-
-        if 'pretrain' in sample.__key__:
-            task_name = 'pretrain'
-        else:
-            task_name = sample.__key__.split("/")[0]
-
-        sample_augmentation = sample.__subflavors__["augmentation"] == True
-
-        if no_image_flag:
-            img = torch.from_numpy(np.array([0]).astype(np.float32))
-        else:
-            img = self.get_visual_transform(np.array(sample.image), sample_augmentation=sample_augmentation)
-
-        if "<image>" in sample.context:
-            sample.context = sample.context.replace("<image>","")
-
-        if task_name != 'pretrain' and sample.context[-1:] != "\n":
-            sample.context = sample.context + "\n"
-
-        question = sample.context
-
-        if isinstance(sample.answers, list):
-            answer_list = sample.answers
-            weight_list = np.array(sample.answer_weights).astype(np.float32)
-            weight_list = weight_list / np.sum(weight_list)
-            answer_idx = np.random.choice(weight_list.shape[0], 1, p=weight_list)[0]
-            answer = answer_list[answer_idx]
-        else:
-            answer = sample.answers
-
-        question_token = self.tokenizer.tokenizer.instruct_tokenize(question)
-        answer_token = self.tokenizer(answer)
-
-        prompt_len = len(question_token)
-
-        seq_len = self.seq_len + 4
-
-        text_sample = np.concatenate([[self.tokenizer.IMAGE_TOKEN_INDEX], question_token, answer_token])
-        text_sample = self.tokenizer.pad(text_sample, seq_len)
+        input_ids, target = self.tokenizer.tokenize_conversation(conv, True, False)
 
         return ImageTaskSample(
             __key__=sample.__key__,
+            __restore_key__=sample.__restore_key__,
             __subflavors__=sample.__subflavors__,
-            img=img,
-            text=text_sample,
-            prompt_len=prompt_len
+            imgs=imgs,
+            num_tiles=num_tiles,
+            text=input_ids,
+            target=target,
         )
 
-    def encode_ocr(self, sample: OCRSample) -> ImageTaskSample:
-        if sample.__subflavors__["type"] == "document":
-            visual_transform = self.ocr_document_visual_transform
-        elif sample.__subflavors__["type"] == "paragraph":
-            visual_transform = self.ocr_paragraph_visual_transform
-        elif sample.__subflavors__["augmentation"] == False:
-            visual_transform = self.ocr_document_identity_transform
-        else:
-            raise ValueError(f"Unknown subflavor {sample.__subflavors__}")
+    def encode_llava_pretrain(self, sample: VQASample):
+        """Encode pretrain sample in LLAVA style."""
+        augment = sample.__subflavors__.get("augmentation", False)
 
-        if sample.words_boxes is not None and sample.words_boxes.shape[1] >= 5:
-            # Boxes with conf below 0.9 are skipped
-            filter_words_mask = sample.words_boxes[:, 4] < 0.9
-            filter_boxes = sample.words_boxes[filter_words_mask, :4]
-            for x, y, x2, y2 in filter_boxes:
-                if isinstance(sample.image, Image.Image):
-                    draw = ImageDraw.Draw(sample.image)
-                    draw.rectangle([int(x), int(y), (int(x2), int(y2))], fill=0)
-                else:
-                    sample.image[:, int(y) : int(y2) + 1, int(x) : int(x2) + 1] = 0
+        imgs = get_visual_transform(
+            sample.image, self.img_h, self.img_w, self.args.use_tiling, self.args.max_num_tiles, self.args.use_thumbnail, augment,
+            self.args.vision_model_type,
+        )
+        num_tiles = [len(imgs)]
 
-            text = " ".join(
-                text for skip, text in zip(filter_words_mask, sample.words_text) if not skip
+        # LLAVA training: override text-prompt with just the image.
+        conv = [
+            # Note: no system message.
+            {"role": "user", "content": "<image>\n"},
+            {"role": "assistant", "content": sample.answers},
+        ]
+
+        input_ids, target = self.tokenizer.tokenize_conversation(conv, True, False)
+
+        return ImageTaskSample(
+            __key__=sample.__key__,
+            __restore_key__=sample.__restore_key__,
+            __subflavors__=sample.__subflavors__,
+            imgs=imgs,
+            num_tiles=num_tiles,
+            text=input_ids,
+            target=target,
+        )
+
+    def encode_llava_sft(self, sample: SimilarityInterleavedSample):
+        """Encode SFT sample."""
+        augment = sample.__subflavors__['augmentation'] if 'augmentation' in sample.__subflavors__ else False
+        has_image = sample.__subflavors__['has_image'] if 'has_image' in sample.__subflavors__ else False
+        has_video = sample.__subflavors__['has_video'] if 'has_video' in sample.__subflavors__ else False
+
+        if has_image:
+            imgs = get_visual_transform(
+                sample.images[0], self.img_h, self.img_w, self.args.use_tiling, self.args.max_num_tiles, self.args.use_thumbnail, augment,
+                self.args.vision_model_type,
             )
+            num_tiles = [len(imgs)]
+        elif has_video:
+            # Grab the selected frames of the video as a tensor with shape
+            # fhwc: (num_frames, height, width, num_channels).
+            video_fhwc = sample.images[0].permute(0, 2, 3, 1)
+            selected_frames = torch.linspace(
+                0, video_fhwc.shape[0] - 1, self.args.num_frames).long()
+            video_frame_fhwc = video_fhwc[selected_frames]
+            imgs = []
+            for video_frame_hwc in video_frame_fhwc:
+                imgs += get_visual_transform(
+                    video_frame_hwc, self.img_h, self.img_w,
+                    self.args.use_tiling, self.args.max_num_tiles,
+                    self.args.use_thumbnail, augment, self.args.vision_model_type)
+            num_tiles = [len(imgs)]
         else:
-            text = " ".join(sample.text.splitlines())
+            imgs = num_tiles = []
+            sample.__key__ = "{}-{}".format("no-image", sample.__key__)
 
-        match = re.search(r'"text_sequence": "(.*?)"', text)
-        if match:
-            text = match.group(1)
+        conversation = []
+        # Note: Some tokenizers may ignore the system prompt.
+        conversation.append({"role": "system", "content": "Answer the questions."})
 
-        img = visual_transform(sample.image)
-        img_clip = None
-        img = (torch.Tensor(np.array(img)).permute(2, 0, 1) - self.pixel_mean) / self.pixel_std
-        img = torch.nn.functional.pad(img, (0, self.img_w - img.shape[2], 0, self.img_h - img.shape[1]))
+        for text in sample.texts:
+            if text["from"] == "human":
+                role = "user"
+            elif text["from"] == "gpt":
+                role = "assistant"
+            else:
+                raise RuntimeError(f"unexpected role {text['from']} in {sample.texts}")
 
-        # randomly select a prompt
-        prompt_idx = np.random.randint(len(self.manual_prompts["OCR"]["raw"]))
-        cur_prompt = self.manual_prompts["OCR"]["raw"][prompt_idx]
+            turn = {"role": role, "content": text["value"]}
+            conversation.append(turn)
 
-        if cur_prompt not in self.txt_to_token_dict:
-            self.txt_to_token_dict[cur_prompt] = self.tokenizer(cur_prompt)
-        cur_prompt = self.txt_to_token_dict[cur_prompt]
-
-        text_sample = self.tokenizer(text)
-        prompt_len = len(cur_prompt)
-        seq_len = self.seq_len + 4
-        text_sample = np.concatenate([cur_prompt, text_sample])
-        text_sample = self.tokenizer.pad(text_sample, seq_len=seq_len)
-        text_sample = text_sample[:seq_len]
+        input_ids, target = self.tokenizer.tokenize_conversation(conversation, True, False)
 
         return ImageTaskSample(
             __key__=sample.__key__,
+            __restore_key__=sample.__restore_key__,
             __subflavors__=sample.__subflavors__,
-            img=img,
-            img_clip=img_clip,
-            text=text_sample,
-            prompt_len=prompt_len
+            imgs=imgs,
+            num_tiles=num_tiles,
+            text=input_ids,
+            target=target,
         )
+
+    def encode_any_single_turn_vqa(self, sample):
+        """Encode MultiChoiceVQA or VQA sample."""
+        augment = sample.__subflavors__['augmentation'] if 'augmentation' in sample.__subflavors__ else False
+        has_video = sample.__subflavors__['has_video'] if 'has_video' in sample.__subflavors__ else False
+
+        if has_video:
+            # Grab the selected frames of the video as a tensor with shape
+            # fhwc: (num_frames, height, width, num_channels).
+            video_fhwc = sample.image.permute(0, 2, 3, 1)
+            selected_frames = torch.linspace(
+                0, video_fhwc.shape[0] - 1, self.args.num_frames).long()
+            video_frame_fhwc = video_fhwc[selected_frames]
+            imgs = []
+            for video_frame_hwc in video_frame_fhwc:
+                imgs += get_visual_transform(
+                    video_frame_hwc, self.img_h, self.img_w,
+                    self.args.use_tiling, self.args.max_num_tiles,
+                    self.args.use_thumbnail, augment, self.args.vision_model_type)
+        else:
+            imgs = get_visual_transform(
+                sample.image, self.img_h, self.img_w, self.args.use_tiling, self.args.max_num_tiles,
+                self.args.use_thumbnail, augment, self.args.vision_model_type,
+            )
+
+        num_tiles = [len(imgs)]
+
+        if isinstance(sample, MultiChoiceVQASample):
+            cur_prompt = format_multichoice_question(sample.context, sample.choices)
+            if "<image>" not in cur_prompt:
+                cur_prompt = "<image>\n" + cur_prompt
+            cur_answer = format_multichoice_answer(sample.correct_choice_idx)
+        elif isinstance(sample, VQASample):
+            if 'docvqa' in sample.__key__:
+                prompt_list = self.manual_prompts["VQASFT"]["docvqa"]
+            elif sample.__subflavors__.get("VQASFT"):
+                prompt_list = self.manual_prompts["VQASFT"]["raw"]
+            else:
+                prompt_list = ["{}"]
+
+            prompt_idx = np.random.randint(len(prompt_list))
+            cur_prompt = prompt_list[prompt_idx]
+
+            cur_prompt = cur_prompt.format(sample.context)
+
+            if "<image>" not in cur_prompt:
+                cur_prompt = "<image>\n" + cur_prompt
+
+            if isinstance(sample.answers, list):
+                answer_list = sample.answers
+                weight_list = np.array(sample.answer_weights).astype(np.float32)
+                weight_list = weight_list / np.sum(weight_list)
+                answer_idx = np.random.choice(weight_list.shape[0], 1, p=weight_list)[0]
+                cur_answer = answer_list[answer_idx]
+            else:
+                cur_answer = sample.answers['value']
+        else:
+            raise NotImplementedError("Unsupported data type provided", sample)
+
+        conversation = [
+            {"role": "system", "content": "Answer the questions."},
+            {"role": "user", "content": cur_prompt},
+            {"role": "assistant", "content": str(cur_answer)},
+        ]
+
+        input_ids, target = self.tokenizer.tokenize_conversation(conversation, True, False)
+
+        return ImageTaskSample(
+            __key__=sample.__key__,
+            __restore_key__=sample.__restore_key__,
+            __subflavors__=sample.__subflavors__,
+            imgs=imgs,
+            num_tiles=num_tiles,
+            text=input_ids,
+            target=target,
+        )
+
+    def combined_ocr_encoder(self, sample, task_type):
+        """Encode OCR samples."""
+        augment = sample.__subflavors__['augmentation'] if 'augmentation' in sample.__subflavors__ else False
+
+        if task_type == "encode_pdf":
+            sample, cur_prompt, cur_answer = self.encode_pdf_prompt(sample)
+        elif task_type == "encode_ocr_ref":
+            sample, cur_prompt, cur_answer = self.encode_ocr_ref_prompt(sample)
+        elif task_type == "_encode_ocr":
+            sample, cur_prompt, cur_answer = self.encode_ocr_prompt(sample)
+
+        imgs = get_visual_transform(
+                sample.image, self.img_h, self.img_w, self.args.use_tiling, self.args.max_num_tiles,
+                self.args.use_thumbnail, augment, self.args.vision_model_type,
+            )
+        num_tiles = [len(imgs)]
+
+        conversation = [
+            {"role": "system", "content": "Answer the questions."},
+            {"role": "user", "content": cur_prompt},
+            {"role": "assistant", "content": str(cur_answer)},
+        ]
+
+        input_ids, target = self.tokenizer.tokenize_conversation(conversation, True, False)
+
+        return ImageTaskSample(
+            __key__=sample.__key__,
+            __restore_key__=sample.__restore_key__,
+            __subflavors__=sample.__subflavors__,
+            imgs=imgs,
+            num_tiles=num_tiles,
+            text=input_ids,
+            target=target,
+        )
+
+    def encode_pdf_prompt(self, sample: OCRSample) -> ImageTaskSample:
+        """Encode OCR sample."""
+        prompt_list = self.manual_prompts["DocPretraining"]["raw"]
+        prompt_idx = np.random.randint(len(prompt_list))
+        cur_prompt = prompt_list[prompt_idx]
+        if "<image>" not in cur_prompt:
+            cur_prompt = "<image>\n" + cur_prompt
+
+        # Make sure there is no extra <image> tag.
+        sample.text = sample.text.replace("<image>", "")
+
+        caption = sample.text.strip()
+
+        split_by_line_flag = sample.__subflavors__.get("SplitByLine")
+        if split_by_line_flag:
+            caption_list = caption.split('\n')
+            caption = np.random.choice(caption_list)
+        cur_answer = caption
+
+        return sample, cur_prompt, cur_answer
+
+    def encode_ocr_ref_prompt(self, sample: OCRSample) -> ImageTaskSample:
+        """Encode OCR sample."""
+        ref = sample.text
+        region = sample.words_boxes
+
+        # Make sure there is no extra <image> tag
+        ref = ref.replace("<image>", "")
+
+        if len(region) == 4:
+            region = f"<box>({region[0]},{region[1]}),({region[2]},{region[3]})</box>"
+        else:
+            region = f"<quad>({region[0]},{region[1]}),({region[2]},{region[3]}),({region[4]},{region[5]}),({region[6]},{region[7]})</quad>"
+
+        # Randomly choose between two tasks
+        task_idx = np.random.randint(2)
+        if task_idx == 0:
+            # Referring Grounding
+            prompt_list = self.manual_prompts["DocPretraining"]["referring_grounding"]
+            prompt_content = ref
+            answer = region
+        else:
+            # Grounded OCR
+            prompt_list = self.manual_prompts["DocPretraining"]["grounded_ocr"]
+            prompt_content = region
+            answer = ref
+
+        prompt_idx = np.random.randint(len(prompt_list))
+        cur_prompt = prompt_list[prompt_idx]
+        cur_prompt = cur_prompt.format(prompt_content)
+        if "<image>" not in cur_prompt:
+            cur_prompt = "<image>\n" + cur_prompt
+
+        return sample, cur_prompt, answer
+
+    def bbox_coord_to_label(self, text, bbox):
+        """Format bbox coordinates as text."""
+        assert len(bbox) == 4 or len(bbox) == 8
+
+        # Make sure there is no extra <image> tag
+        text = text.replace("<image>", "")
+
+        if len(bbox) == 4:
+            label_str = f"<ref>{text}</ref><box>({bbox[0]},{bbox[1]}),({bbox[2]},{bbox[3]})</box>"
+        else:
+            label_str = f"<ref>{text}</ref><quad>({bbox[0]},{bbox[1]}),({bbox[2]},{bbox[3]}),({bbox[4]},{bbox[5]}),({bbox[6]},{bbox[7]})</quad>"
+
+        return label_str
+
+    def encode_ocr_prompt(self, sample: OCRSample) -> ImageTaskSample:
+        """Encode OCR sample."""
+        if isinstance(sample.words_boxes[0], int):
+            answer = self.bbox_coord_to_label(sample.text, sample.words_boxes)
+        elif isinstance(sample.words_boxes[0], list):
+            answer = ""
+            for i, bbox in enumerate(sample.words_boxes):
+                answer += self.bbox_coord_to_label(sample.words_text[i], bbox)
+
+        prompt_list = self.manual_prompts["DocPretraining"]["ocr_multi"]
+        prompt_idx = np.random.randint(len(prompt_list))
+        cur_prompt = prompt_list[prompt_idx]
+
+        if "<image>" not in cur_prompt:
+            cur_prompt = "<image>\n" + cur_prompt
+        cur_answer = answer
+
+        return sample, cur_prompt, cur_answer
 
     def batch(self, samples: List[ImageTaskSample]) -> ImageTaskBatch:
+        # Stack images to [num_tiles, c, h, w]. If there are no images (text-only), then use a dummy image.
+        imgs = [img for s in samples for img in s.imgs]
+        if len(imgs) > 0:
+            imgs = torch.stack(imgs)
+        else:
+            imgs = torch.tensor([[0]], dtype=torch.float32)
+
+        # Put tile counts to a single tensor. If there are no images (text-only), then use a dummy tensor.
+        num_tiles = torch.tensor([n for s in samples for n in s.num_tiles], dtype=torch.int)
+        if len(num_tiles) == 0:
+            num_tiles = torch.tensor([[0]], dtype=torch.int)
+
+        # If the user hasn't defined a target sequence length, then use the max along the sample lengths.
+        max_seq_len = self.seq_len
+        if not max_seq_len:
+            max_seq_len = max(len(s.text) for s in samples)
+
+        text_mat = np.full((len(samples), max_seq_len), self.tokenizer.pad, dtype=np.int64)
+        # +1 to accommodate shift to left by one later.
+        target_mat = np.full((len(samples), max_seq_len + 1), self.tokenizer.pad, dtype=np.int64)
+
+        for i, s in enumerate(samples):
+            # If the sample/target length exceeds the target sequence length, then truncate.
+            text_len = min(max_seq_len, len(s.text))
+            target_len = min(max_seq_len+1, len(s.target))
+
+            text_mat[i, :text_len] = np.array(s.text)[:text_len]
+            target_mat[i, :target_len] = np.array(s.target)[:target_len]
+
         batch = ImageTaskBatch(
             __keys__=[s.__key__ for s in samples],
+            __restore_key__=[s.__restore_key__ for s in samples],
             __subflavors__=[s.__subflavors__ for s in samples],
-            img=torch.stack([s.img for s in samples]),
-            text=torch.from_numpy(np.stack([s.text for s in samples], axis=0).astype(np.int64)),
-            prompt_len=torch.from_numpy(np.array([s.prompt_len for s in samples], dtype=np.int64))
+            imgs=imgs,
+            num_tiles=num_tiles,
+            text=torch.from_numpy(text_mat),
+            target=torch.from_numpy(target_mat),
         )
 
         return batch
@@ -519,3 +476,19 @@ def print_error_handler(exc: Exception, key: Optional[str]):
         file=sys.stderr,
     )
     traceback.print_exc()
+
+
+def format_multichoice_question(question, multichoice_options):
+    """Format multi-choice question."""
+    options_text = ["{}. {}\n".format(chr(ord('A') + i), option) for i, option in
+                    zip(range(len(multichoice_options)), multichoice_options)]
+    options_text = "".join(options_text)
+
+    options_text = f"{options_text}Answer with the option's letter from the given choices directly."
+
+    return "{}\n{}".format(question, options_text)
+
+
+def format_multichoice_answer(idx):
+    """Format multi-choice answer."""
+    return chr(ord('A') + idx)
