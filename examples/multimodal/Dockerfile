@@ -24,3 +24,6 @@ RUN pip install pycocoevalcap megatron-energon
 RUN pip install git+https://github.com/openai/CLIP.git
 # Use --no-deps for the following to avoid outdated and unnecessary dependencies.
 RUN pip install open-flamingo[eval] --no-deps
+# SKT setting
+RUN pip install mlflow --no-deps
+RUN pip install opentelemetry-api opentelemetry-sdk sqlparse
