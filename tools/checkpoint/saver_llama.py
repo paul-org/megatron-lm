@@ -31,7 +31,6 @@ def add_arguments(parser):
         help='Just for compatibility with Megatron, defaults to 1',
     )
 
-
 @contextmanager
 def suspend_nn_inits():
     """
@@ -94,9 +93,10 @@ def save_checkpoint(queue: mp.Queue, args):
     assert hasattr(md, 'checkpoint_args')
     assert md.model_type == 'GPT'
     mag_conf = md.checkpoint_args
+    vocab_size = args.true_vocab_size if args.true_vocab_size is not None else mag_conf.padded_vocab_size
 
     llama_conf = LlamaConfig(
-        vocab_size=mag_conf.padded_vocab_size,
+        vocab_size=int(vocab_size),
         hidden_size=mag_conf.hidden_size,
         intermediate_size=mag_conf.ffn_hidden_size,
         num_hidden_layers=mag_conf.num_layers,
@@ -123,7 +123,10 @@ def save_checkpoint(queue: mp.Queue, args):
 
     def set_hf_param(name, tensor: torch.Tensor):
         weight_name = f'{name}.weight'
-        state_dict[weight_name] = tensor.to(llama_conf.torch_dtype)
+        if "embed_tokens" in weight_name or "lm_head" in weight_name:
+            state_dict[weight_name] = tensor[:int(vocab_size), :].to(llama_conf.torch_dtype)
+        else:
+            state_dict[weight_name] = tensor.to(llama_conf.torch_dtype)
 
     set_hf_param('model.embed_tokens', queue_get("embeddings")["word embeddings"])
     for i_layer in range(llama_conf.num_hidden_layers):
