@@ -19,6 +19,9 @@ if [ -z "$TOKENIZER_PATH" ] || [ "$TOKENIZER_PATH" == "None" ]; then
     TOKENIZER_PATH=$(jq -r '.vocab_file' $LOAD_DIR/settings.json)
 fi
 VOCAB_SIZE=`jq -r .vocab_size $TOKENIZER_PATH/tokenizer_config.json`
+if [ -z "$VOCAB_SIZE" ] ; then
+    VOCAB_SIZE=`jq -r .vocab_size $TOKENIZER_PATH/config.json`
+fi
 
 options=" \
     --model-type GPT \
