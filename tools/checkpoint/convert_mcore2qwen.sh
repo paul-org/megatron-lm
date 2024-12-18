@@ -23,6 +23,7 @@ options=" \
     --save-dir=${SAVE_DIR} \
     --megatron-path=${MEGATRON_DIR} \
     --true-vocab-size=${VOCAB_SIZE} \
+    --hf-tokenizer-path=${TOKENIZER_PATH} \
     "
 
 run_cmd="python -u $PWD/tools/checkpoint/convert.py ${options}"

@@ -11,6 +11,7 @@ from typing import Optional
 import torch
 from safetensors.torch import save_file as safe_save_file
 from transformers.pytorch_utils import id_tensor_storage
+from transformers import AutoModelForCausalLM, AutoTokenizer
 
 # The regex to extract layer names.
 LAYER_RE = re.compile(r"layers\.(\d+)\.([a-z0-9_.]+)\.([a-z]+)")
@@ -139,6 +140,12 @@ def add_arguments(parser):
         default=None,
         help='Sharded size of converted HF checkpoint, e.g. "2GB", "8GB", default to None (no shards)',
     )
+    group.add_argument(
+        '--hf-tokenizer-path',
+        type=str,
+        required=True,
+        help='Huggingface tokenizer path.',
+    )
     return group
 
 
@@ -184,8 +191,8 @@ def convert_megatron_to_qwen2_moe(
 
     # Spell out all parameters in case the defaults change.
     qwen2_moe_cfg = Qwen2MoeConfig(
-        bos_token_id=151643,
-        eos_token_id=151643,
+        bos_token_id=megatron_cfg.bos_token_id,
+        eos_token_id=megatron_cfg.bos_token_id,
         hidden_size=megatron_cfg.hidden_size,
         intermediate_size=megatron_cfg.ffn_hidden_size * megatron_cfg.moe_router_topk,
         max_position_embeddings=megatron_cfg.max_position_embeddings,
@@ -377,8 +384,8 @@ def convert_megatron_to_qwen2(
     print('Megatron config:', pprint.pformat(megatron_cfg.__dict__))
 
     config_dict = dict(
-        bos_token_id=151643,
-        eos_token_id=151643,
+        bos_token_id=megatron_cfg.bos_token_id,
+        eos_token_id=megatron_cfg.eos_token_id,
         hidden_size=megatron_cfg.hidden_size,
         intermediate_size=megatron_cfg.ffn_hidden_size,
         max_position_embeddings=megatron_cfg.max_position_embeddings,
@@ -581,6 +588,14 @@ def save_checkpoint(queue, args):
 
     md = queue_get()
     mcore_state = {}
+    
+    # Set bos and eos tokens
+    # ------------------
+    tokenizer = AutoTokenizer.from_pretrained(args.hf_tokenizer_path)
+    tokenizer.save_pretrained(args.save_dir)
+    md.bos_token_id = tokenizer.bos_token_id
+    md.eos_token_id = tokenizer.eos_token_id
+    
     # Embeddings
     # -----------
     embeddings_msg = queue_get("embeddings")
@@ -605,7 +620,7 @@ def save_checkpoint(queue, args):
         mcore_state[f'{prefix}.self_attention.linear_qkv.weight'] = qkv_weight
         mcore_state[f'{prefix}.self_attention.linear_qkv.layernorm.weight'] = input_norm_weight
 
-        if md.add_qkv_bias:
+        if md.qkv_bias:
             qkv_bias = msg.pop("qkv bias")
             mcore_state[f'{prefix}.self_attention.linear_qkv.bias'] = qkv_bias
 
@@ -620,7 +635,7 @@ def save_checkpoint(queue, args):
     msg = queue_get("final norm")
     final_norm_weight = msg.pop("weight")
     mcore_state[f'decoder.final_layernorm.weight'] = final_norm_weight
-
+    
     if md.output_layer:
         msg = queue_get("output layer")
         output_layer_weight = msg.pop("weight")
@@ -628,8 +643,11 @@ def save_checkpoint(queue, args):
 
     if md.num_experts:
         qwen2_cfg, output_state_dict = convert_megatron_to_qwen2_moe(md, mcore_state, num_query_groups=md.num_query_groups)
+        save_hf_checkpoint(Path(args.save_dir), output_state_dict, args.shard)
+        qwen2_cfg.save_pretrained(Path(args.save_dir))
     else:
         qwen2_cfg, output_state_dict = convert_megatron_to_qwen2(md, mcore_state, num_query_groups=md.num_query_groups)
-    save_hf_checkpoint(Path(args.save_dir), output_state_dict, args.shard)
-    qwen2_cfg.save_pretrained(Path(args.save_dir))
+        model = AutoModelForCausalLM.from_config(qwen2_cfg)
+        model.load_state_dict(output_state_dict, strict=True)
+        model.save_pretrained(args.save_dir)
     print("Done!")
