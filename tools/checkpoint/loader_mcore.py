@@ -473,7 +473,6 @@ def _load_checkpoint(queue, args):
         # Do nothing to router
         message["router weight"] = router_weight
 
-
     total_layer_num = 0
     for vp_rank in range(vp_size):
         mpu.set_virtual_pipeline_model_parallel_rank(vp_rank)
@@ -508,12 +507,9 @@ def _load_checkpoint(queue, args):
     if md.output_layer:
         output_layer_ranks = [ schema.get("output_layer", m) for m in models[0] ]
         message = {
-            "weight": torch.cat(
-                [models[tp_rank].output_layer.weight.data for tp_rank in range(tp_size)],
-                dim = 0)
+            "weight": torch.cat([r["weight"] for r in output_layer_ranks], dim=0),
         }
         queue_put("output layer", message)
-
 
     # Send BERT lm head and binary head if it exists
     if md.model_type == 'BERT':
@@ -521,28 +517,28 @@ def _load_checkpoint(queue, args):
         # Pooler.
         pooler = schema.get("pooler", models[0][0])
         message = {
-            "weight": models[0].pooler.dense.weight.data,
-            "bias": models[0].pooler.dense.bias.data
+            "weight": pooler["weight"],
+            "bias": pooler["bias"],
         }
         queue_put("pooler", message)
 
         # LM head.
         lm_head = schema.get("lm_head", models[0][0])
         message = {
-            "dense weight": models[0].lm_head.dense.weight.data,
-            "dense bias": models[0].lm_head.dense.bias.data,
-            "norm weight": models[0].lm_head.layer_norm.weight.data,
+            "dense weight": lm_head["dense_weight"],
+            "dense bias": lm_head["dense_bias"],
+            "norm weight": lm_head["norm_weight"],
         }
         if norm_has_bias:
-            message["norm bias"] = models[0].lm_head.layer_norm.bias.data
+            message["norm bias"] = lm_head["norm_bias"],
         queue_put("lm head", message)
 
         # Binary head.
         if md.bert_binary_head:
             binary_head = schema.get("binary_head", models[0][0])
             message = {
-                "weight": models[0].binary_head.weight.data,
-                "bias": models[0].binary_head.bias.data
+                "weight": binary_head["weight"],
+                "bias": binary_head["bias"],
             }
             queue_put("binary head", message)
 
@@ -552,6 +548,6 @@ def _load_checkpoint(queue, args):
 def load_checkpoint(queue, args):
     try:
         _load_checkpoint(queue, args)
-    except:
+    except Exception:
         queue.put("exit")
         raise
