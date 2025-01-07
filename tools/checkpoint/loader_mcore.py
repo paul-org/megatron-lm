@@ -300,7 +300,7 @@ def _load_checkpoint(queue, args):
     md.norm_epsilon = margs.norm_epsilon
     md.rotary_base = margs.rotary_base
     md.padded_vocab_size = margs.padded_vocab_size
-    md.num_experts = margs.num_experts
+    md.num_experts = margs.num_experts if margs.num_experts is not None else 0
     md.moe_router_topk = margs.moe_router_topk
     md.moe_shared_expert_intermediate_size = margs.moe_shared_expert_intermediate_size
 
