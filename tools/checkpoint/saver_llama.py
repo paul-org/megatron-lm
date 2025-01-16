@@ -153,7 +153,11 @@ def save_checkpoint(queue: mp.Queue, args):
         set_hf_param(suffix + 'self_attn.o_proj', message["dense weight"])
         set_hf_param(suffix + 'mlp.down_proj', message["mlp l1 weight"])
     set_hf_param('model.norm', queue_get('final norm')['weight'])
-    set_hf_param('lm_head', queue_get('output layer')['weight'])
+    
+    if llama_conf.tie_word_embeddings:
+        state_dict['lm_head.weight'] = state_dict['model.embed_tokens.weight']
+    else:
+        set_hf_param('lm_head', queue_get('output layer')['weight'])
 
     with suspend_nn_inits():
         print("Saving model to disk ...")
