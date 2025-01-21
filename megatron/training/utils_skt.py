@@ -12,4 +12,4 @@ def save_settings(args):
     print_rank_0(f" > save settings to: {config_path}")
     os.makedirs(os.path.dirname(config_path), exist_ok=True)
     with open(config_path, "w") as f:
-        json.dump({key: str(getattr(args, key)) for key in vars(args)}, f, indent=2)
+        json.dump({key: str(getattr(args, key)) for key in vars(args)}, f, ensure_ascii=False, indent=2)
