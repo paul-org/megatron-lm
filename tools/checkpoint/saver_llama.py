@@ -116,7 +116,6 @@ def save_checkpoint(queue: mp.Queue, args):
         rope_theta=mag_conf.rotary_base,
         attention_bias=mag_conf.add_bias_linear,
         attention_dropout=mag_conf.attention_dropout,
-        torch_dtype=md.params_dtype,
     )
 
     state_dict = {}
@@ -153,7 +152,7 @@ def save_checkpoint(queue: mp.Queue, args):
         set_hf_param(suffix + 'self_attn.o_proj', message["dense weight"])
         set_hf_param(suffix + 'mlp.down_proj', message["mlp l1 weight"])
     set_hf_param('model.norm', queue_get('final norm')['weight'])
-    
+
     if llama_conf.tie_word_embeddings:
         state_dict['lm_head.weight'] = state_dict['model.embed_tokens.weight']
     else:
@@ -162,7 +161,11 @@ def save_checkpoint(queue: mp.Queue, args):
     with suspend_nn_inits():
         print("Saving model to disk ...")
         model = AutoModelForCausalLM.from_config(llama_conf)
-        model.load_state_dict(state_dict, strict=True)
+        if md.params_dtype == torch.bfloat16:
+            model.bfloat16()
+        elif md.params_dtype == torch.float16:
+            model.half()
+        model.load_state_dict(state_dict)
         model.save_pretrained(args.save_dir)
 
     tokenizer = AutoTokenizer.from_pretrained(args.hf_tokenizer_path)
