@@ -162,7 +162,7 @@ class OptimizerParamScheduler:
         elif self.lr_decay_style == 'cosine':
             coeff = 0.5 * (math.cos(math.pi * decay_ratio) + 1.0)
         elif self.lr_decay_style == 'WSD':
-            wsd_anneal_start_ = self.lr_decay_steps - self.wsd_decay_steps
+            wsd_anneal_start_ = max(self.lr_decay_steps - self.wsd_decay_steps, self.lr_warmup_steps)
             if self.num_steps <= wsd_anneal_start_:
                 coeff = 1.0
             else:
