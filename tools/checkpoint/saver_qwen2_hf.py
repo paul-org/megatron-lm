@@ -648,6 +648,10 @@ def save_checkpoint(queue, args):
     else:
         qwen2_cfg, output_state_dict = convert_megatron_to_qwen2(md, mcore_state, num_query_groups=md.num_query_groups)
         model = AutoModelForCausalLM.from_config(qwen2_cfg)
+        if md.params_dtype == torch.bfloat16:
+            model.bfloat16()
+        elif md.params_dtype == torch.float16:
+            model.half()
         model.load_state_dict(output_state_dict, strict=True)
         model.save_pretrained(args.save_dir)
     print("Done!")
