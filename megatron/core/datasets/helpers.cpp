@@ -17,6 +17,68 @@ using namespace std;
 
 const int32_t LONG_SENTENCE_LEN = 512;
 
+void build_grouped_blending_indices(py::array_t<int16_t> &dataset_index,
+                                    py::array_t<int64_t> &dataset_sample_index,
+                                    const py::array_t<double> &weights,
+                                    const int32_t num_datasets,
+                                    const int64_t size, 
+                                    const bool verbose)
+{
+
+  if (verbose)
+  {
+    std::cout << "> building grouped indices for datasets ..." << std::endl;
+  }
+
+  auto dataset_index_ptr = dataset_index.mutable_unchecked<1>();
+  auto dataset_sample_index_ptr = dataset_sample_index.mutable_unchecked<1>();
+  auto weights_ptr = weights.unchecked<1>();
+
+  int64_t dataset_sample_counts[num_datasets]; // 각 데이터셋별 샘플 개수
+  int64_t total_samples = 0; 
+
+  for (int32_t i = 0; i < num_datasets; ++i)
+  {
+    dataset_sample_counts[i] = static_cast<int64_t>(weights_ptr[i] * size);
+    total_samples += dataset_sample_counts[i];
+  }
+
+  int64_t remaining_samples = size - total_samples;
+
+  for (int32_t i = 0; i < num_datasets && remaining_samples > 0; ++i)
+  {
+    dataset_sample_counts[i] += 1;
+    --remaining_samples;
+  }
+  
+
+  int64_t index_sample = 0;
+  for (int32_t dataset_id = 0; dataset_id < num_datasets; ++dataset_id)
+  {
+    int64_t dataset_size = dataset_sample_counts[dataset_id];
+
+    for (int64_t sample_id = 0; sample_id < dataset_size; ++sample_id)
+    {
+      dataset_index_ptr[index_sample] = static_cast<int16_t>(dataset_id);
+      dataset_sample_index_ptr[index_sample] = sample_id;
+      index_sample++;
+    }
+  }
+
+  if (verbose)
+  {
+    std::cout << " > sample distribution:" << std::endl;
+    for (int32_t dataset_id = 0; dataset_id < num_datasets; ++dataset_id)
+    {
+      double achieved_ratio = static_cast<double>(dataset_sample_counts[dataset_id]) / static_cast<double>(size);
+      std::cout << "   dataset " << dataset_id << ", input: " << weights_ptr[dataset_id] 
+                << ", allocated: " << dataset_sample_counts[dataset_id]
+                << ", achieved: " << achieved_ratio << std::endl;
+    }
+  }
+}
+
+
 
 void build_exhaustive_blending_indices(py::array_t<int16_t> &dataset_index, py::array_t<int64_t> &dataset_sample_index, const py::array_t<int64_t> &sizes, const int32_t num_datasets) {
   /*
@@ -836,4 +898,5 @@ PYBIND11_MODULE(helpers, m)
   m.def("build_sample_idx", &build_sample_idx);
   m.def("build_blending_indices", &build_blending_indices);
   m.def("build_exhaustive_blending_indices", &build_exhaustive_blending_indices);
+  m.def("build_grouped_blending_indices", &build_grouped_blending_indices);
 }

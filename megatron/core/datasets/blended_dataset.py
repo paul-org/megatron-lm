@@ -105,7 +105,7 @@ class BlendedDataset(torch.utils.data.Dataset):
         Returns:
             Tuple[numpy.ndarray, numpy.ndarray]: The dataset index and the dataset sample index
         """
-        path_to_cache = self.config.path_to_cache
+        path_to_cache = self.config.path_to_cache if not self.config.corpus_grouped_batch else None
 
         if path_to_cache:
             get_path_to = lambda suffix: os.path.join(
@@ -140,14 +140,15 @@ class BlendedDataset(torch.utils.data.Dataset):
             if self.size is not None:
                 dataset_index = numpy.zeros(self.size, dtype=numpy.int16)
                 dataset_sample_index = numpy.zeros(self.size, dtype=numpy.int64)
-                helpers.build_blending_indices(
+                build_indices = helpers.build_grouped_blending_indices if self.config.corpus_grouped_batch else helpers.build_blending_indices
+                build_indices(
                     dataset_index,
                     dataset_sample_index,
                     self.weights,
                     len(self.datasets),
                     self.size,
                     _VERBOSE,
-                )
+                    )
             else:
                 size = sum(self.weights)
                 dataset_index = numpy.zeros(size, dtype=numpy.int16)
