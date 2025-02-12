@@ -69,7 +69,6 @@ options=" \
        --log-validation-ppl-to-tensorboard \
        --tensorboard-dir ${TENSORBOARD_PATH} \
        --skt-config-path $CHECKPOINT_PATH/settings.json \
-       --ckpt-format torch \
        "
 
 run_cmd="$RUN_PREFIX PWD=$PWD python -u ${PWD}/pretrain_mamba.py ${options} $@"
