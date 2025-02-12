@@ -164,9 +164,24 @@ class _HuggingFaceTokenizer(MegatronTokenizer):
         return offsets
 
     @property
+    def bos(self):
+        return self._tokenizer.bos_token_id
+
+    @property
+    def cls(self):
+        return self._tokenizer.cls_token_id
+
+    @property
     def eod(self):
+        return self._tokenizer.convert_tokens_to_ids('<|endoftext|>')
+
+    @property
+    def eos(self):
         return self._tokenizer.eos_token_id
 
+    @property
+    def pad(self):
+        return self._tokenizer.pad_token_id
 
 class _BertWordPieceTokenizer(MegatronTokenizer):
     """Original BERT wordpiece tokenizer."""

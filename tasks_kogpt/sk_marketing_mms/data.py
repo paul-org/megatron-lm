@@ -20,7 +20,7 @@ def build_gpt_subtask_sample(ids, label, end_of_token_index, unique_id):
     return sample
 
 def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, end_id):
-    ignore_idx = tokenizer.eod_id
+    ignore_idx = tokenizer.eod
     max_seq_length += 1
 
     data = pd.read_csv(datapath, sep=',')
@@ -81,8 +81,8 @@ class MMSDataset(Dataset):
         self.dataset_name = dataset_name
         self.tokenizer = tokenizer
         self.max_seq_length = max_seq_length
-        end_id = self.tokenizer.eod_id
-        pad_id = self.tokenizer.pad_id
+        end_id = self.tokenizer.eod
+        pad_id = self.tokenizer.pad
 
         self.samples = process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, end_id)
 

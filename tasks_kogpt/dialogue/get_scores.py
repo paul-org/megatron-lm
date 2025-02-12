@@ -54,7 +54,7 @@ def process_single_datapath(
         "화자2: ",
     ],
 ):
-    ignore_idx = tokenizer.eod_id
+    ignore_idx = tokenizer.eod
     max_seq_length += 1
 
     docs = []
@@ -115,7 +115,7 @@ class DialogueEvaluationDataset(Dataset):
         self.dataset_name = dataset_name
         self.tokenizer = tokenizer
         self.max_seq_length = max_seq_length
-        pad_id = self.tokenizer.pad_id
+        pad_id = self.tokenizer.pad
 
         self.samples = process_single_datapath(
             datapath,

@@ -18,7 +18,7 @@ def build_gpt_subtask_sample(ids, end_of_token_index, unique_id):
 
 
 def process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, task_type):
-    ignore_idx = tokenizer.eod_id
+    ignore_idx = tokenizer.eod
     max_seq_length += 1
 
     docs = []
@@ -67,7 +67,7 @@ class SummaryDataset(Dataset):
         self.tokenizer = tokenizer
         self.max_seq_length = max_seq_length
         self.task_type = task_type
-        pad_id = self.tokenizer.pad_id
+        pad_id = self.tokenizer.pad
 
         self.samples = process_single_datapath(datapath, tokenizer, max_seq_length, pad_id, task_type)
 

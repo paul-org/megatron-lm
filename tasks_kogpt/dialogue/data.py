@@ -34,7 +34,7 @@ def process_single_session(
 ):
     session = doc['text'].split('\n')
 
-    ignore_idx = tokenizer.eod_id
+    ignore_idx = tokenizer.eod
     input_ids, loss_mask = [], []
 
     for idx, utter in enumerate(session):
@@ -133,8 +133,8 @@ class DialogueDataset(Dataset):
         self.dataset_name = dataset_name
         self.tokenizer = tokenizer
         self.max_seq_length = max_seq_length
-        self.ignore_idx = self.tokenizer.eod_id
-        pad_id = self.tokenizer.pad_id
+        self.ignore_idx = self.tokenizer.eod
+        pad_id = self.tokenizer.pad
 
         self.samples = process_single_datapath(
             datapath,
