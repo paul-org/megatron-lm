@@ -24,8 +24,8 @@ options=" \
     --valid-data $TEST_CORPUS_PATH \
     --micro-batch-size $MICRO_BATCH_SIZE \
     --num-workers 1 \
-    --reset-attention-mask \
     --reset-position-ids \
+    --no-create-attention-mask-in-dataloader \
     $MODEL_ARGS \
     $EVAL_ARGS
     "
