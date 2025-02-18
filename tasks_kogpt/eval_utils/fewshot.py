@@ -41,8 +41,8 @@ class FewshotDataset(Dataset):
         self.max_seq_length = max_seq_length
         self.num_classes = num_classes
 
-        eod_id = self.tokenizer.eod_id
-        pad_id = self.tokenizer.pad_id
+        eod_id = self.tokenizer.eod
+        pad_id = self.tokenizer.pad
         self.samples = self.process_single_datapath(
             datapath, tokenizer, max_seq_length, pad_id, eod_id
         )

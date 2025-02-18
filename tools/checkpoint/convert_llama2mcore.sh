@@ -9,12 +9,9 @@
 
 export CUDA_DEVICE_MAX_CONNECTIONS=1
 
-TARGET_TP_SIZE=<TARGET_TP_SIZE>
-TARGET_PP_SIZE=<TARGET_PP_SIZE>
 LOAD_DIR=$1/hf
 SAVE_DIR=$1
 MEGATRON_DIR=$PWD
-VOCAB_SIZE=128256  # Llama 3
 
 options=" \
     --model-type GPT \
@@ -23,9 +20,6 @@ options=" \
     --load-dir=${LOAD_DIR} \
     --save-dir=${SAVE_DIR} \
     --megatron-path=${MEGATRON_DIR} \
-    --target-tensor-parallel-size=${TARGET_TP_SIZE} \
-    --target-pipeline-parallel-size=${TARGET_PP_SIZE} \
-    --true-vocab-size=${VOCAB_SIZE} \
     --checkpoint-type=hf \
     --model-size <MODEL_SIZE> \
     --tokenizer-model ${LOAD_DIR} \

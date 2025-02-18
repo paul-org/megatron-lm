@@ -9,13 +9,10 @@
 
 export CUDA_DEVICE_MAX_CONNECTIONS=1
 
-TARGET_TP_SIZE=<TARGET_TP_SIZE>
-TARGET_PP_SIZE=<TARGET_PP_SIZE>
 LOAD_DIR=$1/hf
 SAVE_DIR=$1
 MEGATRON_DIR=$PWD
 TOKENIZER_PATH=${LOAD_DIR}
-VOCAB_SIZE=`jq -r .vocab_size $TOKENIZER_PATH/config.json`
 
 options=" \
     --model-type GPT \
@@ -24,9 +21,6 @@ options=" \
     --load-dir=${LOAD_DIR} \
     --save-dir=${SAVE_DIR} \
     --megatron-path=${MEGATRON_DIR} \
-    --target-tensor-parallel-size=${TARGET_TP_SIZE} \
-    --target-pipeline-parallel-size=${TARGET_PP_SIZE} \
-    --true-vocab-size=${VOCAB_SIZE} \
     --tokenizer-model=${TOKENIZER_PATH} \
     "
 

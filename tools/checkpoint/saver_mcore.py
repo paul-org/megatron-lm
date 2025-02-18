@@ -287,10 +287,10 @@ def add_arguments(parser):
     group.add_argument('--megatron-path', type=str, default=None,
                        help='Base directory of Megatron repository')
 
-    group.add_argument('--target-tensor-parallel-size', type=int,
+    group.add_argument('--target-tensor-parallel-size', type=int, default=1,
                        help='Target tensor model parallel size, defaults to the tensor parallel size '
                             'in the input checkpoint if provided by the loader, otherwise to 1')
-    group.add_argument('--target-pipeline-parallel-size', type=int,
+    group.add_argument('--target-pipeline-parallel-size', type=int, default=1,
                        help='Target tensor model parallel size, default to the pipeline parall size '
                             'in the input checkpoint if provided by the loader, otherwise to 1')
     group.add_argument('--saver-transformer-impl', default='transformer_engine',
@@ -298,7 +298,7 @@ def add_arguments(parser):
                        help='Which Transformer implementation to use.')
     group.add_argument('--target-expert-parallel-size', type=int, default=1,
                        help='Target expert model parallel size, default to 1')
-    parser.add_argument('--target-ckpt-format', default='torch',
+    parser.add_argument('--target-ckpt-format', default='torch_dist',
                         choices=['torch', 'torch_dist', 'zarr'],
                         help='Checkpoint format to use.')
 

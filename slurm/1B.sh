@@ -6,6 +6,7 @@
 #SBATCH --ntasks-per-node=8
 #SBATCH --output=logs/%j.%x.info.log
 #SBATCH --error=logs/%j.%x.error.log
+#SBATCH --exclude=MDP-TITAN-GPU155
 
 source $PWD/slurm/common.sh
 source $PWD/slurm/platform/titan.sh
@@ -16,14 +17,17 @@ export NCCL_DEBUG=WARN
 options=" \
     --tensor-model-parallel-size 1 \
     --pipeline-model-parallel-size 1 \
+    --context-parallel-size 1 \
     --num-layers 24 \
     --hidden-size 2048 \
     --num-attention-heads 16 \
-    --seq-length 4096 \
-    --max-position-embeddings 4096 \
+    --seq-length $SEQ_LEN \
+    --max-position-embeddings $SEQ_LEN \
+    --max-tokens-to-oom $SEQ_LEN \
     --position-embedding-type rope \
-    --micro-batch-size 2 \
-    --global-batch-size 960 \
+    --rotary-base $ROPE_BASE \
+    --micro-batch-size 1 \
+    --global-batch-size 240 \
     --train-samples $TRAIN_SAMPLES \
     --lr-wsd-decay-samples $LR_WSD_DECAY_SAMPLES \
     --lr-warmup-fraction 0.01 \
@@ -33,8 +37,8 @@ options=" \
     --log-interval 100 \
     --eval-iters 100 \
     --eval-interval 1000 \
-    --reset-attention-mask \
     --reset-position-ids \
+    --no-create-attention-mask-in-dataloader \
     --data-path $TRAIN_DATASET_PATH \
     --renormalize-blend-weights \
     --tokenizer-type HuggingFaceTokenizer \
@@ -44,7 +48,6 @@ options=" \
     --save $CHECKPOINT_PATH \
     --save-interval 10000 \
     --skt-config-path $CHECKPOINT_PATH/settings.json \
-    --ckpt-format torch \
     --split 990,8,2 \
     --clip-grad 1.0 \
     --weight-decay 0.1 \

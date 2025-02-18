@@ -59,8 +59,8 @@ class MultipleChoiceDataset(Dataset):
             string += " " + path
         print_rank_0(string)
 
-        eod_id = self.tokenizer.eod_id
-        pad_id = self.tokenizer.pad_id
+        eod_id = self.tokenizer.eod
+        pad_id = self.tokenizer.pad
         self.samples = []
         for datapath in datapaths:
             self.samples.extend(
@@ -118,9 +118,9 @@ class MultipleChoiceDataset(Dataset):
             end_of_token_index_list = []
             # text가 text_1[SEP]text_2[SEP]면 어떨까
             choice_sents = row["text"].split("[SEP]")
-            cls_id = self.tokenizer.cls_id
-            sep_id = self.tokenizer.eod_id
-            pad_id = self.tokenizer.pad_id
+            cls_id = self.tokenizer.cls
+            sep_id = self.tokenizer.eod
+            pad_id = self.tokenizer.pad
             for choice_sent in choice_sents:
                 for i, text_ids in enumerate(self.template_func({"text": choice_sent})):
                     end_of_token_index = int(min(len(text_ids), max_seq_length) - 1)

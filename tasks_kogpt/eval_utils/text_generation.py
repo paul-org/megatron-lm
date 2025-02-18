@@ -41,8 +41,8 @@ class TextGenerationDataset(Dataset):
         self.max_seq_length = max_seq_length
         self.num_classes = num_classes
 
-        eod_id = self.tokenizer._tokenizer.eos_token_id
-        pad_id = self.tokenizer._tokenizer.pad_token_id
+        eod_id = self.tokenizer.eod
+        pad_id = self.tokenizer.pad
         self.samples = self.process_single_datapath(
             datapath, tokenizer, max_seq_length, pad_id, eod_id
         )
@@ -197,7 +197,7 @@ def calculate_correct_answers(name, model, dataloader, epoch):
                 decode_tokens = generated[0][i].tolist()
 
                 # beam search case, input batch_size should be 1
-                # eod_id = tokenizer.eod_id # 8
+                # eod_id = tokenizer.eod
                 # generated = beam_search(model, [context], out_seq_length, beam_size=5, stop_token=eod_id, num_return_gen=1)
                 # decode_tokens = generated[0][0].tolist()
 

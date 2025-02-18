@@ -192,7 +192,7 @@ def convert_megatron_to_qwen2_moe(
     # Spell out all parameters in case the defaults change.
     qwen2_moe_cfg = Qwen2MoeConfig(
         bos_token_id=megatron_cfg.bos_token_id,
-        eos_token_id=megatron_cfg.bos_token_id,
+        eos_token_id=megatron_cfg.eos_token_id,
         hidden_size=megatron_cfg.hidden_size,
         intermediate_size=megatron_cfg.ffn_hidden_size * megatron_cfg.moe_router_topk,
         max_position_embeddings=megatron_cfg.max_position_embeddings,
@@ -588,14 +588,14 @@ def save_checkpoint(queue, args):
 
     md = queue_get()
     mcore_state = {}
-    
+
     # Set bos and eos tokens
     # ------------------
     tokenizer = AutoTokenizer.from_pretrained(args.hf_tokenizer_path)
     tokenizer.save_pretrained(args.save_dir)
     md.bos_token_id = tokenizer.bos_token_id
-    md.eos_token_id = tokenizer.eos_token_id
-    
+    md.eos_token_id = tokenizer.convert_tokens_to_ids('<|endoftext|>')
+
     # Embeddings
     # -----------
     embeddings_msg = queue_get("embeddings")
@@ -635,7 +635,7 @@ def save_checkpoint(queue, args):
     msg = queue_get("final norm")
     final_norm_weight = msg.pop("weight")
     mcore_state[f'decoder.final_layernorm.weight'] = final_norm_weight
-    
+
     if md.output_layer:
         msg = queue_get("output layer")
         output_layer_weight = msg.pop("weight")
