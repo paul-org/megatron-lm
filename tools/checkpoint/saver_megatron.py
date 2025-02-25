@@ -116,6 +116,7 @@ def save_checkpoint(queue, args):
                 '--save-interval', '1',
                 '--save', args.save_dir,
                 '--ckpt-format', 'torch', # only 'torch' supported for conversion
+                '--no-one-logger',
                 ]
 
     if md.make_vocab_size_divisible_by is not None:
@@ -300,8 +301,9 @@ def save_checkpoint(queue, args):
             else:
                 mlp_l0_weight = torch.chunk(msg.pop("mlp l0 weight"), args.target_tensor_parallel_size, dim=0)
 
-            if md.linear_bias:
+            if md.qkv_bias:
                 qkv_bias = torch.chunk(msg.pop("qkv bias"), args.target_tensor_parallel_size, dim=0)
+            if md.linear_bias:
                 if md.swiglu:
                     mlp_l0_bias_W = torch.chunk(msg.pop("mlp l0 bias W"), args.target_tensor_parallel_size, dim=0)
                     mlp_l0_bias_V = torch.chunk(msg.pop("mlp l0 bias V"), args.target_tensor_parallel_size, dim=0)
@@ -328,14 +330,11 @@ def save_checkpoint(queue, args):
                     l.layernorm_mlp.layer_norm_weight.data.copy_(post_norm_weight)
                 if md.norm_has_bias:
                     l.post_attention_norm.bias.data.copy_(post_norm_bias)
-                if margs.transformer_impl == 'local':
-                    l.mlp.dense_h_to_4h.weight.data.copy_(mlp_l0_weight[tp_rank])
-                    l.mlp.dense_4h_to_h.weight.data.copy_(mlp_l1_weight[tp_rank])
-                else:  # transformer_engine
-                    l.layernorm_mlp.fc1.weight.data.copy_(mlp_l0_weight[tp_rank])
-                    l.layernorm_mlp.fc2.weight.data.copy_(mlp_l1_weight[tp_rank])
-                if md.linear_bias:
+                l.mlp.dense_h_to_4h.weight.data.copy_(mlp_l0_weight[tp_rank])
+                l.mlp.dense_4h_to_h.weight.data.copy_(mlp_l1_weight[tp_rank])
+                if md.qkv_bias:
                     l.self_attention.query_key_value.bias.data.copy_(qkv_bias[tp_rank])
+                if md.linear_bias:
                     l.self_attention.dense.bias.data.copy_(dense_bias)
                     l.mlp.dense_h_to_4h.bias.data.copy_(mlp_l0_bias[tp_rank])
                     l.mlp.dense_4h_to_h.bias.data.copy_(mlp_l1_bias)

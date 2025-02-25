@@ -24,7 +24,7 @@ def add_arguments(parser):
                        help='Base directory of Megatron repository')
     group.add_argument('--position-embedding-type',
                        type=str,
-                       default='learned_absolute',
+                       default='rope',
                        choices=['learned_absolute', 'rope'],
                        help='Position embedding type.')
     group.add_argument('--loader-transformer-impl', default='transformer_engine',
