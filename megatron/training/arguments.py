@@ -1631,8 +1631,6 @@ def _add_checkpointing_args(parser):
                             ' Check StrictHandling docs for flags meaning.'
                             ' NOTE: This flag controls only distributed checkpoint'
                             ' load from storage, not loading state dict into the model.')
-    group.add_argument('--no-strict', action='store_false', dest='strict',
-                       help='Disable strict checkpoint loading.')
     return parser
 
 
