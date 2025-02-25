@@ -15,6 +15,9 @@ SAVE_DIR=$1/hf
 MEGATRON_DIR=$PWD
 TOKENIZER_PATH=$(jq -r '.tokenizer_model' $LOAD_DIR/settings.json)
 VOCAB_SIZE=`jq -r .vocab_size $TOKENIZER_PATH/tokenizer_config.json`
+if [ -z "$VOCAB_SIZE" ] || [ "$VOCAB_SIZE" == "null" ]; then
+    VOCAB_SIZE=`jq -r .vocab_size $TOKENIZER_PATH/config.json`
+fi
 
 options=" \
     --model-type GPT \
