@@ -4,6 +4,7 @@
 #SBATCH --gpus-per-node=1
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=16
+#SBATCH --mem-per-gpu=96G
 #SBATCH --output=logs/%j.%x.info.log
 #SBATCH --error=logs/%j.%x.error.log
 
@@ -13,7 +14,7 @@ LOAD_DIR=$1
 SAVE_DIR=$1/hf
 MEGATRON_DIR=$PWD
 TOKENIZER_PATH=$(jq -r '.tokenizer_model' $LOAD_DIR/settings.json)
-VOCAB_SIZE=`jq -r .vocab_size $TOKENIZER_PATH/config.json`
+VOCAB_SIZE=`jq -r .vocab_size $TOKENIZER_PATH/tokenizer_config.json`
 
 options=" \
     --model-type GPT \

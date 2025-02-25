@@ -136,6 +136,7 @@ class Attention(MegatronModule, ABC):
         attention_mask,
         rotary_pos_emb=None,
         attn_mask_type=None,
+        attention_bias=None,
         packed_seq_params=None,
     ):
         """Forward method with selective activation checkpointing."""
@@ -153,6 +154,7 @@ class Attention(MegatronModule, ABC):
                 value,
                 attention_mask,
                 attn_mask_type=attn_mask_type,
+                attention_bias=attention_bias,
                 packed_seq_params=packed_seq_params,
             )
             return output_
@@ -336,6 +338,7 @@ class Attention(MegatronModule, ABC):
         rotary_pos_emb=None,
         rotary_pos_cos=None,
         rotary_pos_sin=None,
+        attention_bias=None,
         packed_seq_params=None,
     ):
         """
@@ -437,6 +440,7 @@ class Attention(MegatronModule, ABC):
                 value,
                 attention_mask,
                 attn_mask_type=attn_mask_type,
+                attention_bias=attention_bias,
                 packed_seq_params=packed_seq_params,
             )
         else:
@@ -446,10 +450,11 @@ class Attention(MegatronModule, ABC):
                 value,
                 attention_mask,
                 attn_mask_type=attn_mask_type,
+                attention_bias=attention_bias,
                 packed_seq_params=packed_seq_params,
             )
 
-        if packed_seq_params is not None:
+        if packed_seq_params is not None and packed_seq_params.qkv_format == 'thd':
             # reshape to same output shape as unpacked case
             # (t, np, hn) -> (t, b=1, h=np*hn)
             # t is the pack size = sum (sq_i)
