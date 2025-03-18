@@ -168,7 +168,7 @@ def fix_query_key_value_ordering_qwen2(
 def convert_megatron_to_qwen2_moe(
     megatron_cfg: argparse.Namespace,
     megatron_sd,
-    num_query_groups: int = None,
+    num_query_groups: Optional[int] = None,
 ):
     assert getattr(megatron_cfg, 'num_experts', 1) > 1, 'Not a MoE model'
 
@@ -205,7 +205,7 @@ def convert_megatron_to_qwen2_moe(
         vocab_size=megatron_cfg.padded_vocab_size,
         tie_word_embeddings=not megatron_cfg.untie_embeddings_and_output_weights,
         decoder_sparse_step=1,   #megatron_cfg.moe_expert_interval,
-        moe_intermediate_size=megatron_cfg.ffn_hidden_size,
+        moe_intermediate_size=megatron_cfg.moe_ffn_hidden_size,
         shared_expert_intermediate_size=moe_shared_expert_intermediate_size,
         num_experts_per_tok=megatron_cfg.moe_router_topk,
         num_experts=megatron_cfg.num_experts,
@@ -215,7 +215,7 @@ def convert_megatron_to_qwen2_moe(
     if num_query_groups is not None:
         qwen2_moe_cfg.num_key_value_heads = num_query_groups
 
-    if getattr(megatron_cfg, 'group_query_attention', False):
+    if megatron_cfg.group_query_attention:
         # Set from megatron config.
         qwen2_moe_cfg.num_key_value_heads = megatron_cfg.num_query_groups
 
@@ -372,7 +372,7 @@ def convert_megatron_to_qwen2_moe(
 def convert_megatron_to_qwen2(
     megatron_cfg: argparse.Namespace,
     megatron_sd,
-    num_query_groups: int = None,
+    num_query_groups: Optional[int] = None,
 ):
     try:
         from transformers.models.qwen2 import Qwen2Config, Qwen2ForCausalLM
@@ -396,13 +396,13 @@ def convert_megatron_to_qwen2(
         rope_theta=megatron_cfg.rotary_base,
         torch_dtype='bfloat16',
         vocab_size=megatron_cfg.padded_vocab_size,
-        tie_word_embeddings=not megatron_cfg.untie_embeddings_and_output_weights,
+        tie_word_embeddings=not megatron_cfg.output_layer,
     )
     qwen2_cfg = Qwen2Config(**config_dict)
 
     if num_query_groups is not None:
         qwen2_cfg.num_key_value_heads = num_query_groups
-    if getattr(megatron_cfg, 'group_query_attention', False):
+    if megatron_cfg.group_query_attention:
         # Set from megatron config.
         qwen2_cfg.num_key_value_heads = megatron_cfg.num_query_groups
 
@@ -654,4 +654,5 @@ def save_checkpoint(queue, args):
             model.half()
         model.load_state_dict(output_state_dict, strict=True)
         model.save_pretrained(args.save_dir)
+
     print("Done!")
