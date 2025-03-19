@@ -25,7 +25,7 @@ fi
 
 options=" \
     --model-type GPT \
-    --loader=mcore \
+    --loader=core \
     --saver=llama \
     --load-dir=${LOAD_DIR} \
     --save-dir=${SAVE_DIR} \

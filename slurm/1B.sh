@@ -1,5 +1,6 @@
 #!/bin/bash
 #SBATCH --job-name=1.3B
+#SBATCH --partition=batch
 #SBATCH --nodes=60
 #SBATCH --cpus-per-task=16
 #SBATCH --gpus-per-node=8
@@ -40,7 +41,6 @@ options=" \
     --reset-position-ids \
     --no-create-attention-mask-in-dataloader \
     --data-path $TRAIN_DATASET_PATH \
-    --renormalize-blend-weights \
     --tokenizer-type HuggingFaceTokenizer \
     --tokenizer-model $TOK_PATH \
     --data-cache-path $IDX_PATH \
