@@ -210,7 +210,8 @@ def convert_megatron_to_qwen2_moe(
         num_experts_per_tok=megatron_cfg.moe_router_topk,
         num_experts=megatron_cfg.num_experts,
         output_router_logits=False,
-        router_aux_loss_coef=0.001 #megatron_cfg.moe_loss_weight,
+        norm_topk_prob=True,
+        router_aux_loss_coef=0.02 #megatron_cfg.moe_loss_weight,
     )
     if num_query_groups is not None:
         qwen2_moe_cfg.num_key_value_heads = num_query_groups
@@ -540,18 +541,18 @@ def set_dense_mlp(mcore_state, prefix, msg):
     mcore_state[f'{prefix}.mlp.linear_fc1.weight'] = mlp_l0_weight
     mcore_state[f'{prefix}.mlp.linear_fc2.weight'] = mlp_l1_weight
 
-def set_moe_mlp(mcore_state, prefix, msg):
+def set_moe_mlp(mcore_state, prefix, msg, use_shared_expert):
     post_norm_weight = msg.pop("post norm weight")
     mcore_state[f'{prefix}.pre_mlp_layernorm.weight'] = post_norm_weight
-
-    shared_expert_mlp_l0_weight_W = msg.pop("shared mlp l0 weight W")
-    shared_expert_mlp_l0_weight_V = msg.pop("shared mlp l0 weight V")
-    shared_expert_mlp_l0_weight = torch.cat((shared_expert_mlp_l0_weight_W, shared_expert_mlp_l0_weight_V), dim=-2)
-    shared_expert_mlp_l1_weight = msg.pop("shared mlp l1 weight")
-    shared_expert_gate_weight = msg.pop("shared gate weight")
-    mcore_state[f'{prefix}.mlp.shared_experts.gate_weight.weight'] = shared_expert_gate_weight
-    mcore_state[f'{prefix}.mlp.shared_experts.linear_fc1.weight'] = shared_expert_mlp_l0_weight
-    mcore_state[f'{prefix}.mlp.shared_experts.linear_fc2.weight'] = shared_expert_mlp_l1_weight
+    if use_shared_expert:
+        shared_expert_mlp_l0_weight_W = msg.pop("shared mlp l0 weight W")
+        shared_expert_mlp_l0_weight_V = msg.pop("shared mlp l0 weight V")
+        shared_expert_mlp_l0_weight = torch.cat((shared_expert_mlp_l0_weight_W, shared_expert_mlp_l0_weight_V), dim=-2)
+        shared_expert_mlp_l1_weight = msg.pop("shared mlp l1 weight")
+        shared_expert_gate_weight = msg.pop("shared gate weight")
+        mcore_state[f'{prefix}.mlp.shared_experts.gate_weight.weight'] = shared_expert_gate_weight
+        mcore_state[f'{prefix}.mlp.shared_experts.linear_fc1.weight'] = shared_expert_mlp_l0_weight
+        mcore_state[f'{prefix}.mlp.shared_experts.linear_fc2.weight'] = shared_expert_mlp_l1_weight
 
     router_weight = msg.pop("router weight")
     mcore_state[f'{prefix}.mlp.router.weight'] = router_weight
@@ -626,7 +627,7 @@ def save_checkpoint(queue, args):
 
         # mlp
         if md.num_experts:
-            set_moe_mlp(mcore_state, prefix, msg)
+            set_moe_mlp(mcore_state, prefix, msg, md.moe_shared_expert_intermediate_size!=None)
         else:
             set_dense_mlp(mcore_state, prefix, msg)
 
@@ -641,18 +642,14 @@ def save_checkpoint(queue, args):
         output_layer_weight = msg.pop("weight")
         mcore_state['output_layer.weight'] = output_layer_weight
 
-    if md.num_experts:
-        qwen2_cfg, output_state_dict = convert_megatron_to_qwen2_moe(md, mcore_state, num_query_groups=md.num_query_groups)
-        save_hf_checkpoint(Path(args.save_dir), output_state_dict, args.shard)
-        qwen2_cfg.save_pretrained(Path(args.save_dir))
-    else:
-        qwen2_cfg, output_state_dict = convert_megatron_to_qwen2(md, mcore_state, num_query_groups=md.num_query_groups)
-        model = AutoModelForCausalLM.from_config(qwen2_cfg)
-        if md.params_dtype == torch.bfloat16:
-            model.bfloat16()
-        elif md.params_dtype == torch.float16:
-            model.half()
-        model.load_state_dict(output_state_dict, strict=True)
-        model.save_pretrained(args.save_dir)
-
+    convert_megatron_to_qwen2_fn = convert_megatron_to_qwen2 if not md.num_experts else convert_megatron_to_qwen2_moe
+    qwen2_cfg, output_state_dict = convert_megatron_to_qwen2_fn(md, mcore_state, num_query_groups=md.num_query_groups)
+        
+    model = AutoModelForCausalLM.from_config(qwen2_cfg)
+    if md.params_dtype == torch.bfloat16:
+        model.bfloat16()
+    elif md.params_dtype == torch.float16:
+        model.half()
+    model.load_state_dict(output_state_dict, strict=False)
+    model.save_pretrained(args.save_dir)
     print("Done!")
