@@ -2200,6 +2200,9 @@ def _add_moe_args(parser):
     group.add_argument('--moe-grouped-gemm', action='store_true',
                        help='When there are multiple experts per rank, launch multiple local GEMM kernels in multiple streams to improve the utilization and performance with GroupedLinear in TransformerEngine.')
     # Router arguments
+    group.add_argument('--moe-shared-expert-gate', action='store_true',
+                       help='Enable gating network for shared experts.',
+                       dest='moe_shared_expert_gate')
     group.add_argument('--moe-router-load-balancing-type', type=str,
                        choices=['aux_loss', 'seq_aux_loss', 'sinkhorn', 'none'],
                        default='aux_loss',

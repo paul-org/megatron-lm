@@ -34,7 +34,7 @@ def load_args_from_checkpoint(args):
     args.seq_length = 4096
     args.global_batch_size = 1024
     args.iteration = 1 # '0', 'release' don't work
-    args.add_position_embedding = False
+    args.add_position_embedding = True
     args.use_rotary_position_embeddings = True
     args.swiglu = True
     args.bf16 = True
@@ -56,9 +56,13 @@ def load_args_from_checkpoint(args):
     if "num_experts" in qwen2_config.__dict__.keys():
         args.num_experts = qwen2_config.num_experts
         args.moe_router_topk = qwen2_config.num_experts_per_tok
+        if args.moe_router_topk == 1:
+            args.moe_router_pre_softmax = True
         args.ffn_hidden_size = qwen2_config.moe_intermediate_size
         if qwen2_config.shared_expert_intermediate_size:
             args.moe_shared_expert_intermediate_size = qwen2_config.shared_expert_intermediate_size
+            args.moe_shared_expert_gate = True
+            
     else:
         args.ffn_hidden_size = qwen2_config.intermediate_size
     args.sequence_parallel = True
@@ -128,7 +132,6 @@ def set_mlp_state(args, layer, hf_layer):
 def set_moe_mlp_state(args, layer, hf_layer):
     '''Set MOE MLP params.'''
     layer.mlp.router.weight.data.copy_(hf_layer.mlp.gate.weight)
-    layer.mlp.shared_experts.gate_weight.data.copy_(hf_layer.mlp.shared_expert_gate.weight)
     mcore_experts = layer.mlp.experts.local_experts
     hf_experts = hf_layer.mlp.experts
     for expert_idx in range(args.num_experts):
@@ -142,16 +145,18 @@ def set_moe_mlp_state(args, layer, hf_layer):
             hf_experts[expert_idx].down_proj.weight
         )
 
-    # shared exp
-    layer.mlp.shared_experts.linear_fc1.weight.data.copy_(
-            torch.cat([
-                hf_layer.mlp.shared_expert.gate_proj.weight,
-                hf_layer.mlp.shared_expert.up_proj.weight
-            ], dim=0)
-        )
-    layer.mlp.shared_experts.linear_fc2.weight.data.copy_(
-        hf_layer.mlp.shared_expert.down_proj.weight
-    )
+    if args.moe_shared_expert_intermediate_size:
+        # shared exp
+            layer.mlp.shared_experts.gate_weight.data.copy_(hf_layer.mlp.shared_expert_gate.weight)
+            layer.mlp.shared_experts.linear_fc1.weight.data.copy_(
+                    torch.cat([
+                        hf_layer.mlp.shared_expert.gate_proj.weight,
+                        hf_layer.mlp.shared_expert.up_proj.weight
+                    ], dim=0)
+                )
+            layer.mlp.shared_experts.linear_fc2.weight.data.copy_(
+                hf_layer.mlp.shared_expert.down_proj.weight
+            )
 
 def set_layer_state(args, model, hf_model, layer_idx):
     '''Set transformer layer params.'''
@@ -208,14 +213,15 @@ def get_mlp_message_for_moe_model(message, layer, md):
     message["mlp l1 weight"] = torch.stack([local_expert.linear_fc2.weight.data for local_expert in experts], dim=0)
 
     # shared exp
-    if md.swiglu:
-        chunked_mlp_l0_weight = torch.chunk(layer.mlp.shared_experts.linear_fc1.weight.data, 2, dim=0)
-        message["shared mlp l0 weight W"] = chunked_mlp_l0_weight[0]
-        message["shared mlp l0 weight V"] = chunked_mlp_l0_weight[1]
-    else:
-        message["shared mlp l0 weight"] = layer.mlp.shared_experts.linear_fc1.weight.data
-    message["shared mlp l1 weight"] = layer.mlp.shared_experts.linear_fc2.weight.data
-    message["shared mlp gate weight"] = layer.mlp.shared_experts.gate_weight.data
+    if md.moe_shared_expert_intermediate_size:
+        if md.swiglu:
+            chunked_mlp_l0_weight = torch.chunk(layer.mlp.shared_experts.linear_fc1.weight.data, 2, dim=0)
+            message["shared mlp l0 weight W"] = chunked_mlp_l0_weight[0]
+            message["shared mlp l0 weight V"] = chunked_mlp_l0_weight[1]
+        else:
+            message["shared mlp l0 weight"] = layer.mlp.shared_experts.linear_fc1.weight.data
+        message["shared mlp l1 weight"] = layer.mlp.shared_experts.linear_fc2.weight.data
+        message["shared mlp gate weight"] = layer.mlp.shared_experts.gate_weight.data
 
 def _load_checkpoint(queue, args):
 
@@ -339,7 +345,8 @@ def _load_checkpoint(queue, args):
     if margs.num_experts:
         md.num_experts = margs.num_experts
         md.moe_shared_expert_intermediate_size = margs.moe_shared_expert_intermediate_size
-        md.moe_shared_experts_gate = True
+        if md.moe_shared_expert_intermediate_size:
+            md.moe_shared_experts_gate = True
 
     # Get first pipe stage.
     mpu.set_tensor_model_parallel_rank(0)
