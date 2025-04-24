@@ -118,6 +118,7 @@ def init_basic_mock_args(args, tp, pp, bf16=True):
     args.encoder_pipeline_model_parallel_size = 0
     args.enable_ft_package = False
     args.use_torch_fsdp2 = False
+    args.init_model_with_meta_device = False
     return args
 
 
@@ -151,10 +152,18 @@ def init_checkpointing_mock_args(args, ckpt_dir, fully_parallel=False):
     args.num_layers = NUM_LAYERS
     args.hidden_size = HIDDEN_SIZE
     args.num_attention_heads = NUM_ATTENTION_HEADS
+    args.ckpt_step = None
 
 
 def setup_model_and_optimizer(
-    seed, tp, pp, initialize_fn=initialize_gpt_model, bf16=True, dist_opt=True
+    seed,
+    tp,
+    pp,
+    initialize_fn=initialize_gpt_model,
+    bf16=True,
+    dist_opt=True,
+    use_custom_fsdp=False,
+    data_parallel_sharding_strategy="optim_grads_params",
 ):
     mock_args = parse_args(ignore_unknown_args=True)
     with mock.patch('megatron.training.training.get_args', new=lambda: mock_args):
@@ -166,6 +175,7 @@ def setup_model_and_optimizer(
                 tensor_model_parallel_size=tp,
                 pipeline_model_parallel_size=pp,
                 pipeline_dtype=torch.bfloat16,
+                bf16=bf16,
             )
         )
 
@@ -242,6 +252,7 @@ def setup_moe_model_and_optimizer(
                 use_te=use_te,
                 use_grouped_mlp=use_grouped_mlp,
                 use_glu=use_glu,
+                bf16=bf16,
             )
         )
 

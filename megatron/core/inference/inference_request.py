@@ -1,7 +1,9 @@
 # Copyright (c) 2024, NVIDIA CORPORATION. All rights reserved.
+
+import warnings
 from dataclasses import dataclass
 from enum import Enum
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 import torch
 
@@ -28,6 +30,7 @@ class InferenceRequest:
 
     request_id: str
     prompt: str
+    sampling_params: Optional[SamplingParams] = None
     inference_parameters: Optional[SamplingParams] = None
     prompt_tokens: Optional[List[int]] = None
     arrival_time: Optional[float] = None
@@ -39,7 +42,16 @@ class InferenceRequest:
     generated_sequence_lengths: Optional[List[int]] = None
     generated_tokens: Optional[torch.Tensor] = None
     generated_log_probs: Optional[torch.Tensor] = None
+    generated_top_n_logprobs: Optional[List[Dict[str, float]]] = None
     generated_length: Optional[int] = None
+
+    def __post_init__(self):
+        if self.sampling_params is None and self.inference_parameters is not None:
+            warnings.warn(
+                "`inference_parameters` renamed to `sampling_params`, and the "
+                "previous name will be removed in Mcore 0.14."
+            )
+            self.sampling_params = self.inference_parameters
 
 
 @dataclass(kw_only=True)
