@@ -160,7 +160,7 @@ class MegatronCheckpointSaverBase:
 
         self.import_model_provider()
 
-        if self.args.target_ckpt == 'torch_dist':
+        if self.args.target_ckpt_format == 'torch_dist':
             try:
                 from megatron.core.parallel_state import initialize_model_parallel
             except ModuleNotFoundError:

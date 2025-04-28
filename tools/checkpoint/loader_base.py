@@ -1,6 +1,7 @@
 # Copyright (c) 2025, NVIDIA CORPORATION. All rights reserved.
 import json
 import os
+import packaging
 import sys
 import types
 import torch
@@ -135,12 +136,46 @@ class MegatronCheckpointLoaderBase:
         try:
             from megatron.training.global_vars import set_global_variables
             from megatron.core import mpu
+            from megatron.core.parallel_state import initialize_model_parallel
             from megatron.legacy import fused_kernels
         except ModuleNotFoundError as e:
             print(f"Unable to import required Megatron modules: {e}")
             self.queue.put("exit")
             sys.exit(1)
 
+        device_count = torch.cuda.device_count()
+        if device_count > 0:
+            torch.cuda.set_device(0)
+            device_id = torch.device(f'cuda:0')
+        else:
+            device_id = None
+        if self.checkpoint_args.use_dist_ckpt:
+            # Call the init process
+            init_process_group_kwargs = {
+                'backend': 'nccl',
+                'world_size': 1,
+                'rank': 0,
+            }
+
+            if packaging.version.Version(torch.__version__) >= packaging.version.Version("2.3.0"):
+                init_process_group_kwargs['device_id'] = device_id
+            self.margs.tensor_model_parallel_size = 1
+            self.margs.pipeline_model_parallel_size = 1
+            self.margs.expert_model_parallel_size = 1
+            self.margs.virtual_pipeline_model_parallel_size = 1
+            torch.distributed.init_process_group(**init_process_group_kwargs)
+            initialize_model_parallel()
+            print(f"real initializing distributed")
+        else:
+            print(f"fake initializing distributed")
+            self.margs.tensor_model_parallel_size = self.checkpoint_args.tensor_model_parallel_size
+            self.margs.pipeline_model_parallel_size = self.checkpoint_args.pipeline_model_parallel_size
+            self.margs.expert_model_parallel_size = self.checkpoint_args.expert_model_parallel_size
+            self.margs.virtual_pipeline_model_parallel_size = self.checkpoint_args.virtual_pipeline_model_parallel_size
+            self.margs.sequence_parallel = self.checkpoint_args.sequence_parallel
+            self.margs.ckpt_format = self.checkpoint_args.ckpt_format
+        
+        
         set_global_variables(self.margs, build_tokenizer=self.build_tokenizer)
         mpu.set_tensor_model_parallel_world_size(self.margs.tensor_model_parallel_size)
         mpu.set_pipeline_model_parallel_world_size(self.margs.pipeline_model_parallel_size)
