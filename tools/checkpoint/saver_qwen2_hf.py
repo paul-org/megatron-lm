@@ -594,8 +594,8 @@ def save_checkpoint(queue, args):
     # ------------------
     tokenizer = AutoTokenizer.from_pretrained(args.hf_tokenizer_path)
     tokenizer.save_pretrained(args.save_dir)
-    md.bos_token_id = tokenizer.bos_token_id
-    md.eos_token_id = tokenizer.convert_tokens_to_ids('<|endoftext|>')
+    md.checkpoint_args.bos_token_id = tokenizer.bos_token_id
+    md.checkpoint_args.eos_token_id = tokenizer.convert_tokens_to_ids('<|endoftext|>')
 
     # Embeddings
     # -----------
@@ -626,7 +626,7 @@ def save_checkpoint(queue, args):
             mcore_state[f'{prefix}.self_attention.linear_qkv.bias'] = qkv_bias
 
         # mlp
-        if md.num_experts:
+        if md.checkpoint_args.num_experts:
             set_moe_mlp(mcore_state, prefix, msg, md.moe_shared_expert_intermediate_size!=None)
         else:
             set_dense_mlp(mcore_state, prefix, msg)
@@ -641,9 +641,10 @@ def save_checkpoint(queue, args):
         msg = queue_get("output layer")
         output_layer_weight = msg.pop("weight")
         mcore_state['output_layer.weight'] = output_layer_weight
+        md.checkpoint_args.output_layer = md.output_layer
 
-    convert_megatron_to_qwen2_fn = convert_megatron_to_qwen2 if not md.num_experts else convert_megatron_to_qwen2_moe
-    qwen2_cfg, output_state_dict = convert_megatron_to_qwen2_fn(md, mcore_state, num_query_groups=md.num_query_groups)
+    convert_megatron_to_qwen2_fn = convert_megatron_to_qwen2 if not md.checkpoint_args.num_experts else convert_megatron_to_qwen2_moe
+    qwen2_cfg, output_state_dict = convert_megatron_to_qwen2_fn(md.checkpoint_args, mcore_state, num_query_groups=md.checkpoint_args.num_query_groups)
         
     model = AutoModelForCausalLM.from_config(qwen2_cfg)
     if md.params_dtype == torch.bfloat16:

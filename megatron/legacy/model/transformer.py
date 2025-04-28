@@ -13,6 +13,7 @@ import torch.nn.functional as F
 from megatron import core
 from megatron.core import mpu, tensor_parallel
 from megatron.core.enums import ModelType
+from megatron.core.utils import deprecate_inference_params
 from megatron.legacy.model.enums import AttnMaskType, LayerType, AttnType
 from megatron.legacy.model.fused_softmax import FusedScaleMaskSoftmax
 from megatron.legacy.model.fused_bias_gelu import bias_gelu_impl
@@ -48,7 +49,7 @@ except ImportError:
     rearrange = None
 
 try:
-    from flash_attn.flash_attn_interface import flash_attn_varlen_func
+    from flash_attn.flash_attn_interface import flash_attn_unpadded_func
 except ImportError:
     try:
         from flash_attn.flash_attn_interface import (
@@ -360,7 +361,7 @@ class CoreAttention(MegatronModule):
         self.attention_dropout = torch.nn.Dropout(config.attention_dropout)
 
     def forward(self, query_layer, key_layer,
-                value_layer, attention_mask, alibi=None):
+                value_layer, attention_mask):
 
         # ===================================
         # Raw attention scores. [b, np, s, s]
@@ -379,30 +380,17 @@ class CoreAttention(MegatronModule):
         key_layer = key_layer.view(output_size[3],
                                    output_size[0] * output_size[1], -1)
 
-        if alibi is None:
-            # preallocting input tensor: [b * np, sq, sk]
-            matmul_input_buffer = mpu.get_global_memory_buffer().get_tensor(
-                (output_size[0]*output_size[1], output_size[2], output_size[3]),
-                query_layer.dtype, "mpu")
+        # preallocting input tensor: [b * np, sq, sk]
+        matmul_input_buffer = mpu.get_global_memory_buffer().get_tensor(
+            (output_size[0]*output_size[1], output_size[2], output_size[3]),
+            query_layer.dtype, "mpu")
 
-            # Raw attention scores. [b * np, sq, sk]
-            matmul_result = torch.baddbmm(
-                matmul_input_buffer,
-                query_layer.transpose(0, 1),   # [b * np, sq, hn]
-                key_layer.transpose(0, 1).transpose(1, 2),  # [b * np, hn, sk]
-                beta=0.0, alpha=(1.0/self.norm_factor))
-        else:
-            matmul_result = alibi[:output_size[0]*output_size[1], :, :output_size[3]]
-            if self.apply_query_key_layer_scaling:
-                beta = 1.0 / self.layer_number
-            else:
-                beta = 1.0
-
-            matmul_result = torch.baddbmm(
-                matmul_result,
-                query_layer.transpose(0, 1),  # [b * np, sq, hn]
-                key_layer.transpose(0, 1).transpose(1, 2),  # [b * np, hn, sk]
-                beta=beta, alpha=(1.0/self.norm_factor))
+        # Raw attention scores. [b * np, sq, sk]
+        matmul_result = torch.baddbmm(
+            matmul_input_buffer,
+            query_layer.transpose(0, 1),   # [b * np, sq, hn]
+            key_layer.transpose(0, 1).transpose(1, 2),  # [b * np, hn, sk]
+            beta=0.0, alpha=(1.0/self.norm_factor))
 
         # change view to [b, np, sq, sk]
         attention_scores = matmul_result.view(*output_size)
@@ -474,7 +462,7 @@ class FlashSelfAttention(torch.nn.Module):
     def __init__(self, causal=False, softmax_scale=None, attention_dropout=0.0,
                  device=None, dtype=None):
         super().__init__()
-        assert flash_attn_varlen_func is not None, ('Please install FlashAttention first, '
+        assert flash_attn_unpadded_func is not None, ('Please install FlashAttention first, '
                                                       'e.g., with pip install flash-attn')
         assert rearrange is not None, 'Please install einops first, e.g., with pip install einops'
         self.causal = causal
@@ -513,7 +501,7 @@ class FlashSelfAttention(torch.nn.Module):
                         device=q.device)
             dropout_p = 0
 
-        output = flash_attn_varlen_func(
+        output = flash_attn_unpadded_func(
             q, k, v, cu_seqlens_q, cu_seqlens_k, seqlen_q, seqlen_k,
             dropout_p,
             softmax_scale=self.softmax_scale, causal=is_causal
@@ -554,7 +542,7 @@ class ParallelAttention(MegatronModule):
             and attention_type == AttnType.self_attn \
             and self.attn_mask_type == AttnMaskType.causal
         if self.use_flash_attn:
-            if flash_attn_varlen_func is None:
+            if flash_attn_unpadded_func is None:
                 raise ImportError('FlashAttention is not installed, please install with '
                                   'pip install flash-attn')
             assert attention_type == AttnType.self_attn, ('FlashAttention code path only supports '
@@ -633,7 +621,6 @@ class ParallelAttention(MegatronModule):
 
     def _checkpointed_attention_forward(self, query_layer, key_layer,
                                         value_layer, attention_mask,
-                                        alibi=None,
                                         rotary_pos_emb=None):
         """Forward method with activation checkpointing."""
         def custom_forward(*inputs):
@@ -641,10 +628,8 @@ class ParallelAttention(MegatronModule):
             key_layer = inputs[1]
             value_layer = inputs[2]
             attention_mask = inputs[3]
-            alibi = inputs[4]
             output_ = self.core_attention(query_layer, key_layer,
-                                          value_layer, attention_mask,
-                                          alibi=alibi)
+                                          value_layer, attention_mask)
             return output_
 
         q_pos_emb, k_pos_emb = (None, None) if rotary_pos_emb is None \
@@ -653,7 +638,6 @@ class ParallelAttention(MegatronModule):
         hidden_states = tensor_parallel.checkpoint(
             custom_forward,
             False, query_layer, key_layer, value_layer, attention_mask,
-            alibi,
             q_pos_emb, k_pos_emb)
 
         return hidden_states
@@ -668,19 +652,20 @@ class ParallelAttention(MegatronModule):
             device=torch.cuda.current_device())
 
     def forward(self, hidden_states, attention_mask,
-                encoder_output=None, inference_params=None,
-                alibi=None,
-                rotary_pos_emb=None):
+                encoder_output=None, inference_context=None,
+                rotary_pos_emb=None, *, inference_params=None):
         # hidden_states: [sq, b, h]
+
+        inference_context = deprecate_inference_params(inference_context, inference_params)
 
         # =================================================
         # Pre-allocate memory for key-values for inference.
         # =================================================
         is_first_step = False
-        if inference_params:
-            if self.layer_number not in inference_params.key_value_memory_dict:
-                inf_max_seq_len = inference_params.max_sequence_length
-                inf_max_batch_size = inference_params.max_batch_size
+        if inference_context:
+            if self.layer_number not in inference_context.key_value_memory_dict:
+                inf_max_seq_len = inference_context.max_sequence_length
+                inf_max_batch_size = inference_context.max_batch_size
                 inference_key_memory = self._allocate_memory(
                     inf_max_seq_len, inf_max_batch_size,
                     self.num_query_groups_per_partition)
@@ -688,12 +673,12 @@ class ParallelAttention(MegatronModule):
                     inf_max_seq_len, inf_max_batch_size,
                     self.num_query_groups_per_partition)
 
-                inference_params.key_value_memory_dict[self.layer_number] = (
+                inference_context.key_value_memory_dict[self.layer_number] = (
                     inference_key_memory, inference_value_memory)
                 is_first_step = True
             else:
                 inference_key_memory, inference_value_memory = \
-                    inference_params.key_value_memory_dict[self.layer_number]
+                    inference_context.key_value_memory_dict[self.layer_number]
 
         # =====================
         # Query, Key, and Value
@@ -729,7 +714,7 @@ class ParallelAttention(MegatronModule):
                 dim=3)
 
             # [sq, b, ng, np/ng * hn] -> [sq, b, np, hn] -
-            query_layer = query_layer.reshape(query_layer.size(0), query_layer.size(1), -1, self.hidden_size_per_attention_head)
+            query_layer = query_layer.view(query_layer.size(0), query_layer.size(1), -1, self.hidden_size_per_attention_head)
         else:
             # Attention heads [sk, b, h] --> [sk, b, (np * 2 * hn)]
             mixed_kv_layer, _ = self.key_value(encoder_output)
@@ -763,13 +748,14 @@ class ParallelAttention(MegatronModule):
             else:
                 rotary_pos_emb = ((rotary_pos_emb,) * 2)
 
-        if inference_params:
-            batch_start = inference_params.batch_size_offset
+        if inference_context:
+            batch_start = inference_context.batch_size_offset
             batch_end = batch_start + key_layer.size(1)
             assert batch_end <= inference_key_memory.size(1)
-            sequence_start = inference_params.sequence_len_offset
+            sequence_start = inference_context.sequence_len_offset
             sequence_end = sequence_start + key_layer.size(0)
-            assert sequence_end <= inference_key_memory.size(0)
+            assert sequence_end <= inference_key_memory.size(0), ("Current sequence length is "
+            "longer than expected maximum sequence length! Increase inference_max_seq_length.")
             # Copy key and values.
             inference_key_memory[sequence_start:sequence_end,
                                  batch_start:batch_end, ...] = key_layer
@@ -829,12 +815,10 @@ class ParallelAttention(MegatronModule):
         if not self.use_flash_attn:
             if self.checkpoint_core_attention:
                 context_layer = self._checkpointed_attention_forward(
-                    query_layer, key_layer, value_layer, attention_mask,
-                    alibi=alibi)
+                    query_layer, key_layer, value_layer, attention_mask)
             else:
                 context_layer = self.core_attention(
-                    query_layer, key_layer, value_layer, attention_mask,
-                    alibi=alibi)
+                    query_layer, key_layer, value_layer, attention_mask)
         else:
             q, k, v = [rearrange(x, 's b ... -> b s ...').contiguous()
                        for x in (query_layer, key_layer, value_layer)]
@@ -941,22 +925,6 @@ class ParallelTransformerLayer(MegatronModule):
             self.mlp = SwitchMLP(config)
         else:
             self.mlp = ParallelMLP(config)
-
-        # ALiBi
-        if args.position_embedding_type == 'alibi':
-            assert not args.use_flash_attn, \
-                'ALiBi does not work with FlashAttention currently'
-            self.alibi = self._build_alibi_tensor(
-                args.seq_length,
-                args.num_attention_heads,
-                args.micro_batch_size,
-            ).to(torch.cuda.current_device())
-            if args.params_dtype is torch.float16:
-                self.alibi = self.alibi.to(torch.float16)
-            elif args.params_dtype is torch.bfloat16:
-                self.alibi = self.alibi.to(torch.bfloat16)
-        else:
-            self.alibi = None
 
         # Set bias+dropout+add fusion grad_enable execution handler.
         TORCH_MAJOR = int(torch.__version__.split('.')[0])
@@ -1093,8 +1061,10 @@ class ParallelTransformerLayer(MegatronModule):
                                       retriever_attn_mask,
                                       norm_input,
                                       norm_output,
-                                      inference_params,
-                                      bias_dropout_add_func):
+                                      inference_context,
+                                      bias_dropout_add_func,
+                                      *,
+                                      inference_params=None):
         """Cross attention for Retro decoder.
 
         Notation:
@@ -1106,6 +1076,8 @@ class ParallelTransformerLayer(MegatronModule):
             k  : Number of neighbors.
             r  : Number of retrieved tokens (neighbors + continuation).
         """
+
+        inference_context = deprecate_inference_params(inference_context, inference_params)
 
         ns, bs, d = norm_output.shape
         l = int(np.ceil(ns / self.retro_chunk_length))
@@ -1137,7 +1109,7 @@ class ParallelTransformerLayer(MegatronModule):
                 attention_mask=retriever_attn_mask,
                 retriever_output=chunked_output,
                 retriever_attn_mask=retriever_attn_mask,
-                inference_params=inference_params) # [r, k * bs * l , d]
+                inference_context=inference_context) # [r, k * bs * l , d]
             retriever_output = retriever_output.reshape(
                 self.retro_retrieved_length * self.retro_num_neighbors, bs * l, d) # [r * k, bs * l, d]
 
@@ -1195,8 +1167,12 @@ class ParallelTransformerLayer(MegatronModule):
                 retriever_input=None,
                 retriever_output=None,
                 retriever_attn_mask=None,
-                inference_params=None,
-                rotary_pos_emb=None):
+                inference_context=None,
+                rotary_pos_emb=None,
+                *,
+                inference_params=None):
+
+        inference_context = deprecate_inference_params(inference_context, inference_params)
 
         # Update the params in case the retro param changes during inference
         # TODO: better redesign with inference param
@@ -1217,8 +1193,7 @@ class ParallelTransformerLayer(MegatronModule):
             self.self_attention(
                 norm_output,
                 attention_mask,
-                inference_params=inference_params,
-                alibi=self.alibi,
+                inference_context=inference_context,
                 rotary_pos_emb=rotary_pos_emb)
 
         # Residual connection.
@@ -1284,7 +1259,7 @@ class ParallelTransformerLayer(MegatronModule):
                     retriever_attn_mask,
                     norm_input,
                     norm_output,
-                    inference_params,
+                    inference_context,
                     bias_dropout_add_func)
         else:
             raise Exception("Unsupported layer type, '%s'." %
@@ -1332,35 +1307,6 @@ class ParallelTransformerLayer(MegatronModule):
         else:
             return output
 
-    @staticmethod
-    def _build_alibi_tensor(max_seq_len, num_attention_heads, batch_size):
-        # Based on https://github.com/ofirpress/attention_with_linear_biases/blob/a35aaca144e0eb6b789dfcb46784c4b8e31b7983/fairseq/models/transformer.py#L742
-        """Returns tensor shaped (batch_size * num_attention_heads, 1, max_seq_len)"""
-
-        def get_slopes(n):
-            def get_slopes_power_of_2(n):
-                start = (2 ** (-2 ** -(math.log2(n) - 3)))
-                ratio = start
-                return [start * ratio ** i for i in range(n)]
-
-            if math.log2(n).is_integer():
-                return get_slopes_power_of_2(n)
-            else:
-                closest_power_of_2 = 2 ** math.floor(math.log2(n))
-                return get_slopes_power_of_2(closest_power_of_2) + get_slopes(2 * closest_power_of_2)[0::2][
-                                                                   :n - closest_power_of_2]
-
-        slopes = torch.Tensor(get_slopes(num_attention_heads))
-        alibi = slopes.unsqueeze(1).unsqueeze(1) * torch.arange(max_seq_len).unsqueeze(0).unsqueeze(0).expand(
-            num_attention_heads, -1, -1)
-
-        #Select the part of the tensor that corresponds to our tensor parallel index.
-        tp_world_size = mpu.get_tensor_model_parallel_world_size()
-        tp_index = mpu.get_tensor_model_parallel_rank()
-        alibi = alibi.reshape((tp_world_size, -1, *alibi.shape[1:]))[tp_index]
-        alibi = alibi.repeat(batch_size, 1, 1)
-        return alibi
-
 
 class NoopTransformerLayer(MegatronModule):
     """A single 'no-op' transformer layer.
@@ -1384,7 +1330,7 @@ class NoopTransformerLayer(MegatronModule):
 
     def forward(self, hidden_states, attention_mask,
                 encoder_output=None, enc_dec_attn_mask=None,
-                inference_params=None):
+                inference_context=None, *, inference_params=None):
         return hidden_states.clone()
 
 
@@ -1747,12 +1693,16 @@ class ParallelTransformer(MegatronModule):
                 retriever_input=None,
                 retriever_output=None,
                 retriever_attn_mask=None,
-                inference_params=None,
-                rotary_pos_emb=None):
+                inference_context=None,
+                rotary_pos_emb=None,
+                *,
+                inference_params=None):
         # hidden_states: [s, b, h]
 
+        inference_context = deprecate_inference_params(inference_context, inference_params)
+
         # Checks.
-        if inference_params:
+        if inference_context:
             assert self.recompute_granularity is None, \
                 'inference does not work with activation checkpointing'
 
@@ -1814,8 +1764,11 @@ class ParallelTransformer(MegatronModule):
                     forward_kwargs = {
                         'encoder_output': encoder_output,
                         'enc_dec_attn_mask': enc_dec_attn_mask,
-                        'inference_params': inference_params,
                     }
+                    if self.transformer_impl == 'local':
+                        forward_kwargs['inference_context'] = inference_context
+                    else:
+                        forward_kwargs['inference_params'] = inference_context
 
                     if self.transformer_impl == 'transformer_engine':
                         forward_kwargs['is_first_microbatch'] = is_first_microbatch
