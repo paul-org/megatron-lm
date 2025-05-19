@@ -1,8 +1,12 @@
 import os
 import torch
 
-import mlflow
-import mlflow.pytorch
+try:
+    import mlflow
+    import mlflow.pytorch
+except:
+    # for no mlflow environment
+    pass
 
 from typing import Any, Dict, Optional
 from megatron.training import get_args
@@ -14,15 +18,15 @@ class MLFlowLogger:
 
     @classmethod
     def can_log(cls):
-        return (cls.use_last_rank and is_last_rank()) or (
+        args = get_args()
+        return (args.mlflow_is_enabled and cls.use_last_rank and is_last_rank()) or (
             not cls.use_last_rank and torch.distributed.get_rank() == 0
         )
 
     @classmethod
     def initialize(cls, exp_name, use_last_rank=True):
         cls.use_last_rank = use_last_rank
-        args = get_args()
-        if cls.can_log() and args.mlflow_is_enabled:
+        if cls.can_log():
             try:
                 mlflow.set_tracking_uri(args.mlflow_uri)
                 mlflow.set_experiment(exp_name)

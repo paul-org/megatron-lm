@@ -1,19 +1,16 @@
 accelerate
-causal-conv1d @ git+https://github.com/Dao-AILab/causal-conv1d.git@v1.2.2.post1
 datasets
 einops
 flask-restful
-grouped_gemm @ git+https://github.com/fanshiqing/grouped_gemm@v1.1.2
-mamba-ssm @ git+https://github.com/state-spaces/mamba.git@v2.0.3
 mlflow
 nltk
 pecab
-pyarrow<15.0.0a0,>=14.0.1
 rouge>=1.0.1
 sentencepiece
-tensorstore==0.1.45
+tensorstore!=0.1.46,!=0.1.72
 tiktoken
-tokenizers>=0.13.3
-transformers>=4.31.0
+tokenizers
+transformers
 wrapt
 zarr
+nvidia-modelopt[torch]>=0.23.2; sys_platform != "darwin"
