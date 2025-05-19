@@ -7,6 +7,7 @@ import torch
 import transformers
 from tqdm import tqdm
 import types
+from utils import _ConverterFakeProcessGroup
 
 
 def add_arguments(parser):
@@ -181,6 +182,8 @@ def load_checkpoint_to_model(args, model_type):
     from transformers import AutoModelForCausalLM, AutoModel, AutoConfig
 
     # Load Huggingface model.
+    print("args")
+    print(args.load)
     hf_model = AutoModelForCausalLM.from_pretrained(args.load, torch_dtype=torch.bfloat16, device_map="cpu")
 
     # Init Megatron model.
@@ -315,6 +318,10 @@ def _load_checkpoint(queue, args):
     mpu.set_pipeline_model_parallel_world_size(margs.pipeline_model_parallel_size)
     mpu.set_virtual_pipeline_model_parallel_world_size(margs.virtual_pipeline_model_parallel_size)
     mpu.set_expert_model_parallel_world_size(margs.expert_model_parallel_size)
+    fake_tp_group = _ConverterFakeProcessGroup(size=margs.tensor_model_parallel_size)
+    fake_ep_group = _ConverterFakeProcessGroup(size=margs.expert_model_parallel_size)
+    mpu._TENSOR_MODEL_PARALLEL_GROUP = fake_tp_group
+    mpu._EXPERT_MODEL_PARALLEL_GROUP = fake_ep_group
     fused_kernels.load(margs)
 
     # Metadata.
