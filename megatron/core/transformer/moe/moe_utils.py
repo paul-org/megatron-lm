@@ -554,6 +554,8 @@ def topk_softmax_with_capacity(
         else:
             scores, top_indices = compute_topk(logits, topk, num_groups, group_topk)
             probs = torch.softmax(scores, dim=-1, dtype=torch.float32).type_as(logits)
+        # NOTE: hard code norm_topk_prob here
+        probs = probs / (probs.sum(dim=-1, keepdim=True) + 1e-20)
     elif score_function == "sigmoid":
         scores = torch.sigmoid(logits.float()).type_as(logits)
         if expert_bias is not None:

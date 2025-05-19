@@ -397,7 +397,7 @@ def convert_megatron_to_qwen2(
         rope_theta=megatron_cfg.rotary_base,
         torch_dtype='bfloat16',
         vocab_size=megatron_cfg.padded_vocab_size,
-        tie_word_embeddings=not megatron_cfg.output_layer,
+        tie_word_embeddings=not megatron_cfg.untie_embeddings_and_output_weights,
     )
     qwen2_cfg = Qwen2Config(**config_dict)
 
