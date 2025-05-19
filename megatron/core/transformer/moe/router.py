@@ -196,6 +196,8 @@ class TopKRouter(Router):
         """
         if self.score_function == "softmax":
             scores = torch.softmax(logits, dim=-1, dtype=torch.float32)
+            # NOTE: hard code norm_topk_prob here
+            scores = scores / (scores.sum(dim=-1, keepdim=True) + 1e-20)
         elif self.score_function == "sigmoid":
             scores = torch.sigmoid(logits)
             scores = (
