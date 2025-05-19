@@ -46,7 +46,7 @@ ENROOT_IMAGE_PATH=$PWD/enroot_image
 if command -v srun &> /dev/null; then
     srun -l \
         --no-container-mount-home \
-        --container-image="$ENROOT_IMAGE_PATH/megatron+24.10.sqsh" \
+        --container-image="$ENROOT_IMAGE_PATH/megatron+25.04.sqsh" \
         --container-mounts="/t1data:/t1data,/sas_data:/sas_data" \
         --output=$LOG_PATH/%j.%x.log \
         bash -c "$run_cmd"

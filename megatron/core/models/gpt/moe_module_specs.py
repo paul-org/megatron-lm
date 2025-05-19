@@ -10,7 +10,6 @@ from megatron.core.transformer.moe.moe_layer import MoELayer, MoESubmodules
 from megatron.core.transformer.moe.shared_experts import SharedExpertMLP
 from megatron.core.transformer.spec_utils import ModuleSpec
 from megatron.core.utils import get_te_version, is_te_min_version
-from megatron.training import get_args
 
 try:
     from megatron.core.extensions.transformer_engine import (
@@ -73,7 +72,7 @@ def get_moe_module_spec(
     experts = ModuleSpec(module=expert_module, submodules=expert_submodule)
 
     # shared experts spec
-    shared_experts = ModuleSpec(module=SharedExpertMLP, params={"gate": get_args().moe_shared_expert_gate}, submodules=mlp)
+    shared_experts = ModuleSpec(module=SharedExpertMLP, params={"gate": False}, submodules=mlp)
 
     # MoE module spec
     moe_module_spec = ModuleSpec(

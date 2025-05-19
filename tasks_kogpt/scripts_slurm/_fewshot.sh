@@ -65,7 +65,7 @@ srun -l \
     --mpi=pmix --exclusive \
     --no-container-mount-home \
     --container-workdir="$HOME/Megatron-LM" \
-    --container-image="$ENROOT_IMAGE_PATH/megatron+24.10.sqsh" \
+    --container-image="$ENROOT_IMAGE_PATH/megatron+25.04.sqsh" \
     --container-mounts="${MOUNT}" \
     --output=$LOG_PATH/%j.%x.log \
     bash -c "$run_cmd"
