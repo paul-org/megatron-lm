@@ -25,7 +25,7 @@ options=" \
     --tokenizer-model=${TOKENIZER_PATH} \
     "
 
-run_cmd="python -u $PWD/tools/checkpoint/convert.py ${options}"
+run_cmd="PYTHONPATH=$PWD python -u $PWD/tools/checkpoint/convert.py ${options}"
 
 echo $run_cmd
 
