@@ -1,8 +1,10 @@
 #!/bin/bash
-#SBATCH --job-name=convert_parallel
+#SBATCH --job-name=convert_checkpoint
 #SBATCH --nodes=1
 #SBATCH --gpus-per-node=1
 #SBATCH --ntasks-per-node=1
+#SBATCH --cpus-per-task=16
+#SBATCH --mem-per-gpu=96G
 #SBATCH --output=logs/%j.%x.info.log
 #SBATCH --error=logs/%j.%x.error.log
 
@@ -36,7 +38,7 @@ options=" \
     --hf-tokenizer-path=${TOKENIZER_PATH} \
     "
 
-run_cmd="python -u $PWD/tools/checkpoint/convert.py ${options}"
+run_cmd="PYTHONPATH=$PWD python -u $PWD/tools/checkpoint/convert.py ${options}"
 
 echo $run_cmd
 
