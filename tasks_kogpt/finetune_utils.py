@@ -299,7 +299,7 @@ def _train(
 
     print_rank_0("initializing mlflow")
     use_last_rank = args.task not in ["klue_mrc", "sft"]
-    MLFlowLogger.initialize(f"GLM {task_type} {args.task}", use_last_rank=use_last_rank)
+    MLFlowLogger.initialize(f"GLM {task_type} {args.task}", args.mlflow_uri, use_last_rank=use_last_rank)
     print_rank_0("initializing mlflow done")
     if args.iteration == 0:
         MLFlowLogger.log_hparams(args)

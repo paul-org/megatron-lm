@@ -831,7 +831,7 @@ def pretrain(
         save_settings(args)
 
     # Initialize MLFlow
-    MLFlowLogger.initialize("GLM pretrain")
+    MLFlowLogger.initialize("GLM pretrain", args.mlflow_uri)
     if args.mlflow_run_id is None:  # log only for the first run
         MLFlowLogger.log_hparams(args)
 

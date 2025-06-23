@@ -1520,8 +1520,8 @@ def _add_logging_args(parser):
     # SKT settings
     group.add_argument('--skt-config-path', type=str, default=None,
                        help='Path to save config as json')
-    group.add_argument('--disable-mlflow', action='store_false',
-                       help='Disable MLflow logging', dest='mlflow_is_enabled')
+    group.add_argument('--no-mlflow', action='store_false',
+                       help='Disable MLflow logging', dest='use_mlflow')
     group.add_argument('--mlflow-run-id',
                        help='Set the run id of MLflow if continuing a run')
     group.add_argument('--mlflow-uri', help='Set the URI for MLflow',

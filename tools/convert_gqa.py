@@ -1,4 +1,5 @@
 import argparse
+import os
 import torch
 
 
@@ -21,6 +22,8 @@ def convert(model, num_query_groups, conversion_method):
     num_layers = model["args"].num_layers
     tensor_model_parallel_size = model["args"].tensor_model_parallel_size
     orig_num_query_group = model["args"].num_query_groups if "num_query_groups" in model["args"] else num_attention_heads
+    if orig_num_query_group < tensor_model_parallel_size:  # for some legacy models
+        orig_num_query_group = num_attention_heads
     orig_num_query_groups_per_partition = orig_num_query_group // tensor_model_parallel_size
 
     assert num_query_groups % tensor_model_parallel_size == 0, "num_query_groups must be divisible by tensor_model_parallel_size"
@@ -165,8 +168,9 @@ if __name__ == "__main__":
                         help="number of groups for query")
     args = parser.parse_args()
 
-    model = torch.load(args.model, map_location="cpu")
+    model = torch.load(args.model, map_location="cpu", weights_only=False)
     model = convert(model, args.num_query_groups, args.conversion_method)
+    os.makedirs(os.path.dirname(args.output), exist_ok=True)
     torch.save(model, args.output)
 
     print(f"Done! Converted to {args.num_query_groups} groups.")
