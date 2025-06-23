@@ -153,6 +153,13 @@ def save_checkpoint(queue: mp.Queue, args):
         set_hf_param(suffix + 'mlp.down_proj', message["mlp l1 weight"])
     set_hf_param('model.norm', queue_get('final norm')['weight'])
 
+    tokenizer = AutoTokenizer.from_pretrained(args.hf_tokenizer_path)
+    tokenizer.save_pretrained(args.save_dir)
+    
+    # Add <|endoftext|> as a bos, eos token
+    llama_conf.bos_token_id = tokenizer.bos_token_id
+    llama_conf.eos_token_id = tokenizer.bos_token_id
+
     if llama_conf.tie_word_embeddings:
         state_dict['lm_head.weight'] = state_dict['model.embed_tokens.weight']
     else:
@@ -167,8 +174,5 @@ def save_checkpoint(queue: mp.Queue, args):
             model.half()
         model.load_state_dict(state_dict)
         model.save_pretrained(args.save_dir)
-
-    tokenizer = AutoTokenizer.from_pretrained(args.hf_tokenizer_path)
-    tokenizer.save_pretrained(args.save_dir)
 
     print("done")

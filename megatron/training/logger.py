@@ -17,18 +17,19 @@ class MLFlowLogger:
     use_last_rank = True
 
     @classmethod
-    def can_log(cls):
+    def loggable(cls):
         args = get_args()
-        return (args.mlflow_is_enabled and cls.use_last_rank and is_last_rank()) or (
+        return (args.use_mlflow and cls.use_last_rank and is_last_rank()) or (
             not cls.use_last_rank and torch.distributed.get_rank() == 0
         )
 
     @classmethod
-    def initialize(cls, exp_name, use_last_rank=True):
+    def initialize(cls, exp_name, uri, use_last_rank=True):
         cls.use_last_rank = use_last_rank
-        if cls.can_log():
+        if cls.loggable():
             try:
-                mlflow.set_tracking_uri(args.mlflow_uri)
+                args = get_args()
+                mlflow.set_tracking_uri(uri)
                 mlflow.set_experiment(exp_name)
                 slurm_job_id = os.environ.get("SLURM_JOB_ID", "")
                 slurm_job_name = os.environ.get("SLURM_JOB_NAME", "")
@@ -40,12 +41,12 @@ class MLFlowLogger:
 
     @classmethod
     def log_artifact(cls, path):
-        if cls.can_log() and mlflow.active_run():
+        if cls.loggable() and mlflow.active_run():
             mlflow.log_artifact(path)
 
     @classmethod
     def log_hparams(cls, hparams):
-        if cls.can_log() and mlflow.active_run():
+        if cls.loggable() and mlflow.active_run():
             if not isinstance(hparams, dict):
                 hparams = vars(hparams)
 
@@ -54,39 +55,39 @@ class MLFlowLogger:
 
     @classmethod
     def log_metrics(cls, metrics: Dict[str, float], step: Optional[int] = None):
-        if cls.can_log() and mlflow.active_run():
+        if cls.loggable() and mlflow.active_run():
             for key, value in metrics.items():
                 MLFlowLogger.log_metric(key, value, step)
 
     @classmethod
     def log_tags(cls, tags: Dict[str, Any]):
-        if cls.can_log() and mlflow.active_run():
+        if cls.loggable() and mlflow.active_run():
             for key, value in tags.items():
                 MLFlowLogger.log_tag(key, value)
 
     @classmethod
     def log_hparam(cls, key: str, value: Any):
-        if cls.can_log() and mlflow.active_run():
+        if cls.loggable() and mlflow.active_run():
             value = str(value)[:500]  # mlflow does not support long strings
             mlflow.log_param(key, value)
 
     @classmethod
     def log_metric(cls, key: str, value: float, step: Optional[int] = None):
-        if cls.can_log() and mlflow.active_run():
+        if cls.loggable() and mlflow.active_run():
             mlflow.log_metric(key, float(value), step)
 
     @classmethod
     def log_tag(cls, key: str, value: Any):
-        if cls.can_log() and mlflow.active_run():
+        if cls.loggable() and mlflow.active_run():
             mlflow.set_tag(key, value)
 
     @classmethod
     def finalize(cls):
-        if cls.can_log() and mlflow.active_run():
+        if cls.loggable() and mlflow.active_run():
             mlflow.end_run()
 
     @classmethod
     def save_checkpoint(cls, model, artifact_path):
-        if cls.can_log() and mlflow.active_run():
+        if cls.loggable() and mlflow.active_run():
             for i, sub_model in enumerate(model):
                 mlflow.pytorch.log_model(sub_model.module, artifact_path + "-%d" % i)
