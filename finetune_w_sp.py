@@ -445,8 +445,10 @@ def check_and_fix_prompt_builder_config(config, model_name=None):
                 'label_ids': 'labels',
             },
             'seed': seed + rank + i,
-            'seed_for_parallel': seed + i
+            'seed_for_parallel': seed + i,
+            'max_seq_length': args.seq_length,
         }
+        print_rank_0(f" > dataset {i} overwrite: {overwrite}")
 
         param = dataset['parameter']
         for key in param:
