@@ -143,6 +143,19 @@ def add_modelopt_args(parser):
         action="store_true",
         help='Use Llama-4 expert scaling on input instead of output.',
     )
+    group.add_argument(
+        "--epochs",
+        type=int,
+        default=1,
+        help="Number of finetuning epochs.",
+    )
+    group.add_argument(
+        "--prompt-builder-config-path",
+        type=str,
+        required=True,
+        help="Config of datasets, use '.json' file or actual 'json' string, "
+             "Refer to the README.run.md for the basic format of json"
+    )
 
     return parser
 
