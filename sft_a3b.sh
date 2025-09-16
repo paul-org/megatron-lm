@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH --job-name=qwen3-A3B_sft.align
-#SBATCH --partition=single
+#SBATCH --partition=batch
 #SBATCH --nodes=2
 #SBATCH --cpus-per-task=16
 #SBATCH --gpus-per-node=8
@@ -12,16 +12,12 @@
 
 source $PWD/slurm/common.sh
 source $PWD/slurm/platform/titan.sh
-#source $PWD/slurm/dataset/ts20250904.sh
 
 export NCCL_DEBUG=WARN
 export TOKENIZERS_PARALLELISM=False
 BASE_CHECKPOINT_PATH=/sas_data/models/A.X/A.X_4.5_base_A3B_r250915/core/
-CONFIG_PATH=/t1data/users/cypark/repos/nemo-rl-dev/examples/pb_configs/sft.20250715_A.X_v4.0.json
+CONFIG_PATH=$pwd/examples_post_training/pb_configs/sft.20250715_A.X_v4.0.json
 ENROOT_IMAGE_PATH=/t1data/project/container/enroot
-#10B
-# TRAIN_SAMPLES=2465968
-# TRAIN_SAMPLES=1232986
 
 SEQ_LEN=4096
 ROPE_BASE=1000000
@@ -127,7 +123,7 @@ options=" \
     --freeze-decoder \
     "
 
-run_cmd="$RUN_PREFIX cd $PWD; PWD=$PWD python -u ${PWD}/finetune_w_sp.py ${options} $@"
+run_cmd="$RUN_PREFIX cd $PWD; PWD=$PWD python -u ${PWD}/examples_post_training/sft/finetune_w_sp.py ${options} $@"
 
 echo MASTER_ADDR:$MASTER_ADDR
 echo MASTER_PORT:$MASTER_PORT
