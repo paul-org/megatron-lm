@@ -782,8 +782,10 @@ def pretrain(
     else:
         checkpointing_context = {}
 
-    print_rank_0(args)
+    # Dummy values for iteration and train_iters to allow setup of dataloaders
     args.iteration = 0
+    args.train_iters = 1
+
     app_metrics['app_build_dataiters_start_time'] = one_logger_utils.get_timestamp_in_ms()
     timers('train/valid/test-data-iterators-setup', log_level=0).start(barrier=True)
     train_data_iterator, valid_data_iterator, test_data_iterator = (

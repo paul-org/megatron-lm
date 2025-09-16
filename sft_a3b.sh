@@ -23,7 +23,7 @@ SEQ_LEN=4096
 ROPE_BASE=1000000
 options=" \
     --prompt-builder-config-path $CONFIG_PATH \
-    --epochs 1 \
+    --epochs 3 \
     \
     --auto-detect-ckpt-format \
     --export-te-mcore-model \
