@@ -511,7 +511,7 @@ def train_valid_test_sft_datasets_provider(train_val_test_num_samples):
         config, model_name=model_name
     )
 
-    training, validation, config = prompt_builder.get_datasets(tokenizer, config, lazy_load=False)
+    training, validation, config = prompt_builder.get_datasets(tokenizer._tokenizer, config, lazy_load=False)
     # TODO: sequence packing 이후의 데이터 개수로 변경 필요
 
     train_ds = SFTPackingDataset(training, **kwargs)
