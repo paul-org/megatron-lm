@@ -57,6 +57,7 @@ has_nvidia_modelopt = True
 import prompt_builder
 
 stimer = StragglerDetector()
+EOD="<|endoftext|>"
 IGNORE_INDEX = -100
 
 
@@ -84,7 +85,7 @@ def yload(f, mode="r"):
 def get_eod_id():
     tokenizer = get_tokenizer()
     hf_tokenizer = tokenizer._tokenizer
-    return hf_tokenizer.eod_token_id
+    return hf_tokenizer.convert_tokens_to_ids(EOD)
 
 
 def model_provider(
@@ -226,6 +227,8 @@ def get_batch(data_iterator):
         data = None
     data_b = tensor_parallel.broadcast_data(keys, data, datatype)
 
+    print_rank_0(f"data_b input_ids shape: {data_b['input_ids'].shape}")
+    print_rank_0(f"data_b loss_mask shape: {data_b['loss_mask'].shape}")
     # Unpack the data received.
     tokens_ = data_b["input_ids"]
     tokens = tokens_[:, 0 : 0 + args.seq_length].contiguous()
@@ -444,8 +447,10 @@ def check_and_fix_prompt_builder_config(config, model_name=None):
                 'label_ids': 'labels',
             },
             'seed': seed + rank + i,
-            'seed_for_parallel': seed + i
+            'seed_for_parallel': seed + i,
+            'max_seq_length': args.seq_length
         }
+        print_rank_0(f" > dataset {i} overwrite: {overwrite}")
 
         param = dataset['parameter']
         for key in param:
@@ -473,15 +478,13 @@ def check_and_fix_prompt_builder_config(config, model_name=None):
 def train_valid_test_sft_datasets_provider(train_val_test_num_samples):
 
     def set_train_iters(num_train_samples):
-        if args.train_iters is None:
-            args.train_iters = num_train_samples // args.global_batch_size * args.epochs
+        args.train_iters = num_train_samples // args.global_batch_size * args.epochs
         print_rank_0(f" > number of training samples is {num_train_samples}")
         print_rank_0(f" > number of training epochs is {args.epochs}")
         print_rank_0(f" > will train for {args.train_iters} iters")
 
     def set_eval_iters(num_eval_samples):
-        if args.eval_iters is None:
-            args.eval_iters = num_eval_samples // args.global_batch_size
+        args.eval_iters = num_eval_samples // args.global_batch_size
 
     print_rank_0("> building train, validation, and test SFT datasets ...")
     args = get_args()
