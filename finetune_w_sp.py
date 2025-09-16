@@ -58,6 +58,7 @@ import prompt_builder
 
 stimer = StragglerDetector()
 IGNORE_INDEX = -100
+EOD="<|endoftext|>"
 
 
 def _make_r_io_base(f, mode: str):
@@ -84,7 +85,7 @@ def yload(f, mode="r"):
 def get_eod_id():
     tokenizer = get_tokenizer()
     hf_tokenizer = tokenizer._tokenizer
-    return hf_tokenizer.eod_token_id
+    return hf_tokenizer.convert_tokens_to_ids(EOD)
 
 
 def model_provider(
@@ -473,15 +474,13 @@ def check_and_fix_prompt_builder_config(config, model_name=None):
 def train_valid_test_sft_datasets_provider(train_val_test_num_samples):
 
     def set_train_iters(num_train_samples):
-        if args.train_iters is None:
-            args.train_iters = num_train_samples // args.global_batch_size * args.epochs
+        args.train_iters = num_train_samples // args.global_batch_size * args.epochs
         print_rank_0(f" > number of training samples is {num_train_samples}")
         print_rank_0(f" > number of training epochs is {args.epochs}")
         print_rank_0(f" > will train for {args.train_iters} iters")
 
     def set_eval_iters(num_eval_samples):
-        if args.eval_iters is None:
-            args.eval_iters = num_eval_samples // args.global_batch_size
+        args.eval_iters = num_eval_samples // args.global_batch_size
 
     print_rank_0("> building train, validation, and test SFT datasets ...")
     args = get_args()
