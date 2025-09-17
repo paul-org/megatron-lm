@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --job-name=qwen3-A3B_sft.align
 #SBATCH --partition=batch
-#SBATCH --nodes=2
+#SBATCH --nodes=8
 #SBATCH --cpus-per-task=16
 #SBATCH --gpus-per-node=8
 #SBATCH --ntasks-per-node=8
@@ -16,7 +16,7 @@ source $PWD/slurm/platform/titan.sh
 export NCCL_DEBUG=WARN
 export TOKENIZERS_PARALLELISM=False
 BASE_CHECKPOINT_PATH=/sas_data/models/A.X/A.X_4.5_base_A3B_r250915/core/
-CONFIG_PATH=$pwd/examples_post_training/pb_configs/sft.20250715_A.X_v4.0.json
+CONFIG_PATH=$PWD/examples/post_training/pb_configs/sft.20250715_A.X_v4.0.json
 ENROOT_IMAGE_PATH=/t1data/project/container/enroot
 
 SEQ_LEN=4096
@@ -29,6 +29,7 @@ options=" \
     --export-te-mcore-model \
     --eod-mask-loss \
     --finetune \
+    --save-interval-ratio 1.0 \
     \
     --tensor-model-parallel-size 1 \
     --pipeline-model-parallel-size 2 \
@@ -142,3 +143,6 @@ set +x
 
 TITLE="finished"
 MSG="$SLURM_JOB_ID $SLURM_JOB_NAME has been finished"
+
+
+# 523035 / 512 global batch

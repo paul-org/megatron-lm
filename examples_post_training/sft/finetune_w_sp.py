@@ -486,6 +486,12 @@ def train_valid_test_sft_datasets_provider(train_val_test_num_samples):
     def set_eval_iters(num_eval_samples):
         args.eval_iters = num_eval_samples // args.global_batch_size
 
+    def set_save_interval(num_train_samples):
+        if args.save_interval_ratio > 0.0:
+            train_iters_per_epoch = num_train_samples // args.global_batch_size
+            args.save_interval = max(1, int(train_iters_per_epoch * args.save_interval_ratio))
+        print_rank_0(f" > will save every {args.save_interval} iters")
+
     print_rank_0("> building train, validation, and test SFT datasets ...")
     args = get_args()
     tokenizer = get_tokenizer()
@@ -522,7 +528,8 @@ def train_valid_test_sft_datasets_provider(train_val_test_num_samples):
 
     set_train_iters(len(train_ds))
     set_eval_iters(len(valid_ds))
-
+    set_save_interval(len(train_ds))
+    
     """Build post-training datasets."""
     print_rank_0(' > post-training dataset sizes:')
     print_rank_0('    train raw:      {} | train packing      {}'.format(len(training), len(train_ds)))

@@ -156,6 +156,12 @@ def add_modelopt_args(parser):
         help="Config of datasets, use '.json' file or actual 'json' string, "
              "Refer to the README.run.md for the basic format of json"
     )
+    group.add_argument(
+        "--save-interval-ratio",
+        type=float,
+        default=0.0,
+        help="Ratio of training iterations to save checkpoints."
+    )
 
     return parser
 
