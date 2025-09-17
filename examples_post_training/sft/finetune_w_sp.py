@@ -521,19 +521,30 @@ def train_valid_test_sft_datasets_provider(train_val_test_num_samples):
     )
 
     training, validation, config = prompt_builder.get_datasets(tokenizer._tokenizer, config, lazy_load=False)
+    
+    training = [training[i] for i in range(len(training)) if len(training[i]['input_ids']) <= args.seq_length - 1]
+    print_rank_0(f"After filtering, {len(training)} training samples remain.")
+    if isinstance(validation, dict):
+        merged_validation = []
+        for k in validation:
+            merged_validation.extend([validation[k][i] for i in range(len(validation[k])) if len(validation[k][i]['input_ids']) <= args.seq_length - 1])
+    else:
+        merged_validation = [validation[i] for i in range(len(validation)) if len(validation[i]['input_ids']) <= args.seq_length - 1]
+    print_rank_0(f"After filtering, {len(merged_validation)} validation samples remain.")
+
     # TODO: sequence packing 이후의 데이터 개수로 변경 필요
  
     train_ds = SFTPackingDataset(training, **kwargs)
-    valid_ds = SFTPackingDataset(validation, **kwargs)
+    valid_ds = SFTPackingDataset(merged_validation, **kwargs)
 
     set_train_iters(len(train_ds))
     set_eval_iters(len(valid_ds))
     set_save_interval(len(train_ds))
-    
+
     """Build post-training datasets."""
     print_rank_0(' > post-training dataset sizes:')
     print_rank_0('    train raw:      {} | train packing      {}'.format(len(training), len(train_ds)))
-    print_rank_0('    validation raw: {} | validation packing {}'.format(len(validation), len(valid_ds)))
+    print_rank_0('    validation raw: {} | validation packing {}'.format(len(merged_validation), len(valid_ds)))
     print_rank_0('    train iters: {}, valid iters: {}'.format(args.train_iters, args.eval_iters))
 
     #if args.save is not None:
