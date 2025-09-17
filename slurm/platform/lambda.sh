@@ -1,0 +1,18 @@
+export CUDA_DEVICE_MAX_CONNECTIONS=1
+export NCCL_IB_HCA=mlx5_0,mlx5_1,mlx5_2,mlx5_3,mlx5_4,mlx5_5,mlx5_6,mlx5_9
+export UCX_NET_DEVICES=mlx5_0:1,mlx5_1:1,mlx5_2:1,mlx5_3:1,mlx5_4:1,mlx5_5:1,mlx5_6:1,mlx5_9:1
+export CUDA_DEVICE_ORDER=PCI_BUS_ID
+export NCCL_SOCKET_IFNAME=bond0
+export UCX_IB_PCI_RELAXED_ORDERING=1
+export NCCL_IB_PCI_RELAXED_ORDERING=1
+export UCX_TLS=rc,cuda,gdr_copy
+export SHARP_COLL_ENABLE_SAT=1
+export NCCL_COLLNET_ENABLE=0
+export NCCL_NET_GDR_LEVEL=PIX
+export NCCL_P2P_LEVEL=NVL
+export NCCL_IB_QPS_PER_CONNECTION=4
+export NCCL_IGNORE_CPU_AFFINITY=1
+export NCCL_MIN_NCHANNELS=8
+
+export MOUNT="/t1data:/t1data"
+export RUN_PREFIX=""
