@@ -687,3 +687,7 @@ if __name__ == "__main__":
         extra_args_provider=add_modelopt_args,
         non_loss_data_func=non_loss_data_func,
     )
+
+    if torch.distributed.is_initialized():
+        torch.distributed.barrier()
+        torch.distributed.destroy_process_group()

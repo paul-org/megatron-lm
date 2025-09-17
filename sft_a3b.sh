@@ -1,22 +1,32 @@
 #!/bin/bash
 #SBATCH --job-name=qwen3-A3B_sft.align
 #SBATCH --partition=batch
-#SBATCH --nodes=8
-#SBATCH --cpus-per-task=16
+#SBATCH --nodes=2
 #SBATCH --gpus-per-node=8
 #SBATCH --ntasks-per-node=8
 #SBATCH --output=logs/%j.%x.info.log
 #SBATCH --error=logs/%j.%x.error.log
-#SBATCH --exclude=MDP-TITAN-GPU058
 #SBATCH --time=30-0
 
 source $PWD/slurm/common.sh
-source $PWD/slurm/platform/titan.sh
+
+HOSTNAME=$(hostname)
+if [[ "$HOSTNAME" == *"TITAN"* ]]; then
+    echo "▶ Detected Titan host: $HOSTNAME"
+    source "$PWD/slurm/platform/titan.sh"
+elif [[ "$HOSTNAME" == *"LAMBDA"* ]]; then
+    echo "▶ Detected Lambda host: $HOSTNAME"
+    source "$PWD/slurm/platform/lambda.sh"
+else
+    echo "Unknown host: $HOSTNAME"
+    exit 1
+fi
 
 export NCCL_DEBUG=WARN
 export TOKENIZERS_PARALLELISM=False
-BASE_CHECKPOINT_PATH=/sas_data/models/A.X/A.X_4.5_base_A3B_r250915/core/
-CONFIG_PATH=$PWD/examples/post_training/pb_configs/sft.20250715_A.X_v4.0.json
+
+BASE_CHECKPOINT_PATH=/t1data/project/alignment/pretrained_models/A.X_4.5_base_A3B_r250915
+CONFIG_PATH=$PWD/examples_post_training/pb_configs/sft.20250715_A.X_v4.0.json
 ENROOT_IMAGE_PATH=/t1data/project/container/enroot
 
 SEQ_LEN=4096
