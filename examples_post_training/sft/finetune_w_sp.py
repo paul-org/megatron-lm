@@ -227,8 +227,8 @@ def get_batch(data_iterator):
         data = None
     data_b = tensor_parallel.broadcast_data(keys, data, datatype)
 
-    print_rank_0(f"data_b input_ids shape: {data_b['input_ids'].shape}")
-    print_rank_0(f"data_b loss_mask shape: {data_b['loss_mask'].shape}")
+    #print_rank_0(f"data_b input_ids shape: {data_b['input_ids'].shape}")
+    #print_rank_0(f"data_b loss_mask shape: {data_b['loss_mask'].shape}")
     # Unpack the data received.
     tokens_ = data_b["input_ids"]
     tokens = tokens_[:, 0 : 0 + args.seq_length].contiguous()
@@ -434,7 +434,7 @@ def check_and_fix_prompt_builder_config(config, model_name=None):
 
     # Collator change available, but do this.
     assertion = {
-        'max_seq_length': args.seq_length
+        #'max_seq_length': args.seq_length
     }
     seed = args.seed or 0
 
