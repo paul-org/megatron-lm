@@ -157,6 +157,11 @@ def add_modelopt_args(parser):
              "Refer to the README.run.md for the basic format of json"
     )
     group.add_argument(
+        "--enforce-eos",
+        action="store_true",
+        help="Sequence packing will enforce EOS token at the end of each sample if set to True.",
+    )
+    group.add_argument(
         "--save-interval-ratio",
         type=float,
         default=0.0,

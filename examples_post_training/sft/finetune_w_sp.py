@@ -88,6 +88,13 @@ def get_eod_id():
     return hf_tokenizer.convert_tokens_to_ids(EOD)
 
 
+def get_pad_id():
+    tok = get_tokenizer()._tokenizer
+    pad_id = getattr(tok, "pad_token_id", None)
+    if pad_id is None or pad_id == -1:
+        return get_eod_id()
+    return pad_id
+
 def model_provider(
     pre_process=True, post_process=True, vp_stage: Optional[int] = None
 ) -> Union[GPTModel, megatron.legacy.model.GPTModel]:
@@ -508,6 +515,7 @@ def train_valid_test_sft_datasets_provider(train_val_test_num_samples):
         "num_shards": mpu.get_data_parallel_world_size(),
         "shard_index": mpu.get_data_parallel_rank(),
         "num_medusa_heads": args.export_num_medusa_heads,
+        "enforce_eos": args.enforce_eos,
     }
 
     model_name = None
@@ -568,6 +576,7 @@ class SFTPackingDataset(torch.utils.data.Dataset):
         num_medusa_heads: int = 0,
         num_shards: int = 1,
         shard_index: int = 0,
+        enforce_eos: bool = False,
     ):
         """A simple dataset implementation for supervised fine-tuning.
 
@@ -586,14 +595,18 @@ class SFTPackingDataset(torch.utils.data.Dataset):
         """
         self._raw_samples = raw_dataset
         self.seq_length = seq_length
+        self.enforce_eos = enforce_eos
         self.data_transformation = lambda data: data
         self.num_shards = num_shards
         self.shard_index = shard_index
         self.num_medusa_heads = num_medusa_heads
         self.indexed_dataset = []
         self._raw_sample_index = 0
+        self.filtered_count = 0
         self.build_indexed_dataset()
-
+        if self.enforce_eos:
+            print_rank_0(f"[SFTPackingDataset] EOS enforcement enabled. "
+                         f"Filtered {self.filtered_count} samples.")
 
     def build_indexed_dataset(self):
         """Build the indexed dataset by processing and packing raw data."""
@@ -628,29 +641,61 @@ class SFTPackingDataset(torch.utils.data.Dataset):
 
     def _process_and_pack_example(self):
         """Process multiple raw data and pack them into fixed sequence length."""
-        required_packed_tokens = self.seq_length + 1 + self.num_medusa_heads
+        target_len = self.seq_length + 1 + self.num_medusa_heads 
         current_packed_samples = []
         current_packed_samples_token_count = 0
 
-        while current_packed_samples_token_count < required_packed_tokens:
+        while current_packed_samples_token_count < target_len:
             if self._raw_sample_index >= len(self._raw_samples):
-                return None
+                break
+
             raw_sample = self._raw_samples[self._raw_sample_index]
             self._raw_sample_index += 1
             processed_sample = self._process_example(raw_sample)
-            if processed_sample is not None:
+
+            if processed_sample is None:
+                continue
+
+            sample_len = processed_sample["token_count"]
+
+            if current_packed_samples_token_count + sample_len > target_len:
+                if self.enforce_eos:
+                    self.filtered_count += 1
+                    break
+                else:
+                    current_packed_samples.append(processed_sample)
+                    current_packed_samples_token_count += sample_len
+                    break
+            else:
                 current_packed_samples.append(processed_sample)
-                current_packed_samples_token_count += processed_sample["token_count"]
+                current_packed_samples_token_count += sample_len
+
+        if not current_packed_samples:
+            return None
 
         packed_samples = {}
 
         for key in ['input_ids', 'loss_mask']:
-            packed_samples[key] = np.concatenate([obj[key] for obj in current_packed_samples])
+            concat = np.concatenate([obj[key] for obj in current_packed_samples])
+            if len(concat) < target_len:
+                pad_len = target_len - len(concat)
+                if key == "input_ids":
+                    concat = np.pad(concat, (0, pad_len), constant_values=get_pad_id())
+                else:
+                    concat = np.pad(concat, (0, pad_len), constant_values=0)
+            elif len(concat) > target_len:
+                concat = concat[:target_len]
 
-        for key in ['token_count']:
-            packed_samples[key] = [obj[key] for obj in current_packed_samples]
+            packed_samples[key] = concat  
+
+        packed_samples['token_count'] = sum([obj['token_count'] for obj in current_packed_samples])
+
+        assert len(packed_samples['input_ids']) == len(packed_samples['loss_mask']) == target_len, \
+            f"Length mismatch: input_ids={len(packed_samples['input_ids'])}, " \
+            f"loss_mask={len(packed_samples['loss_mask'])}, target_len={target_len}"
 
         return packed_samples
+
 
     def _process_example(self, example):
 
