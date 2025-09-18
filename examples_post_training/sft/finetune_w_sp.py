@@ -227,8 +227,6 @@ def get_batch(data_iterator):
         data = None
     data_b = tensor_parallel.broadcast_data(keys, data, datatype)
 
-    #print_rank_0(f"data_b input_ids shape: {data_b['input_ids'].shape}")
-    #print_rank_0(f"data_b loss_mask shape: {data_b['loss_mask'].shape}")
     # Unpack the data received.
     tokens_ = data_b["input_ids"]
     tokens = tokens_[:, 0 : 0 + args.seq_length].contiguous()
@@ -533,10 +531,15 @@ def train_valid_test_sft_datasets_provider(train_val_test_num_samples):
         merged_validation = [validation[i] for i in range(len(validation)) if len(validation[i]['input_ids']) <= args.seq_length - 1]
     print_rank_0(f"After filtering, {len(merged_validation)} validation samples remain.")
 
-    # TODO: sequence packing 이후의 데이터 개수로 변경 필요
- 
-    train_ds = SFTPackingDataset(training, **kwargs)
-    valid_ds = SFTPackingDataset(merged_validation, **kwargs)
+    if args.use_sequence_packing:
+        dataset_class = SFTPackingDataset
+        print_rank_0(" > use sequence packing for SFT")
+    else:
+        dataset_class = SFTDataset
+        print_rank_0(" > do not use sequence packing for SFT")
+
+    train_ds = dataset_class(training, **kwargs)
+    valid_ds = dataset_class(merged_validation, **kwargs)
 
     set_train_iters(len(train_ds))
     set_eval_iters(len(valid_ds))
@@ -615,7 +618,8 @@ class SFTPackingDataset(torch.utils.data.Dataset):
         in memory. The packed data index may exceed the length of the packed dataset
         which will just wrap in a cyclic fashion.
         """
-        idx = idx // self.num_shards
+        #idx = idx // self.num_shards
+        # TBD: enable sharding by DP
    
         torch_sample = {}
         for key, val in self.indexed_dataset[idx].items():
@@ -671,7 +675,96 @@ class SFTPackingDataset(torch.utils.data.Dataset):
             'loss_mask': loss_mask,
             'token_count': len(input_ids),
         }
+        return processed_example    
+
+
+class SFTDataset(torch.utils.data.Dataset):
+
+    def __init__(
+        self,
+        raw_dataset: torch.utils.data.Dataset,
+        seq_length: int,
+        num_medusa_heads: int = 0,
+        num_shards: int = 1,
+        shard_index: int = 0,
+    ):
+        """A simple dataset implementation for supervised fine-tuning.
+
+        The raw data is processed and packed to an indexed dataset on the fly. Users
+        specify the total number of packed samples and the dataloader (or sampler)
+        access the packed dataset by indices. When the packed dataset length is smaller
+        than the index, the packing process fetches the raw data in a cyclic fashion
+        until the packed dataset has sufficient length.
+
+        Args:
+            data_path: Path to the json or jsonl file
+            tokenizer: hf tokenizer
+            seq_length: max sequence length
+            num_medusa_heads: number of medusa heads will incease the sample sequence
+                length for training additional medusa prediction heads
+        """
+        self.seq_length = seq_length
+        self.data_transformation = lambda data: data
+        self.num_shards = num_shards
+        self.shard_index = shard_index
+        self._raw_samples = self.process_examples(raw_dataset)
+
+    def __len__(self):
+        return len(self._raw_samples)
+
+
+    def __getitem__(self, idx):
+        """Get the idx packed data.
+
+        The packed data index is different from the raw data index where a packed sample
+        of sequence-length may require concatenting multiple raw data. When all raw data
+        are used up, the last packed data is throw away, and we have a packed dataset
+        in memory. The packed data index may exceed the length of the packed dataset
+        which will just wrap in a cyclic fashion.
+        """
+        #idx = idx // self.num_shards
+        # TBD: enable sharding by DP
+   
+        torch_sample = {}
+        for key, val in self._raw_samples[idx].items():
+            torch_sample[key] = torch.LongTensor(val)
+        return torch_sample
+    
+
+    def _process_example(self, example):
+
+        # We always add eos between samples for training purpose.
+        input_ids = example['input_ids']
+        labels = example['labels']
+        loss_mask = example['loss_mask']
+        if labels[-1] != IGNORE_INDEX:
+            input_ids = np.append(input_ids, labels[-1])
+            loss_mask = np.append(loss_mask, 1)
+
+        assert len(input_ids) == len(loss_mask)
+
+        if len(input_ids) > self.seq_length:
+            return None
+        else:
+            input_ids = np.concatenate([input_ids, np.array([get_eod_id()]* (self.seq_length + 1 - len(input_ids)))])
+            loss_mask = np.concatenate([loss_mask, np.array([0]* (self.seq_length + 1 - len(loss_mask)))])
+
+        processed_example = {
+            'input_ids': input_ids,
+            'loss_mask': loss_mask,
+            'token_count': len(input_ids),
+        }
         return processed_example
+    
+    
+    def process_examples(self, examples: List[dict]):
+        """Process a list of raw examples and return a list of processed examples."""
+        processed_examples = []
+        for example in examples:
+            processed_example = self._process_example(example)
+            if processed_example is not None:
+                processed_examples.append(processed_example)
+        return processed_examples
 
 
 if __name__ == "__main__":

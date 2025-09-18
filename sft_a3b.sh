@@ -24,22 +24,23 @@ fi
 
 export NCCL_DEBUG=WARN
 export TOKENIZERS_PARALLELISM=False
-
-BASE_CHECKPOINT_PATH=/t1data/project/alignment/pretrained_models/A.X_4.5_base_A3B_r250915
-CONFIG_PATH=$PWD/examples_post_training/pb_configs/sft.20250715_A.X_v4.0.json
+BASE_CHECKPOINT_PATH=/sas_data/models/A.X/A.X_4.5_base_A3B_r250915/core/
+CONFIG_PATH=$PWD/examples/post_training/pb_configs/sft.20250715_A.X_v4.0.json
+CONFIG_PATH=$PWD/test_pb.json
 ENROOT_IMAGE_PATH=/t1data/project/container/enroot
 
 SEQ_LEN=4096
 ROPE_BASE=1000000
 options=" \
     --prompt-builder-config-path $CONFIG_PATH \
-    --epochs 3 \
+    --epochs 50 \
     \
     --auto-detect-ckpt-format \
     --export-te-mcore-model \
     --eod-mask-loss \
     --finetune \
-    --save-interval-ratio 1.0 \
+    --save-interval-ratio 1000.0 \
+    --use-sequence-packing \
     \
     --tensor-model-parallel-size 1 \
     --pipeline-model-parallel-size 2 \
@@ -51,7 +52,7 @@ options=" \
     --use-flash-attn \
     --disable-bias-linear \
     --micro-batch-size 1 \
-    --global-batch-size 512 \
+    --global-batch-size 64 \
     --cross-entropy-loss-fusion \
     \
     --seq-length $SEQ_LEN \
@@ -155,4 +156,8 @@ TITLE="finished"
 MSG="$SLURM_JOB_ID $SLURM_JOB_NAME has been finished"
 
 
-# 523035 / 512 global batch
+# 523035 / 512 global batch \ --lr-warmup-fraction 0.05 \  --lr 6e-06 \ --min-lr 1e-06 \ moe-aux-loss-coeff 1e-3
+# 523138 / 64 global batch
+# 523189 / 64 global batch / reverse attention mask / 오류 (base 모델 잘못됨)
+
+# 523357

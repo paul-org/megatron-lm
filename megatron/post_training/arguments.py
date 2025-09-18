@@ -162,6 +162,11 @@ def add_modelopt_args(parser):
         default=0.0,
         help="Ratio of training iterations to save checkpoints."
     )
+    group.add_argument(
+        "--use-sequence-packing",
+        action="store_true",
+        help="sequence packing."
+    )
 
     return parser
 

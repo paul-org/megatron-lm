@@ -23,7 +23,7 @@ else
 fi
 export NCCL_DEBUG=WARN
 export TOKENIZERS_PARALLELISM=False
-BASE_CHECKPOINT_PATH=/t1data/project/alignment/pretrained_models/522489.qwen3-A22B.decay_iter2400
+BASE_CHECKPOINT_PATH=/t1data/users/ethan/Megatron-LM/checkpoints/523271.qwen3-A22B.long
 CONFIG_PATH=$PWD/examples_post_training/pb_configs/sft.20250715_A.X_v4.0.json
 ENROOT_IMAGE_PATH=/t1data/project/container/enroot
 
@@ -31,7 +31,7 @@ SEQ_LEN=4096
 ROPE_BASE=1000000
 options=" \
     --prompt-builder-config-path $CONFIG_PATH \
-    --epochs 30 \
+    --epochs 3 \
     \
     --auto-detect-ckpt-format \
     --export-te-mcore-model \
@@ -41,6 +41,7 @@ options=" \
     --reset-position-ids \
     --reset-attention-mask \
     --dataloader-type cyclic \
+    --use-sequence-packing \
     \
     --distributed-timeout-minutes 30 \
     --tensor-model-parallel-size 1 \
@@ -55,7 +56,7 @@ options=" \
     --use-flash-attn \
     --disable-bias-linear \
     --micro-batch-size 1 \
-    --global-batch-size 16384 \
+    --global-batch-size 512 \
     --cross-entropy-loss-fusion \
     --cross-entropy-fusion-impl te \
     --recompute-granularity full \
@@ -100,8 +101,8 @@ options=" \
     --attention-dropout 0.0 \
     --hidden-dropout 0.0 \
     --lr-warmup-fraction 0.05 \
-    --lr 1e-6 \
-    --min-lr 2e-7 \
+    --lr 3e-5 \
+    --min-lr 3e-6 \
     --lr-decay-style linear \
     --adam-beta2 0.95 \
     \
