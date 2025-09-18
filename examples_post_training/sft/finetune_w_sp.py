@@ -232,14 +232,15 @@ def get_batch(data_iterator):
     # Unpack the data received.
     tokens_ = data_b["input_ids"]
     tokens = tokens_[:, 0 : 0 + args.seq_length].contiguous()
+    loss_mask = tokens_[:, 0 : 0 + args.seq_length].contiguous()
     labels = tokens_[:, 1 : 1 + args.seq_length].contiguous()
-    answer_only_loss_mask = data_b["loss_mask"][:, 1 : 1 + args.seq_length].contiguous()
+    #answer_only_loss_mask = data_b["loss_mask"][:, 1 : 1 + args.seq_length].contiguous()
 
     # Get the masks and postition ids.
-    attention_mask, loss_mask, position_ids = get_ltor_masks_and_position_ids(
+    attention_mask, _, position_ids = get_ltor_masks_and_position_ids(
         tokens, get_eod_id(), args.reset_position_ids, args.reset_attention_mask, args.eod_mask_loss
     )
-    loss_mask = loss_mask * answer_only_loss_mask.to(dtype=loss_mask.dtype)
+    #loss_mask = loss_mask * answer_only_loss_mask.to(dtype=loss_mask.dtype)
 
     # Medusa label and loss_mask preparation
     #
