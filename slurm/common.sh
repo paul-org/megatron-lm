@@ -4,6 +4,7 @@ export WORLD_SIZE=$((SLURM_JOB_NUM_NODES * SLURM_GPUS_PER_NODE))
 
 # for sequence parallelism
 export CUDA_DEVICE_MAX_CONNECTIONS=1
+export PYTHONNOUSERSITE=1 # To prevent local environment import
 
 LOG_PATH=$PWD/logs
 ENROOT_IMAGE_PATH=$PWD/enroot_image
