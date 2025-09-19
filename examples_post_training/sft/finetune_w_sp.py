@@ -229,8 +229,9 @@ def get_batch(data_iterator):
 
     # Unpack the data received.
     tokens_ = data_b["input_ids"]
-    tokens = tokens_[:, 0 : 0 + args.seq_length].contiguous()
-    loss_mask = tokens_[:, 0 : 0 + args.seq_length].contiguous()
+    loss_mask_ = data_b["loss_mask"]
+    tokens = tokens_[:, : args.seq_length].contiguous()
+    loss_mask = loss_mask_[:, : args.seq_length].contiguous()
     labels = tokens_[:, 1 : 1 + args.seq_length].contiguous()
     #answer_only_loss_mask = data_b["loss_mask"][:, 1 : 1 + args.seq_length].contiguous()
 
@@ -660,14 +661,14 @@ class SFTPackingDataset(torch.utils.data.Dataset):
         loss_mask = example['loss_mask']
         if labels[-1] != IGNORE_INDEX:
             input_ids = np.append(input_ids, labels[-1])
-            loss_mask = np.append(loss_mask, 1)
+            loss_mask = np.append(loss_mask, 0)
 
         input_ids = np.append(input_ids, get_eod_id())
         loss_mask = np.append(loss_mask, 0)
 
         assert len(input_ids) == len(loss_mask)
 
-        if len(input_ids) > self.seq_length:
+        if len(input_ids) > self.seq_length + 1:
             return None
 
         processed_example = {
@@ -739,11 +740,11 @@ class SFTDataset(torch.utils.data.Dataset):
         loss_mask = example['loss_mask']
         if labels[-1] != IGNORE_INDEX:
             input_ids = np.append(input_ids, labels[-1])
-            loss_mask = np.append(loss_mask, 1)
+            loss_mask = np.append(loss_mask, 0)
 
         assert len(input_ids) == len(loss_mask)
 
-        if len(input_ids) > self.seq_length:
+        if len(input_ids) > self.seq_length + 1:
             return None
         else:
             input_ids = np.concatenate([input_ids, np.array([get_eod_id()]* (self.seq_length + 1 - len(input_ids)))])
