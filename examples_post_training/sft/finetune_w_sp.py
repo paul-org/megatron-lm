@@ -240,6 +240,8 @@ def get_batch(data_iterator):
     tokens = tokens_[:, : args.seq_length].contiguous()
     loss_mask = loss_mask_[:, : args.seq_length].contiguous()
     labels = tokens_[:, 1 : 1 + args.seq_length].contiguous()
+
+
     #answer_only_loss_mask = data_b["loss_mask"][:, 1 : 1 + args.seq_length].contiguous()
 
     # Get the masks and postition ids.
@@ -324,6 +326,14 @@ def get_batch(data_iterator):
     }
     # slice batch along sequence dimension for context parallelism
     batch = get_batch_on_this_cp_rank(batch)
+
+
+    assert tokens.shape[1] == args.seq_length, \
+    f"tokens shape mismatch: {tokens.shape}, expected {args.seq_length}"
+    assert labels.shape[1] == args.seq_length, \
+    f"labels shape mismatch: {labels.shape}, expected {args.seq_length}"
+    assert loss_mask.shape[1] == args.seq_length, \
+    f"loss_mask shape mismatch: {loss_mask.shape}, expected {args.seq_length}"
 
     return batch.values()
 
@@ -529,7 +539,7 @@ def train_valid_test_sft_datasets_provider(train_val_test_num_samples):
     )
 
     training, validation, config = prompt_builder.get_datasets(tokenizer._tokenizer, config, lazy_load=False)
-    
+
     training = [training[i] for i in range(len(training)) if len(training[i]['input_ids']) <= args.seq_length - 1]
     print_rank_0(f"After filtering, {len(training)} training samples remain.")
     if isinstance(validation, dict):
@@ -604,10 +614,14 @@ class SFTPackingDataset(torch.utils.data.Dataset):
         self.indexed_dataset = []
         self._raw_sample_index = 0
         self.filtered_count = 0
+        self._leftover = None
         self.build_indexed_dataset()
+
         if self.enforce_eos:
-            print_rank_0(f"[SFTPackingDataset] EOS enforcement enabled. "
-                         f"Filtered {self.filtered_count} samples.")
+            print_rank_0(f"[SFTPackingDataset] enforce_eos=True | "
+                         f"packed={len(self.indexed_dataset)}")
+        else:
+            print_rank_0("enforce_eos is disabled. leftover is not used")
 
     def build_indexed_dataset(self):
         """Build the indexed dataset by processing and packing raw data."""
@@ -622,7 +636,6 @@ class SFTPackingDataset(torch.utils.data.Dataset):
     def __len__(self):
         return len(self.indexed_dataset)
     
-
     def __getitem__(self, idx):
         """Get the idx packed data.
 
@@ -640,20 +653,24 @@ class SFTPackingDataset(torch.utils.data.Dataset):
             torch_sample[key] = torch.LongTensor(val)
         return torch_sample
 
+
     def _process_and_pack_example(self):
         """Process multiple raw data and pack them into fixed sequence length."""
-        target_len = self.seq_length + 1 + self.num_medusa_heads 
+        target_len = self.seq_length + 1 + self.num_medusa_heads
         current_packed_samples = []
         current_packed_samples_token_count = 0
 
         while current_packed_samples_token_count < target_len:
-            if self._raw_sample_index >= len(self._raw_samples):
-                break
+            if self._leftover is not None:
+                raw_sample = self._leftover
+                self._leftover = None
+            else:
+                if self._raw_sample_index >= len(self._raw_samples):
+                    break
+                raw_sample = self._raw_samples[self._raw_sample_index]
+                self._raw_sample_index += 1
 
-            raw_sample = self._raw_samples[self._raw_sample_index]
-            self._raw_sample_index += 1
             processed_sample = self._process_example(raw_sample)
-
             if processed_sample is None:
                 continue
 
@@ -661,7 +678,7 @@ class SFTPackingDataset(torch.utils.data.Dataset):
 
             if current_packed_samples_token_count + sample_len > target_len:
                 if self.enforce_eos:
-                    self.filtered_count += 1
+                    self._leftover = raw_sample
                     break
                 else:
                     current_packed_samples.append(processed_sample)
@@ -673,9 +690,7 @@ class SFTPackingDataset(torch.utils.data.Dataset):
 
         if not current_packed_samples:
             return None
-
         packed_samples = {}
-
         for key in ['input_ids', 'loss_mask']:
             concat = np.concatenate([obj[key] for obj in current_packed_samples])
             if len(concat) < target_len:
@@ -694,7 +709,6 @@ class SFTPackingDataset(torch.utils.data.Dataset):
         assert len(packed_samples['input_ids']) == len(packed_samples['loss_mask']) == target_len, \
             f"Length mismatch: input_ids={len(packed_samples['input_ids'])}, " \
             f"loss_mask={len(packed_samples['loss_mask'])}, target_len={target_len}"
-
         return packed_samples
 
 
