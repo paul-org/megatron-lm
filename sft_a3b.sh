@@ -37,6 +37,7 @@ options=" \
     --prompt-builder-config-path $CONFIG_PATH \
     --epochs 5 \
     --use-sequence-packing \
+    --enforce-eos \
     \
     --auto-detect-ckpt-format \
     --export-te-mcore-model \
