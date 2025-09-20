@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --job-name=qwen3-A3B_sft.align
 #SBATCH --partition=batch
-#SBATCH --nodes=2
+#SBATCH --nodes=64
 #SBATCH --gpus-per-node=8
 #SBATCH --ntasks-per-node=8
 #SBATCH --output=logs/%j.%x.info.log
@@ -24,23 +24,25 @@ fi
 
 export NCCL_DEBUG=WARN
 export TOKENIZERS_PARALLELISM=False
+##################
+#export ARBITRARY_ATTN_MASK=True
+##################
 BASE_CHECKPOINT_PATH=/sas_data/models/A.X/A.X_4.5_base_A3B_r250915/core/
 CONFIG_PATH=$PWD/examples/post_training/pb_configs/sft.20250715_A.X_v4.0.json
-CONFIG_PATH=$PWD/test_pb.json
 ENROOT_IMAGE_PATH=/t1data/project/container/enroot
 
 SEQ_LEN=4096
 ROPE_BASE=1000000
 options=" \
     --prompt-builder-config-path $CONFIG_PATH \
-    --epochs 50 \
+    --epochs 5 \
+    --use-sequence-packing \
     \
     --auto-detect-ckpt-format \
     --export-te-mcore-model \
     --eod-mask-loss \
     --finetune \
-    --save-interval-ratio 1000.0 \
-    --use-sequence-packing \
+    --save-interval-ratio 1.0 \
     \
     --tensor-model-parallel-size 1 \
     --pipeline-model-parallel-size 2 \
@@ -52,7 +54,7 @@ options=" \
     --use-flash-attn \
     --disable-bias-linear \
     --micro-batch-size 1 \
-    --global-batch-size 64 \
+    --global-batch-size 256 \
     --cross-entropy-loss-fusion \
     \
     --seq-length $SEQ_LEN \
@@ -96,8 +98,8 @@ options=" \
     --attention-dropout 0.0 \
     --hidden-dropout 0.0 \
     --lr-warmup-fraction 0.05 \
-    --lr 6e-06 \
-    --min-lr 1e-06 \
+    --lr 1e-05 \
+    --min-lr 2e-06 \
     --lr-decay-style linear \
     --adam-beta2 0.95 \
     --init-method-std 0.01 \
@@ -154,10 +156,3 @@ set +x
 
 TITLE="finished"
 MSG="$SLURM_JOB_ID $SLURM_JOB_NAME has been finished"
-
-
-# 523035 / 512 global batch \ --lr-warmup-fraction 0.05 \  --lr 6e-06 \ --min-lr 1e-06 \ moe-aux-loss-coeff 1e-3
-# 523138 / 64 global batch
-# 523189 / 64 global batch / reverse attention mask / 오류 (base 모델 잘못됨)
-
-# 523357
