@@ -34,7 +34,7 @@ def build_pretraining_data_loader(dataset, consumed_samples):
             micro_batch_size=args.micro_batch_size,
             data_parallel_rank=mpu.get_data_parallel_rank(),
             data_parallel_size=mpu.get_data_parallel_world_size(),
-            data_sharding=args.data_sharding)
+            data_sharding=False)
     elif args.dataloader_type == "external":
         # External dataloaders are passed through. User is expected to provide a
         # torch-compatible dataloader and define samplers, if needed.
@@ -139,6 +139,8 @@ class MegatronPretrainingRandomSampler:
         self.last_batch_size = \
             self.total_samples % self.micro_batch_times_data_parallel_size
 
+        print(f"data_sharding: {data_sharding}")
+        
         # Sanity checks.
         assert self.total_samples > 0, \
             'no sample to consume: {}'.format(self.total_samples)
