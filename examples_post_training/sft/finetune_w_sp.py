@@ -94,6 +94,7 @@ def get_pad_id():
         return get_eod_id()
     return pad_id
 
+
 def model_provider(
     pre_process=True, post_process=True, vp_stage: Optional[int] = None
 ) -> Union[GPTModel, megatron.legacy.model.GPTModel]:
@@ -540,14 +541,9 @@ def train_valid_test_sft_datasets_provider(train_val_test_num_samples):
 
     training, validation, config = prompt_builder.get_datasets(tokenizer._tokenizer, config, lazy_load=False)
 
-    print_rank_0(f"After filtering, {len(training)} training samples remain.")
     if isinstance(validation, dict):
-        merged_validation = []
-        for k in validation:
-            merged_validation.extend([validation[k][i] for i in range(len(validation[k])) if len(validation[k][i]['input_ids']) <= args.seq_length - 1])
-    else:
-        merged_validation = [validation[i] for i in range(len(validation)) if len(validation[i]['input_ids']) <= args.seq_length - 1]
-    print_rank_0(f"After filtering, {len(merged_validation)} validation samples remain.")
+        print(f"Use the first validation ({list(validation.keys())[0]}) dataset only.")
+        validation = list(validation.values())[0]
 
     if args.use_sequence_packing:
         dataset_class = SFTPackingDataset
@@ -557,7 +553,7 @@ def train_valid_test_sft_datasets_provider(train_val_test_num_samples):
         print_rank_0(" > do not use sequence packing for SFT")
 
     train_ds = dataset_class(training, **kwargs)
-    valid_ds = dataset_class(merged_validation, **kwargs)
+    valid_ds = dataset_class(validation, **kwargs)
 
     set_train_iters(len(train_ds))
     set_eval_iters(len(valid_ds))
@@ -566,7 +562,7 @@ def train_valid_test_sft_datasets_provider(train_val_test_num_samples):
     """Build post-training datasets."""
     print_rank_0(' > post-training dataset sizes:')
     print_rank_0('    train raw:      {} | train packing      {}'.format(len(training), len(train_ds)))
-    print_rank_0('    validation raw: {} | validation packing {}'.format(len(merged_validation), len(valid_ds)))
+    print_rank_0('    validation raw: {} | validation packing {}'.format(len(validation), len(valid_ds)))
     print_rank_0('    train iters: {}, valid iters: {}'.format(args.train_iters, args.eval_iters))
 
     #if args.save is not None:
@@ -648,36 +644,43 @@ class SFTPackingDataset(torch.utils.data.Dataset):
         #idx = idx // self.num_shards
         # TBD: enable sharding by DP
 
-        for indices in self.indexed_dataset[idx]:
-            current_packed_samples = [self._process_example(self._raw_samples[i]) for i in indices]
-            if any([obj is None for obj in current_packed_samples]):
-                raise ValueError("None processed sample found in packed samples")
-        
         target_len = self.seq_length + 1 + self.num_medusa_heads
-        packed_samples = {}
-        for key in ['input_ids', 'loss_mask']:
-            concat = np.concatenate([obj[key] for obj in current_packed_samples])
-            if len(concat) < target_len:
-                pad_len = target_len - len(concat)
-                if key == "input_ids":
-                    concat = np.pad(concat, (0, pad_len), constant_values=get_pad_id())
-                else:
-                    concat = np.pad(concat, (0, pad_len), constant_values=0)
-            elif len(concat) > target_len:
-                concat = concat[:target_len]
+        sample_indices = self.indexed_dataset[idx]
 
-            packed_samples[key] = concat  
+        input_ids_list = []
+        loss_mask_list = []
+        total_token_count = 0
 
-        packed_samples['token_count'] = sum([obj['token_count'] for obj in current_packed_samples])
+        for i in sample_indices:
+            processed_sample = self._process_example(self._raw_samples[i])
+            if processed_sample is None:
+                raise ValueError("None processed sample found in packed samples")
 
-        assert len(packed_samples['input_ids']) == len(packed_samples['loss_mask']) == target_len, \
-            f"Length mismatch: input_ids={len(packed_samples['input_ids'])}, " \
-            f"loss_mask={len(packed_samples['loss_mask'])}, target_len={target_len}"
+            input_ids_list.append(processed_sample['input_ids'])
+            loss_mask_list.append(processed_sample['loss_mask'])
+            total_token_count += processed_sample['token_count']
+
+        input_ids = np.concatenate(input_ids_list)
+        loss_mask = np.concatenate(loss_mask_list)
+
+        current_len = len(input_ids)
+        if current_len < target_len:
+            pad_len = target_len - current_len
+            input_ids = np.pad(input_ids, (0, pad_len), constant_values=get_pad_id())
+            loss_mask = np.pad(loss_mask, (0, pad_len), constant_values=0)
+        elif current_len > target_len:
+            input_ids = input_ids[:target_len]
+            loss_mask = loss_mask[:target_len]
+
+        assert len(input_ids) == len(loss_mask) == target_len, \
+            f"Length mismatch: input_ids={len(input_ids)}, " \
+            f"loss_mask={len(loss_mask)}, target_len={target_len}"
     
-        torch_sample = {}
-        for key, val in packed_samples.items():
-            torch_sample[key] = torch.LongTensor(val)
-        return torch_sample
+        return {
+            'input_ids': torch.from_numpy(input_ids).long(),
+            'loss_mask': torch.from_numpy(loss_mask).long(),
+            'token_count': torch.tensor(total_token_count, dtype=torch.long)
+        }
 
 
     def _process_and_pack_example(self):
@@ -840,8 +843,7 @@ if __name__ == "__main__":
         ModelType.encoder_or_decoder,
         forward_step,
         args_defaults={'tokenizer_type': 'GPT2BPETokenizer'},
-        extra_args_provider=add_modelopt_args,
-        non_loss_data_func=non_loss_data_func,
+        extra_args_provider=add_modelopt_args
     )
 
     if torch.distributed.is_initialized():
