@@ -464,7 +464,8 @@ def check_and_fix_prompt_builder_config(config, model_name=None):
             },
             'seed': seed + rank + i,
             'seed_for_parallel': seed + i,
-            'max_seq_length': args.seq_length
+            'max_seq_length': args.seq_length,
+            'use_label_ids': False
         }
         print_rank_0(f" > dataset {i} overwrite: {overwrite}")
 
