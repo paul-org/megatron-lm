@@ -361,10 +361,12 @@ def validate_args(args, defaults={}):
     if args.rank == 0:
         print('using world size: {}, data-parallel size: {}, '
               'context-parallel size: {}, '
-              'hierarchical context-parallel sizes: {}'
+              'hierarchical context-parallel sizes: {}, '
               'tensor-model-parallel size: {}, '
               'encoder-tensor-model-parallel size: {}, '
               'pipeline-model-parallel size: {}, '
+              'expert-model-parallel size: {}, '
+              'expert-tensor-parallel size: {}, '
               'encoder-pipeline-model-parallel size: {}'.format(
                   args.world_size, args.data_parallel_size,
                   args.context_parallel_size,
@@ -372,6 +374,8 @@ def validate_args(args, defaults={}):
                   args.tensor_model_parallel_size,
                   args.encoder_tensor_model_parallel_size,
                   args.pipeline_model_parallel_size,
+                  args.expert_model_parallel_size,
+                  args.expert_tensor_parallel_size,
                   args.encoder_pipeline_model_parallel_size), flush=True)
 
     # Checks.

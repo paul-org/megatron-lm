@@ -37,8 +37,8 @@
           "/t1data/project/alignment/dataset/AICC_RAG/telinstruct/sft_train",
           "/t1data/project/alignment/dataset/swe-bench/synth_agentless/sft_feasibility",
           "/t1data/project/alignment/dataset/swe-smith/pb",
-	  "/t1data/project/alignment/dataset/toolace_hallucination_check/sft/train",
-	  "/t1data/project/alignment/dataset/tool_call_ko/sft/train"
+          "/t1data/project/alignment/dataset/toolace_hallucination_check/sft/train",
+          "/t1data/project/alignment/dataset/tool_call_ko/sft/train"
         ],
         "valid_data": [
           "/t1data/project/alignment/dataset/openai_distillation/sft/dataset_20241211_distill/sft_valid"

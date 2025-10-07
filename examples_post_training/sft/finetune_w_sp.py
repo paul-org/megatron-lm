@@ -14,15 +14,14 @@ import numpy as np
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from typing import List, Optional, Tuple, Union
-from megatron.core import parallel_state
-from megatron.core import mpu
+from megatron.core import mpu, tensor_parallel, parallel_state
 from megatron.core.enums import ModelType
 from megatron.core.rerun_state_machine import get_rerun_state_machine
 import megatron.legacy.model
-from megatron.core import mpu, tensor_parallel
 from megatron.core.models.gpt import GPTModel
 from megatron.core.utils import StragglerDetector
 from megatron.core.transformer.spec_utils import import_module
+from megatron.core.packed_seq_params import PackedSeqParams
 from megatron.training.arguments import core_transformer_config_from_args
 from megatron.training.yaml_arguments import core_transformer_config_from_yaml
 from megatron.core.models.gpt.gpt_layer_specs import (
@@ -52,6 +51,7 @@ from megatron.post_training.model_provider import model_provider as model_provid
 from megatron.post_training.non_loss_data_func import report_draft_acceptance_length
 
 has_nvidia_modelopt = True
+
 
 import prompt_builder
 
@@ -219,30 +219,37 @@ def get_batch(data_iterator):
     """Generate a batch."""
     # TODO: this is pretty hacky, find a better way
     if (not mpu.is_pipeline_first_stage()) and (not mpu.is_pipeline_last_stage()):
-        return None, None, None, None, None
+        return None, None, None, None, None, None
 
     args = get_args()
-
-    # Items and their type.
-    keys = ["input_ids", "loss_mask"]
-    datatype = torch.int64
 
     # Broadcast data since only TP rank-0 has the data_iterator.
     if data_iterator is not None:
         data = next(data_iterator)
     else:
         data = None
-    data_b = tensor_parallel.broadcast_data(keys, data, datatype)
+    data_b = tensor_parallel.broadcast_data(["input_ids", "loss_mask"], data, torch.int64)
+    data_b.update(tensor_parallel.broadcast_data(["cu_lengths"], data, torch.int32))
 
     # Unpack the data received.
     tokens_ = data_b["input_ids"]
     loss_mask_ = data_b["loss_mask"]
+    cu_lengths = data_b["cu_lengths"]
+
     tokens = tokens_[:, : args.seq_length].contiguous()
     loss_mask = loss_mask_[:, : args.seq_length].contiguous()
     labels = tokens_[:, 1 : 1 + args.seq_length].contiguous()
+    cu_lengths[:,-1] = tokens.shape[1]
+    max_length = (cu_lengths[:,1:] - cu_lengths[:,:-1]).max(dim=1).values
+    # answer_only_loss_mask = data_b["loss_mask"][:, 1 : 1 + args.seq_length].contiguous()
 
-
-    #answer_only_loss_mask = data_b["loss_mask"][:, 1 : 1 + args.seq_length].contiguous()
+    # If cu_lengths and max_length are non-dummy, construct PackedSeqParams. Otherwise, leave it at None.
+    if cu_lengths.shape != torch.Size([1, 1]):
+        assert (
+            cu_lengths.shape[0] == max_length.shape[0] == 1
+        ), "micro-batch-size must be 1 for packing"
+        cu_lengths = cu_lengths[0]
+        max_length = max_length[0]
 
     # Get the masks and postition ids.
     attention_mask, _, position_ids = get_ltor_masks_and_position_ids(
@@ -317,6 +324,55 @@ def get_batch(data_iterator):
     labels = labels.contiguous()
     loss_mask = loss_mask.contiguous()
 
+
+    # base code: https://gitlab.tde.sktelecom.com/GLMMODEL/megatron-vlm/-/blob/develop/examples/a_x_vlm/multimodal_patch/train_ax4vl_nr.py?ref_type=heads#L154
+    # If context parallel is enabled, must shard inputs to CP ranks.
+    packed_seq_params = None
+    if args.reset_attention_mask:
+        if args.context_parallel_size > 1:
+            assert tokens.shape[0] == 1, "micro-batch-size > 1 not supported yet with CP"
+            packed_seq_params = PackedSeqParams(
+                qkv_format="thd",
+                cu_seqlens_q=cu_lengths,
+                cu_seqlens_kv=cu_lengths,
+                cu_seqlens_q_padded=cu_lengths.clone(),
+                cu_seqlens_kv_padded=cu_lengths.clone(),
+                max_seqlen_q=max_length,
+                max_seqlen_kv=max_length,
+            )
+
+        elif args.sequence_parallel:
+            assert tokens.shape[0] == 1, "micro-batch-size > 1 not supported yet with SP"
+            seq_len = cu_lengths[-1].item()
+            # CP expects sequence length is divisible by CP size so apply padding.
+            mp_padding_needed = get_padding(
+                seq_len, args.context_parallel_size,
+                args.tensor_model_parallel_size, args.sequence_parallel,
+            )
+            if mp_padding_needed > 0:
+                tokens, position_ids, labels, loss_mask = [torch.nn.functional.pad(item, (0, mp_padding_needed)) for item in (tokens, position_ids, labels, loss_mask)]
+                cu_lengths[-1] = cu_lengths[-1] + mp_padding_needed
+                max_length = torch.max(max_length, cu_lengths[-1]-cu_lengths[-2])
+            packed_seq_params = PackedSeqParams(
+                qkv_format="thd",
+                cu_seqlens_q=cu_lengths,
+                cu_seqlens_kv=cu_lengths,
+                max_seqlen_q=max_length,
+                max_seqlen_kv=max_length,
+            )
+        else:
+            assert args.seq_length % args.tensor_model_parallel_size == 0, "seq_length must be divisible by tensor_model_parallel_size when using SP and PP"
+            #cu_lengths[-1] = torch.tensor(args.decoder_seq_length, device=cu_lengths.device, dtype=cu_lengths.dtype)
+            #max_length = torch.max(max_length, cu_lengths[-1]-cu_lengths[-2])
+            packed_seq_params = PackedSeqParams(
+                qkv_format="thd",
+                cu_seqlens_q=cu_lengths,
+                cu_seqlens_kv=cu_lengths,
+                max_seqlen_q=max_length,
+                max_seqlen_kv=max_length,
+            )
+
+
     batch = {
         "tokens": tokens,
         "labels": labels,
@@ -326,6 +382,7 @@ def get_batch(data_iterator):
     }
     # slice batch along sequence dimension for context parallelism
     batch = get_batch_on_this_cp_rank(batch)
+    batch["packed_seq_params"] = packed_seq_params
 
 
     assert tokens.shape[1] == args.seq_length, \
@@ -422,16 +479,33 @@ def forward_step(data_iterator, model: GPTModel):
     timers('batch-generator', log_level=2).start()
     global stimer
     with stimer(bdata=True):
-        tokens, labels, loss_mask, attention_mask, position_ids = get_batch(
-            data_iterator)
+        (
+            tokens,
+            labels,
+            loss_mask,
+            attention_mask,
+            position_ids,
+            packed_seq_params
+        ) = get_batch(data_iterator)
     timers('batch-generator').stop()
 
     with stimer:
         if args.use_legacy_models:
-            output_tensor = model(tokens, position_ids, attention_mask, labels=labels)
+            output_tensor = model(
+                tokens,
+                position_ids,
+                attention_mask,
+                labels=labels,
+                packed_seq_params=packed_seq_params
+            )
         else:
             output_tensor = model(
-                tokens, position_ids, attention_mask, labels=labels, loss_mask=loss_mask
+                tokens,
+                position_ids,
+                attention_mask,
+                labels=labels,
+                loss_mask=loss_mask,
+                packed_seq_params=packed_seq_params
             )
 
     # [ModelOpt]: model is needed to access ModelOpt distillation losses
@@ -643,13 +717,12 @@ class SFTPackingDataset(torch.utils.data.Dataset):
         """
         #idx = idx // self.num_shards
         # TBD: enable sharding by DP
-
         target_len = self.seq_length + 1 + self.num_medusa_heads
         sample_indices = self.indexed_dataset[idx]
 
         input_ids_list = []
         loss_mask_list = []
-        total_token_count = 0
+        token_count_list = []
 
         for i in sample_indices:
             processed_sample = self._process_example(self._raw_samples[i])
@@ -658,19 +731,26 @@ class SFTPackingDataset(torch.utils.data.Dataset):
 
             input_ids_list.append(processed_sample['input_ids'])
             loss_mask_list.append(processed_sample['loss_mask'])
-            total_token_count += processed_sample['token_count']
+            token_count_list.append(processed_sample['token_count'])
 
         input_ids = np.concatenate(input_ids_list)
         loss_mask = np.concatenate(loss_mask_list)
 
         current_len = len(input_ids)
-        if current_len < target_len:
-            pad_len = target_len - current_len
+        pad_len = target_len - current_len
+        if pad_len > 0:
+            input_ids[-1] = get_pad_id()
             input_ids = np.pad(input_ids, (0, pad_len), constant_values=get_pad_id())
+            input_ids[-1] = get_eod_id()
             loss_mask = np.pad(loss_mask, (0, pad_len), constant_values=0)
-        elif current_len > target_len:
+        elif pad_len < 0:
             input_ids = input_ids[:target_len]
             loss_mask = loss_mask[:target_len]
+        token_count_list[-1] += pad_len
+
+        # Cumulative sample lengths are needed for packing, otherwise use dummy values.
+        cu_lengths = np.cumsum([0] + token_count_list)
+        max_length = np.max(token_count_list)
 
         assert len(input_ids) == len(loss_mask) == target_len, \
             f"Length mismatch: input_ids={len(input_ids)}, " \
@@ -679,11 +759,15 @@ class SFTPackingDataset(torch.utils.data.Dataset):
         return {
             'input_ids': torch.from_numpy(input_ids).long(),
             'loss_mask': torch.from_numpy(loss_mask).long(),
-            'token_count': torch.tensor(total_token_count, dtype=torch.long)
+            'token_count': torch.tensor(sum(token_count_list), dtype=torch.long),
+            'cu_lengths': torch.tensor(cu_lengths, dtype=torch.int32),
+            'max_length': torch.tensor(max_length, dtype=torch.int32),
         }
 
 
     def _process_and_pack_example(self):
+        args = get_args()
+
         """Process multiple raw data and pack them into fixed sequence length."""
         target_len = self.seq_length + 1 + self.num_medusa_heads
         current_packed_sample_indices = []
@@ -700,6 +784,14 @@ class SFTPackingDataset(torch.utils.data.Dataset):
                 self._raw_sample_index += 1
 
             sample_len = self._length_list[current_sample_index] + 1 # +1 for EOD
+            if args.context_parallel_size > 1 and args.reset_attention_mask: 
+                pad_size = get_padding(
+                    sample_len, args.context_parallel_size, 
+                    args.tensor_model_parallel_size, args.sequence_parallel
+                )
+                if pad_size > 0:
+                    sample_len += pad_size
+
             if sample_len > target_len:
                 continue
 
@@ -716,10 +808,12 @@ class SFTPackingDataset(torch.utils.data.Dataset):
                 current_packed_samples_token_count += sample_len
 
         return current_packed_sample_indices
-    
+
 
     def _process_example(self, example):
-
+        args = get_args()
+        tokenizer = get_tokenizer()
+        
         # We always add eos between samples for training purpose.
         input_ids = example['input_ids']
         loss_mask = example['loss_mask']
@@ -730,6 +824,21 @@ class SFTPackingDataset(torch.utils.data.Dataset):
 
         input_ids = np.append(input_ids, get_eod_id())
         loss_mask = np.append(loss_mask, 0)
+        
+        # base code: https://gitlab.tde.sktelecom.com/GLMMODEL/megatron-vlm/-/blob/develop/examples/a_x_vlm/multimodal_patch/ax4vl_nr/dataset_helpers.py?ref_type=heads#L426-438
+        if args.context_parallel_size > 1 and args.reset_attention_mask: 
+            seq_len=len(input_ids)
+            mp_padding_needed = get_padding(
+                seq_len, args.context_parallel_size, 
+                args.tensor_model_parallel_size, args.sequence_parallel
+            )
+            if mp_padding_needed > 0:
+                input_ids[-1] = get_pad_id()
+                for _ in range(mp_padding_needed-1):
+                    input_ids = np.append(input_ids, get_pad_id())
+                    loss_mask = np.append(loss_mask, 0)
+                input_ids = np.append(input_ids, get_eod_id())
+                loss_mask = np.append(loss_mask, 0)
 
         assert len(input_ids) == len(loss_mask)
         assert len(input_ids) <= self.seq_length + 1 # seq_length longer than seq_length + 1 shold be filtered out before _process_example
@@ -817,7 +926,7 @@ class SFTDataset(torch.utils.data.Dataset):
         processed_example = {
             'input_ids': input_ids,
             'loss_mask': loss_mask,
-            'token_count': len(input_ids),
+            'token_count': len(input_ids)
         }
         return processed_example
     
@@ -830,6 +939,48 @@ class SFTDataset(torch.utils.data.Dataset):
             if processed_example is not None:
                 processed_examples.append(processed_example)
         return processed_examples
+
+
+
+def get_padding(
+    seq_len, cp_size, tp_size, has_sp, decoder_tp_comm_overlap=False, decoder_seq_len=None
+):
+    """Calculate padding needed for SP and/or CP.
+
+    Args:
+        seq_len (int): Model sequence length.
+        cp_size (int): Context parallel size.
+        tp_size (int): Tensor parallel size.
+        has_sp (bool): Model uses sequence parallelism.
+        decoder_tp_comm_overlap (bool): Decoder (LLM) uses tensor parallel communication overlap.
+        decoder_seq_len (int): Decoder (LLM) maximum sequence length.
+
+    Returns:
+        padding (int): Padding needed given model configuration.
+    """
+
+    padding = 0
+    # TP Comm overlap is performed with combined text+image embeddings.
+    if has_sp and decoder_tp_comm_overlap:
+        # If TP Comm Overlap is enabled for combined text+image embedding in LM backbone,
+        # user needs to provide decoder_seq_len with any potential padding needed for SP+CP
+        assert (
+            decoder_seq_len is not None
+        ), "Please provide decoder seq length when using TP comm overlap for LM backbone"
+        padding = decoder_seq_len - seq_len
+    elif has_sp or cp_size > 1:
+        padding_factor = 1
+        if has_sp and cp_size > 1:
+            # Padding to multiple of tp_size * cp_size * 2 when using CP + SP.
+            padding_factor = tp_size * cp_size * 2
+        elif cp_size > 1:
+            padding_factor = cp_size * 2
+        elif has_sp:
+            padding_factor = tp_size
+
+        padding = int((seq_len + padding_factor - 1) // padding_factor * padding_factor) - seq_len
+
+    return padding
 
 
 if __name__ == "__main__":

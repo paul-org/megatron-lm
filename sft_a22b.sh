@@ -1,9 +1,10 @@
 #!/bin/bash
-#SBATCH --job-name=qwen3-A3B_sft.align
+#SBATCH --job-name=qwen3-A22B_sft.align
 #SBATCH --partition=batch
-#SBATCH --nodes=16
+#SBATCH --nodes=64
 #SBATCH --gpus-per-node=8
 #SBATCH --ntasks-per-node=8
+#SBATCH --cpus-per-task=16
 #SBATCH --output=logs/%j.%x.info.log
 #SBATCH --error=logs/%j.%x.error.log
 #SBATCH --time=30-0
@@ -23,12 +24,17 @@ else
 fi
 export NCCL_DEBUG=WARN
 export TOKENIZERS_PARALLELISM=False
-BASE_CHECKPOINT_PATH=/t1data/users/ethan/Megatron-LM/checkpoints/523271.qwen3-A22B.long
-CONFIG_PATH=$PWD/examples_post_training/pb_configs/sft.20250715_A.X_v4.0.json
+BASE_CHECKPOINT_PATH=/sas_data/models/A.X/A.X_4.5_base_A22B_r250919/core
+CONFIG_PATH=$PWD/examples_post_training/pb_configs/sft.20250919_A.X_v4.5_if5x.json
 ENROOT_IMAGE_PATH=/t1data/project/container/enroot
 
+GBS=2048
+LR=3e-6
+MIN_LR=6e-7
 SEQ_LEN=4096
 ROPE_BASE=1000000
+
+
 options=" \
     --prompt-builder-config-path $CONFIG_PATH \
     --epochs 3 \
@@ -38,10 +44,8 @@ options=" \
     --eod-mask-loss \
     --finetune \
     --save-interval-ratio 1.0 \
-    --reset-position-ids \
-    --reset-attention-mask \
-    --dataloader-type cyclic \
     --use-sequence-packing \
+    --enforce-eos \
     \
     --distributed-timeout-minutes 30 \
     --tensor-model-parallel-size 1 \
@@ -53,12 +57,10 @@ options=" \
     --expert-tensor-parallel-size 1 \
     --use-distributed-optimizer \
     \
-    --use-flash-attn \
     --disable-bias-linear \
     --micro-batch-size 1 \
-    --global-batch-size 512 \
+    --global-batch-size ${GBS} \
     --cross-entropy-loss-fusion \
-    --cross-entropy-fusion-impl te \
     --recompute-granularity full \
     --recompute-method uniform \
     --recompute-num-layers 1 \
@@ -82,6 +84,8 @@ options=" \
     --hidden-size 4096 \
     --ffn-hidden-size 12288 \
     --num-attention-heads 64 \
+    --num-query-groups 4 \
+    --group-query-attention \
     --kv-channels 128 \
     --max-position-embeddings $SEQ_LEN \
     --use-rotary-position-embeddings \
@@ -92,19 +96,20 @@ options=" \
     --swiglu \
     --untie-embeddings-and-output-weights \
     --load $BASE_CHECKPOINT_PATH \
-    --save $CHECKPOINT_PATH \
-    --save-interval 150 \
+    --no-load-optim \
+    --no-load-rng \
     --clip-grad 1.0 \
     --weight-decay 0.1 \
-    --adam-beta2 0.95 \
     \
+    --adam-beta1 0.9 \
+    --adam-beta2 0.95 \
     --attention-dropout 0.0 \
     --hidden-dropout 0.0 \
     --lr-warmup-fraction 0.05 \
-    --lr 3e-5 \
-    --min-lr 3e-6 \
+    --lr ${LR} \
+    --min-lr ${MIN_LR} \
     --lr-decay-style linear \
-    --adam-beta2 0.95 \
+    --init-method-std 0.01 \
     \
     --num-experts 128 \
     --moe-grouped-gemm \
@@ -116,22 +121,21 @@ options=" \
     --moe-token-dispatcher-type alltoall \
     --moe-permute-fusion \
     --moe-router-pre-softmax \
-    --moe-aux-loss-coeff 1e-3 \
+    --moe-aux-loss-coeff 0.0 \
+    --moe-expert-capacity-factor 2.5 \
     \
     --log-interval 1 \
     --log-throughput \
     --eval-iters 1 \
-    --init-method-std 0.01 \
-    --bf16 \
-    --group-query-attention \
-    --num-query-groups 4 \
     --tensorboard-dir $TENSORBOARD_PATH \
+    --log-validation-ppl-to-tensorboard \
+    --log-throughput \
+    \
+    --use-flash-attn \
     --qk-layernorm \
     --overlap-grad-reduce \
     --overlap-param-gather \
-    --no-load-optim \
-    --no-load-rng \
-    --moe-expert-capacity-factor 2.5 \
+    --bf16 \
     "
 
 run_cmd="$RUN_PREFIX cd $PWD; PWD=$PWD python -u ${PWD}/examples_post_training/sft/finetune_w_sp.py ${options} $@"
@@ -155,4 +159,4 @@ TITLE="finished"
 MSG="$SLURM_JOB_ID $SLURM_JOB_NAME has been finished"
 
 
-# 523035 / 512 global batch
+chmod 775 $CHECKPOINT_PATH

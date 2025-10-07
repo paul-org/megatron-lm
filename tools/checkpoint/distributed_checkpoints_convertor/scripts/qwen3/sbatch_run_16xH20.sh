@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --job-name=qwen3_convertor
 #SBATCH --nodes=2
-#SBATCH --partition=single
+#SBATCH --partition=batch
 #SBATCH --cpus-per-task=16
 #SBATCH --gpus-per-node=8
 #SBATCH --ntasks-per-node=8
@@ -10,6 +10,9 @@
 #SBATCH --time=00:30:00
 
 set -e
+
+source $PWD/slurm/common.sh
+source $PWD/slurm/platform/titan.sh
 
 export MEGATRON_PATH=$PWD
 CONVERTOR_DIR=${MEGATRON_PATH}/tools/checkpoint/distributed_checkpoints_convertor

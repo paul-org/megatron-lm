@@ -1,0 +1,180 @@
+{
+    "mix_config": {
+      "assert_uniform_sample": false
+    },
+    "datasets": [
+      {
+        "name": "A.X",
+        "train_data": [
+          "/t1data/project/alignment/dataset/openai_distillation/sft/dataset_20241211_distill/sft_train_fc-neg_rm-lqmath-fc_filtered",
+          "/t1data/project/alignment/dataset/openai_distillation/sft/dataset_20241211_distill/if_extract",
+          "/t1data/project/alignment/dataset/openai_distillation/sft/dataset_20241211_distill/if_extract",
+          "/t1data/project/alignment/dataset/openai_distillation/sft/dataset_20241211_distill/if_extract",
+          "/t1data/project/alignment/dataset/openai_distillation/sft/dataset_20241211_distill/if_extract",
+          "/t1data/project/alignment/dataset/autoif_only_dataset/sft_train",
+          "/t1data/project/alignment/dataset/autoif_only_dataset/sft_train",
+          "/t1data/project/alignment/dataset/autoif_only_dataset/sft_train",
+          "/t1data/project/alignment/dataset/autoif_only_dataset/sft_train",
+          "/t1data/project/alignment/dataset/autoif_only_dataset/sft_train",
+          "/t1data/project/alignment/dataset/complex_instruction_following/sft_verified",
+          "/t1data/project/alignment/dataset/kmmlu_cot/250120/sft_train_sonnet3-7",
+          "/t1data/project/alignment/dataset/kmmlu_n_shot/20250123/sft_train",
+          "/t1data/project/alignment/dataset/mmlu_cot/250213/sft_train_sonnet3-7",
+          "/t1data/project/alignment/dataset/code_feedback/sft_train",
+          "/t1data/project/alignment/dataset/openr1_math/sft_train",
+          "/t1data/project/alignment/dataset/selectstar_math/20250218/sft_train",
+          "/t1data/project/alignment/dataset/LIMO/train_5x",
+          "/t1data/project/alignment/dataset/selectstar_reasoning/250214/sft_train",
+          "/t1data/project/alignment/dataset/A.X_meeting_summary/v3", 
+          "/t1data/project/alignment/dataset/synthetic/if/sft_train",
+          "/t1data/project/alignment/dataset/hard-coded/sft_train",
+          "/t1data/project/alignment/dataset/dataset_tulu3_filter/sft_train_filter_invalid_link",
+          "/t1data/project/alignment/dataset/big_math_qwen/sft_train", 
+          "/t1data/project/alignment/dataset/tool_call_ko/sft/filter/",
+          "/t1data/project/alignment/dataset/tool_call_ko/sft/filter/",
+          "/t1data/project/alignment/dataset/tool_call_ko/sft/filter/",
+          "/t1data/project/alignment/dataset/tool_call_ko/sft/filter/",
+          "/t1data/project/alignment/dataset/tool_call_ko/sft/filter/",
+          "/t1data/project/alignment/dataset/hard-coded/sft_skms_train",
+          "/t1data/project/alignment/dataset/A.X_meeting_qa/v0",
+          "/t1data/project/alignment/dataset/dataset_long_context/short_context_sample/sft_train_arena",
+          "/t1data/project/alignment/dataset/dataset_long_context/short_context_sample/sft_train_query_classification",
+          "/t1data/project/alignment/dataset/coding_assistant/sft_train",
+          "/t1data/project/alignment/dataset/paas_sft",
+          "/t1data/project/alignment/dataset/AICC_RAG/deepnatural/sft_train",
+          "/t1data/project/alignment/dataset/AICC_RAG/telinstruct/sft_train",
+          "/t1data/project/alignment/dataset/swe-bench/synth_agentless/sft_feasibility",
+          "/t1data/project/alignment/dataset/swe-smith/pb",
+          "/t1data/project/alignment/dataset/toolace_hallucination_check_filter/",
+          "/t1data/project/alignment/dataset/agentic_dataset_250911/short_ctx",
+          "/t1data/project/alignment/dataset/agentic_dataset_250911/long_ctx",
+          "/t1data/project/alignment/dataset/tool_call_paas_filtered",
+          "/sas_data/project/alignment/dataset/synthetic/sampled_2k_sft",
+          "/t1data/project/alignment/dataset/livebench_code_completion/train_3k"
+        ],
+        "valid_data": [
+          "/t1data/project/alignment/dataset/openai_distillation/sft/dataset_20241211_distill/sft_valid"
+        ],
+        "merge_validation": false,
+        "file_extension": ".jsonl",
+        "recursive": true,
+        "dataset_class": "GPTDataset",
+        "builder_class": "general.GeneralBuilder",
+        "parameter": {
+          "class": "general.GeneralParams",
+          "args": {
+            "max_seq_length": 4096,
+                "label_ignore_index": -100,
+            "is_bbpe_tokenizer": true,
+  
+            "negative_method": null,
+            "support_features": ["function_call", "system", "reasoning"],
+            "training_message_end": "{eod_token}",
+  
+            "cut_logic_try_max_count": 10000,
+            "cut_logic_priority": ["smart"],
+  
+            "max_history": 0,
+            "max_trainable_tokens_len": 0,
+  
+            "prompt_weight": 0,
+            
+                "short_turn_alpha": null,
+            "short_turn_string_length": 7,
+            "short_turn_token_length": 4,
+            "apply_short_turn_alpha_only_eos": false,
+  
+            "system_shuffle_prop": 0.5,
+            "negative_alpha": 1.0
+          },
+          "valid_args": {
+            "max_trainable_tokens_len": 0,
+            "prompt_weight": 0,
+            "short_turn_alpha": null,
+            "system_shuffle_prop": 0.0
+          },
+          "predict_args": {
+            "max_output_length": 512,
+            "do_padding": false,
+            "cut_logic_priority": ["smart"],
+            "system_shuffle_prop": 0.0,
+            "system_speaker_info_prob": 1.0,
+            "system_structured_info_json_input_prop": 0.0
+          }
+        },
+        "token_config": {
+          "class": "general.GeneralTokenConfig",
+          "args": {
+            "eod_token": "<|im_end|>",
+            "pad_token": "<|pad|>",
+            "unk_token": "<|unk|>",
+            "session_bod_token": null,
+            "session_eod_token": null,
+            "not_train_tokens": [
+              "<|endoftext|>"
+            ],
+            "not_special_token_set": [
+              "<tool_call>",
+              "</tool_call>"
+            ],
+            "common_begin_indicator": "<|im_start|>",
+            "user_begin_indicator": "user\n",
+            "bot_begin_indicator": "assistant\n",
+            "content_begin_indicator": "content\n",
+            "system_begin_indicator": "system\n",
+            "tool_begin_indicator": "user\n",
+            "common_end_indicator": "<|im_end|>\n",
+            "user_end_indicator": null,
+            "bot_end_indicator": null,
+            "content_end_indicator": null,
+            "system_end_indicator": null,
+            "tool_end_indicator": null,
+            "function_call_open_delimiter": "<tool_call>",
+            "function_call_close_delimiter": "</tool_call>",
+            "function_exec_open_delimiter": "<tool_response>",
+            "function_exec_close_delimiter": "</tool_response>",
+            "function_parser": "chat_template",
+            "reasoning_open_delimiter": "<think>",
+            "reasoning_close_delimiter": "</think>",
+            "enable_thinking_option": false,
+            "PLACEHOLDER": {},
+            "eod_like_tokens": [
+              "<|endoftext|>",
+              "<|im_end|>"
+            ]
+          },
+          "predict_args": {
+            "PLACEHOLDER": {},
+            "system_delimiters": {
+              "between-element": [", "],
+              "between-section": ["\n"],
+              "between-system": ["\n\n"]
+            },
+            "system_speaker_indicators": {
+              "speaker": [["당신의 정보", "상대방의 정보"]],
+              "speaker_info": {
+                "persona": ["페르소나"],
+                "name": ["이름"],
+                "age": ["나이"],
+                "gender": ["성별"],
+                "residence": ["사는곳"],
+                "job": ["직업"]
+              },
+              "ground": ["기타 정보"],
+              "persona": ["페르소나"],
+              "knowledge": ["배경지식"],
+              "memory": ["대화기억"]
+            },
+            "system_indicator_decorators": [
+              ["[", "]"]
+            ],
+            "inner_decorator": [":"]
+          }
+        }
+      }
+    ],
+    "tokenizer": {
+      "extra_token_format": "<|extra_id_{id}|>"
+    }
+  }
+  
