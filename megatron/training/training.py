@@ -33,6 +33,10 @@ try:
 except ImportError:
     has_nvidia_modelopt = False
 
+from megatron.post_training.algos.simpo import (
+    get_tensor_shapes_adjust_fn_for_simpo,
+)
+
 from megatron.core import mpu, tensor_parallel
 from megatron.core.utils import (
     check_param_hashes_across_dp_replicas,
@@ -1384,6 +1388,10 @@ def train_step(forward_step_func, data_iterator, model, optimizer, opt_param_sch
         if has_nvidia_modelopt:
             # [ModelOpt]: Pipeline-parallel Distillation stacks student and teacher tensors
             adjust_tensor_shapes_fn = get_tensor_shapes_adjust_fn_for_distillation(
+                model, args.seq_length, args.micro_batch_size, args.decoder_seq_length
+            )
+        elif args.training_mode == 'simpo':
+            adjust_tensor_shapes_fn = get_tensor_shapes_adjust_fn_for_simpo(
                 model, args.seq_length, args.micro_batch_size, args.decoder_seq_length
             )
         else:

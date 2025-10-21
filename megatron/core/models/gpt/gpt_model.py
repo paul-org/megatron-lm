@@ -4,9 +4,11 @@ from collections import OrderedDict
 from typing import Dict, Literal, Optional
 
 import torch
+import torch.nn.functional as F
 from torch import Tensor
 
-from megatron.core import tensor_parallel
+from megatron.core import parallel_state, tensor_parallel
+from megatron.core.tensor_parallel.utils import VocabUtility
 from megatron.core.config_logger import has_config_logger_enabled, log_config_to_disk
 from megatron.core.dist_checkpointing.mapping import ShardedStateDict
 from megatron.core.inference.contexts import BaseInferenceContext
@@ -27,7 +29,7 @@ from megatron.core.transformer.spec_utils import ModuleSpec
 from megatron.core.transformer.transformer_block import TransformerBlock
 from megatron.core.transformer.transformer_config import TransformerConfig
 from megatron.core.utils import WrappedTensor, deprecate_inference_params
-
+from megatron.core.fusions.fused_simpo import fused_vocab_parallel_simpo
 
 class GPTModel(LanguageModule):
     """GPT Transformer language model.
@@ -93,6 +95,10 @@ class GPTModel(LanguageModule):
         seq_len_interpolation_factor: Optional[float] = None,
         mtp_block_spec: Optional[ModuleSpec] = None,
         vp_stage: Optional[int] = None,
+        training_mode: str = 'sft', # support [sft, simpo]
+        dpo_beta: float = 0.1,
+        simpo_gamma: float = 1.0,
+        sft_loss_coeff: float = 0.0,
     ) -> None:
         super().__init__(config=config)
 
@@ -217,6 +223,12 @@ class GPTModel(LanguageModule):
             log_config_to_disk(
                 self.config, self.state_dict(), prefix=f'{type(self).__name__}_init_ckpt'
             )
+            
+        # DPO config
+        self.training_mode = training_mode
+        self.dpo_beta = dpo_beta
+        self.simpo_gamma = simpo_gamma
+        self.sft_loss_coeff = sft_loss_coeff
 
     def set_input_tensor(self, input_tensor: Tensor) -> None:
         """Sets input tensor to the model.
@@ -258,7 +270,7 @@ class GPTModel(LanguageModule):
         Args:
             runtime_gather_output (bool): Gather output at runtime. Default None means
                 `parallel_output` arg in the constructor will be used.
-        """
+        """        
         # If decoder_input is provided (not None), then input_ids and position_ids are ignored.
         # Otherwise, apply embedding layer on input_ids and position_ids to get decoder_input.
 
@@ -273,6 +285,8 @@ class GPTModel(LanguageModule):
             # intermediate stage of pipeline
             # decoder will get hidden_states from encoder.input_tensor
             decoder_input = None
+        
+        print(f"[DEBUG] input_ids: {input_ids.shape if input_ids is not None else None}, pre_process: {self.pre_process}, decoder_input: {decoder_input.shape if decoder_input is not None else None}")
 
         # Rotary positional embeddings (embedding is None for PP intermediate devices)
         rotary_pos_emb = None
@@ -344,12 +358,16 @@ class GPTModel(LanguageModule):
             sequence_len_offset=sequence_len_offset,
             **(extra_block_kwargs or {}),
         )
+        
+        print(f"[DEBUG2] hidden_states: {hidden_states.shape}")
 
         # Process inference output.
         if inference_context and not inference_context.is_static_batching():
             hidden_states = inference_context.last_token_logits(
                 hidden_states.squeeze(1).unsqueeze(0)
             ).unsqueeze(1)
+            
+        print(f"[DEBUG3] hidden_states: {hidden_states.shape}")
 
         # logits and loss
         output_weight = None
@@ -388,10 +406,14 @@ class GPTModel(LanguageModule):
             and inference_context.materialize_only_last_token_logits
         ):
             hidden_states = hidden_states[-1:, :, :]
+            
+        print(f"[DEBUG4] hidden_states: {hidden_states.shape}")
         logits, _ = self.output_layer(
             hidden_states, weight=output_weight, runtime_gather_output=runtime_gather_output
         )
-
+        
+        print(f"[DEBUG5] logits: {logits.shape}")
+        
         if has_config_logger_enabled(self.config):
             payload = OrderedDict(
                 {
@@ -408,9 +430,116 @@ class GPTModel(LanguageModule):
             # [s b h] => [b s h]
             return logits.transpose(0, 1).contiguous()
 
-        loss = self.compute_language_model_loss(labels, logits)
+        if self.training_mode == 'sft':
+            loss = self.compute_language_model_loss(labels, logits)
+        elif self.training_mode == 'simpo':
+            loss = self.compute_preference_loss(labels, logits, loss_mask, self.dpo_beta, self.simpo_gamma, self.sft_loss_coeff)
+        else:
+            raise ValueError(f"Invalid training mode: {self.training_mode}")
 
         return loss
+    
+    def compute_preference_loss(self, labels: Tensor, logits: Tensor, loss_mask: Tensor, dpo_beta: float, simpo_gamma: float, sft_loss_coeff: float) -> Tensor:
+        """Computes the language preference loss (Currently only support SimPO)
+
+        Args:
+            labels (Tensor): The labels of dimension [batch size, seq length]
+            logits (Tensor): The final logits returned by the output layer of the transformer model
+            loss_mask (Tensor): The loss mask
+            
+            dpo_beta (float): The beta parameter for DPO
+            simpo_gamma (float): The gamma parameter for SimPO
+
+        Returns:
+            Tensor: Loss tensor of dimensions [batch size, sequence_length]
+        """
+        
+        labels = labels.transpose(0, 1).contiguous()
+        loss_mask = loss_mask.transpose(0, 1).contiguous()
+        
+        print(f"[DEBUG1] logits: {logits.shape}, labels: {labels.shape}, loss_mask: {loss_mask.shape}")
+                
+        vocab_start_index = 0
+        vocab_end_index = logits.size()[-1]
+        vocab_size = vocab_end_index
+
+        
+        target_mask = (labels < vocab_start_index) | (labels >= vocab_end_index)
+        masked_target = labels.clone() - vocab_start_index
+        masked_target[target_mask] = 0
+        
+        # Tensorparallel MUST be disabled,
+        logits_max = torch.max(logits, dim=-1)[0] 
+        logits -= logits_max.unsqueeze(dim=-1)
+        
+        # predict logits
+        logits_2d = logits.view(-1, vocab_size)
+        masked_target_1d = masked_target.view(-1)
+        arange_1d = torch.arange(start=0, end=logits_2d.size()[0], device=logits_2d.device)
+        predicted_logits_1d = logits_2d[arange_1d, masked_target_1d]
+        predicted_logits_1d = predicted_logits_1d.clone().contiguous()
+        predicted_logits = predicted_logits_1d.view_as(labels)
+        predicted_logits[target_mask] = 0.0
+        
+        # exp
+        exp_logits = torch.exp(logits)
+        sum_exp_logits = exp_logits.sum(dim=-1)
+        
+        # calculate loss
+        logprobs = predicted_logits - torch.log(sum_exp_logits)
+        chosen_logprobs = logprobs[:,::2]
+        chosen_loss_mask = loss_mask[:,::2]
+        rejected_logprobs = logprobs[:,1::2]
+        rejected_loss_mask = loss_mask[:,1::2]
+        
+        # Length normalization 
+        chosen_sum = chosen_loss_mask.sum(dim=0, keepdim=True)
+        chosen_norm = torch.where(chosen_sum > 0, chosen_loss_mask / chosen_sum, torch.zeros_like(chosen_loss_mask))
+        chosen_logprobs = chosen_logprobs * chosen_norm
+        
+        rejected_sum = rejected_loss_mask.sum(dim=0, keepdim=True)
+        rejected_norm = torch.where(rejected_sum > 0, rejected_loss_mask / rejected_sum, torch.zeros_like(rejected_loss_mask))
+        rejected_logprobs = rejected_logprobs * rejected_norm
+        
+        logratios = chosen_logprobs - rejected_logprobs
+        gamma_logratios = simpo_gamma / dpo_beta
+        dpo_logits = logratios - gamma_logratios
+        
+        loss = -F.logsigmoid(dpo_beta * dpo_logits)
+        
+        if sft_loss_coeff > 0:
+            sft_loss = torch.log(sum_exp_logits[:,::2]) - predicted_logits[:,::2]
+            loss = loss + sft_loss * sft_loss_coeff
+        
+        # [s b] => [b, s]
+        loss = loss.transpose(0, 1).contiguous()
+        return loss
+    
+    # def compute_preference_loss(self, labels: Tensor, logits: Tensor, loss_mask: Tensor, dpo_beta: float, simpo_gamma: float, sft_loss_coeff: float) -> Tensor:
+    #     """Computes the language preference loss (Currently only support SimPO)
+
+    #     Args:
+    #         labels (Tensor): The labels of dimension [batch size, seq length]
+    #         logits (Tensor): The final logits returned by the output layer of the transformer model
+    #         loss_mask (Tensor): The loss mask
+            
+    #         dpo_beta (float): The beta parameter for DPO
+    #         simpo_gamma (float): The gamma parameter for SimPO
+
+    #     Returns:
+    #         Tensor: Loss tensor of dimensions [batch size, sequence_length]
+    #     """
+    #     # [b s] => [s b]
+    #     labels = labels.transpose(0, 1).contiguous()
+    #     loss_mask = loss_mask.transpose(0, 1).contiguous()
+        
+    #     loss = fused_vocab_parallel_simpo(
+    #         logits, labels, loss_mask, dpo_beta, simpo_gamma, sft_loss_coeff, parallel_state.get_tensor_model_parallel_group()
+    #     )
+        
+    #     # [s b] => [b, s]
+    #     loss = loss.transpose(0, 1).contiguous()
+    #     return loss
 
     def shared_embedding_or_output_weight(self) -> Tensor:
         """Gets the embedding weight or output logit weights when share input embedding and

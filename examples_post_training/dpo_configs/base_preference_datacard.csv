@@ -1,0 +1,9 @@
+dataset_name,dir_or_path,ratio,split,policy,stage,updated
+rm_train,/t1data/users/jackyoung96/git_repos/openai_distillation/dataset_20241211_distill/rm_train,100,train,off,0,v20250304
+en_synthetic_if,/t1data/project/alignment/dataset/autoif_dataset/preference/train,100,train,off,0,v250304
+function_call,/t1data/users/cypark/instruct_dataset/dataset_comparison/function_call_20241123/train,100,train,off,0,v20250304
+kmmlu,/t1data/users/cypark/instruct_dataset/dataset_comparison/kmmlu_20250124/train,100,train,off,0,v250304
+tulu3_rm_train_refined,/t1data/users/cypark/instruct_dataset/dataset_comparison/tulu3/rm_train_refined,100,train,off,0,v20250304
+rm_valid,/t1data/users/jackyoung96/git_repos/openai_distillation/dataset_20241211_distill/rm_valid,100,valid,off,0,v20250304
+function_call,/t1data/users/cypark/instruct_dataset/dataset_comparison/function_call_20241123/valid,100,valid,off,0,v20250304
+en_synthetic_if,/t1data/project/alignment/dataset/autoif_dataset/preference/test,100,valid,off,0,v250304

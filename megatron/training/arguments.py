@@ -1856,6 +1856,15 @@ def _add_training_args(parser):
     # SKT setting
     group.add_argument('--freeze-decoder', action='store_true',
                        help='Freeze the decoder during training.')
+    group.add_argument('--dpo-mode', type=str, default=None,
+                       choices=['simpo'], # TODO: add dpo modes
+                       help='DPO mode.')
+    group.add_argument('--dpo-beta', type=float, default=0.1,
+                       help='DPO beta.')
+    group.add_argument('--simpo-gamma', type=float, default=1.0,
+                       help='DPO gamma.')
+    group.add_argument('--dpo-sft-loss-coeff', type=float, default=0.0,
+                       help='DPO sft loss coefficient.')
 
     return parser
 
@@ -2409,6 +2418,8 @@ def _add_data_args(parser):
     # SKT setting
     group.add_argument('--corpus-grouped-batch', action='store_true',
                        help='Use corpus grouped batch indices')
+    group.add_argument('--max-prompt-length', type=int, default=None,
+                       help='Maximum length of the prompt.')
     return parser
 
 
