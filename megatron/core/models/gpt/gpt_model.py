@@ -244,6 +244,7 @@ class GPTModel(LanguageModule):
             input_tensor = [input_tensor]
 
         assert len(input_tensor) == 1, 'input_tensor should only be length 1 for gpt/bert'
+        print(f"[DEBUG10] input_tensor: {input_tensor[0].shape if input_tensor[0] is not None else None}")
         self.decoder.set_input_tensor(input_tensor[0])
 
     def forward(
@@ -359,7 +360,7 @@ class GPTModel(LanguageModule):
             **(extra_block_kwargs or {}),
         )
         
-        print(f"[DEBUG2] hidden_states: {hidden_states.shape}")
+        print(f"[DEBUG2] decoder_input: {decoder_input.shape if decoder_input is not None else None}, input_ids: {input_ids.shape if input_ids is not None else None}, attention_mask: {attention_mask.shape if attention_mask is not None else None}, seq_len_offset: {sequence_len_offset}, hidden_states: {hidden_states.shape}")
 
         # Process inference output.
         if inference_context and not inference_context.is_static_batching():
@@ -367,8 +368,6 @@ class GPTModel(LanguageModule):
                 hidden_states.squeeze(1).unsqueeze(0)
             ).unsqueeze(1)
             
-        print(f"[DEBUG3] hidden_states: {hidden_states.shape}")
-
         # logits and loss
         output_weight = None
         if self.share_embeddings_and_output_weights:
@@ -407,13 +406,10 @@ class GPTModel(LanguageModule):
         ):
             hidden_states = hidden_states[-1:, :, :]
             
-        print(f"[DEBUG4] hidden_states: {hidden_states.shape}")
         logits, _ = self.output_layer(
             hidden_states, weight=output_weight, runtime_gather_output=runtime_gather_output
         )
-        
-        print(f"[DEBUG5] logits: {logits.shape}")
-        
+                
         if has_config_logger_enabled(self.config):
             payload = OrderedDict(
                 {
