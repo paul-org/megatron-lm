@@ -1866,7 +1866,6 @@ def forward_backward_pipelining_without_interleaving(
         recv_tensor_shapes, send_tensor_shapes = adjust_tensor_shapes_fn(
             recv_tensor_shapes, send_tensor_shapes
         )
-
     # Input, output tensors only need to be saved when doing backward passes
     input_tensors = None
     output_tensors = None

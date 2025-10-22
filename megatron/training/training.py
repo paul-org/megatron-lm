@@ -1385,13 +1385,13 @@ def train_step(forward_step_func, data_iterator, model, optimizer, opt_param_sch
             model_chunk.zero_grad_buffer()
         optimizer.zero_grad()
 
-        if has_nvidia_modelopt:
-            # [ModelOpt]: Pipeline-parallel Distillation stacks student and teacher tensors
-            adjust_tensor_shapes_fn = get_tensor_shapes_adjust_fn_for_distillation(
+        if args.dpo_mode == 'simpo':
+            adjust_tensor_shapes_fn = get_tensor_shapes_adjust_fn_for_simpo(
                 model, args.seq_length, args.micro_batch_size, args.decoder_seq_length
             )
-        elif args.training_mode == 'simpo':
-            adjust_tensor_shapes_fn = get_tensor_shapes_adjust_fn_for_simpo(
+        elif has_nvidia_modelopt:
+            # [ModelOpt]: Pipeline-parallel Distillation stacks student and teacher tensors
+            adjust_tensor_shapes_fn = get_tensor_shapes_adjust_fn_for_distillation(
                 model, args.seq_length, args.micro_batch_size, args.decoder_seq_length
             )
         else:
@@ -2464,6 +2464,13 @@ def evaluate(
             iteration += 1
             if verbose:
                 print_rank_0(f'Evaluating iter {iteration}/{args.eval_iters}')
+                
+            if args.dpo_mode == 'simpo':
+                adjust_tensor_shapes_fn = get_tensor_shapes_adjust_fn_for_simpo(
+                    model, args.seq_length, args.micro_batch_size, args.decoder_seq_length
+                )
+            else:
+                adjust_tensor_shapes_fn = None
 
             forward_backward_func = get_forward_backward_func()
             # Don't care about timing during evaluation
@@ -2478,6 +2485,7 @@ def evaluate(
                 micro_batch_size=args.micro_batch_size,
                 decoder_seq_length=args.decoder_seq_length,
                 forward_only=True,
+                adjust_tensor_shapes_fn=adjust_tensor_shapes_fn,
             )
             ft_integration.on_eval_step_end()
             config.timers = get_timers()

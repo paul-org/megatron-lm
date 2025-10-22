@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --job-name=qwen3-A3B_dpo.align
 #SBATCH --partition=compute-gpu
-#SBATCH --nodes=4
+#SBATCH --nodes=8
 #SBATCH --gpus-per-node=8
 #SBATCH --ntasks-per-node=8
 #SBATCH --cpus-per-task=16
@@ -57,8 +57,8 @@ options=" \
     --enforce-eos \
     \
     --tensor-model-parallel-size 1 \
-    --pipeline-model-parallel-size 4 \
-    --context-parallel-size 1 \
+    --pipeline-model-parallel-size 1 \
+    --context-parallel-size 2 \
     --expert-model-parallel-size 8 \
     --expert-tensor-parallel-size 1 \
     --use-distributed-optimizer \

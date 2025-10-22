@@ -57,20 +57,22 @@ options=" \
     --enforce-eos \
     \
     --distributed-timeout-minutes 30 \
-    --tensor-model-parallel-size 4 \
-    --sequence-parallel \
-    --pipeline-model-parallel-size 1 \
-    --context-parallel-size 16 \
+    --tensor-model-parallel-size 1 \
+    --pipeline-model-parallel-size 8 \
+    --decoder-first-pipeline-num-layers 5 \
+    --decoder-last-pipeline-num-layers 5 \
+    --context-parallel-size 2 \
     --expert-model-parallel-size 8 \
     --expert-tensor-parallel-size 1 \
+    --use-distributed-optimizer \
     \
     --disable-bias-linear \
     --micro-batch-size 1 \
     --global-batch-size ${GBS} \
     --cross-entropy-loss-fusion \
-    --use-distributed-optimizer \
-    --distribute-saved-activations \
     --recompute-granularity full \
+    --recompute-method uniform \
+    --recompute-num-layers 1 \
     \
     --seq-length $SEQ_LEN \
     --max-prompt-length $((SEQ_LEN - RESPONSE_LEN)) \
@@ -136,7 +138,6 @@ options=" \
     --log-validation-ppl-to-tensorboard \
     --log-throughput \
     \
-    --recompute-activations \
     --use-flash-attn \
     --qk-layernorm \
     --overlap-grad-reduce \

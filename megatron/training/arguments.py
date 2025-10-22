@@ -1009,6 +1009,11 @@ def validate_args(args, defaults={}):
             f"Multi-Token Prediction (MTP) is not supported with {args.position_embedding_type} position embedding type."
             + f"The supported position embedding types are rope and none."
         )
+        
+    # SimPO
+    if args.dpo_mode == "simpo":
+        assert args.tensor_model_parallel_size == 1, "SimPO is not supported with tensor model parallelism."
+        assert not args.use_sequence_packing, "SimPO is not supported with sequence packing."
 
     # Print arguments.
     _print_args("arguments", args)

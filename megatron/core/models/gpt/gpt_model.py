@@ -244,7 +244,8 @@ class GPTModel(LanguageModule):
             input_tensor = [input_tensor]
 
         assert len(input_tensor) == 1, 'input_tensor should only be length 1 for gpt/bert'
-        print(f"[DEBUG10] input_tensor: {input_tensor[0].shape if input_tensor[0] is not None else None}")
+        if input_tensor[0] is not None and input_tensor[0].shape[1] == 1:
+            raise Exception("input_tensor: ", input_tensor[0].shape)
         self.decoder.set_input_tensor(input_tensor[0])
 
     def forward(
@@ -287,8 +288,6 @@ class GPTModel(LanguageModule):
             # decoder will get hidden_states from encoder.input_tensor
             decoder_input = None
         
-        print(f"[DEBUG] input_ids: {input_ids.shape if input_ids is not None else None}, pre_process: {self.pre_process}, decoder_input: {decoder_input.shape if decoder_input is not None else None}")
-
         # Rotary positional embeddings (embedding is None for PP intermediate devices)
         rotary_pos_emb = None
         rotary_pos_cos = None
@@ -360,8 +359,6 @@ class GPTModel(LanguageModule):
             **(extra_block_kwargs or {}),
         )
         
-        print(f"[DEBUG2] decoder_input: {decoder_input.shape if decoder_input is not None else None}, input_ids: {input_ids.shape if input_ids is not None else None}, attention_mask: {attention_mask.shape if attention_mask is not None else None}, seq_len_offset: {sequence_len_offset}, hidden_states: {hidden_states.shape}")
-
         # Process inference output.
         if inference_context and not inference_context.is_static_batching():
             hidden_states = inference_context.last_token_logits(
@@ -452,9 +449,7 @@ class GPTModel(LanguageModule):
         
         labels = labels.transpose(0, 1).contiguous()
         loss_mask = loss_mask.transpose(0, 1).contiguous()
-        
-        print(f"[DEBUG1] logits: {logits.shape}, labels: {labels.shape}, loss_mask: {loss_mask.shape}")
-                
+                        
         vocab_start_index = 0
         vocab_end_index = logits.size()[-1]
         vocab_size = vocab_end_index
@@ -465,8 +460,8 @@ class GPTModel(LanguageModule):
         masked_target[target_mask] = 0
         
         # Tensorparallel MUST be disabled,
-        logits_max = torch.max(logits, dim=-1)[0] 
-        logits -= logits_max.unsqueeze(dim=-1)
+        # logits_max = torch.max(logits, dim=-1)[0] 
+        # logits -= logits_max.unsqueeze(dim=-1)
         
         # predict logits
         logits_2d = logits.view(-1, vocab_size)
@@ -504,8 +499,8 @@ class GPTModel(LanguageModule):
         loss = -F.logsigmoid(dpo_beta * dpo_logits)
         
         if sft_loss_coeff > 0:
-            sft_loss = torch.log(sum_exp_logits[:,::2]) - predicted_logits[:,::2]
-            loss = loss + sft_loss * sft_loss_coeff
+            loss = loss - chosen_logprobs * sft_loss_coeff
+            print(f"[DEBUG] chosen_logprobs: {chosen_logprobs.sum(), chosen_logprobs.shape}, rejected_logprobs: {rejected_logprobs.sum(), rejected_logprobs.shape}, dpo_logits: {dpo_logits.sum(), dpo_logits.shape}, loss: {loss.sum(), loss.shape}")
         
         # [s b] => [b, s]
         loss = loss.transpose(0, 1).contiguous()
