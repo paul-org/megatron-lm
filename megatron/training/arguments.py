@@ -1014,6 +1014,7 @@ def validate_args(args, defaults={}):
     if args.dpo_mode == "simpo":
         assert args.tensor_model_parallel_size == 1, "SimPO is not supported with tensor model parallelism."
         assert not args.use_sequence_packing, "SimPO is not supported with sequence packing."
+        assert not args.calculate_per_token_loss, "SimPO is not supported with calculate_per_token_loss"
 
     # Print arguments.
     _print_args("arguments", args)

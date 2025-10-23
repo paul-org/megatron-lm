@@ -495,10 +495,11 @@ def loss_func(
         )
 
     # num_tokens = loss_mask.sum().clone().detach().to(torch.int)
-    loss = loss * parallel_state.get_context_parallel_world_size()
-    num_tokens = torch.tensor(loss_mask.size(0)/2, device=loss_mask.device).to(torch.int)
+    # loss = loss * parallel_state.get_context_parallel_world_size()
+    num_tokens = torch.tensor(1, device=loss_mask.device).to(torch.int)
     reporting_loss = torch.cat([loss.clone().detach().view(1), num_tokens.view(1)])
 
+    # return (loss, {'dpo loss': reporting_loss})
     return (loss, num_tokens, {'dpo loss': reporting_loss})
 
 

@@ -39,9 +39,9 @@ TOK_PATH=/t1data/project/tokenizers/bbpe_160K_250813
 
 GBS=64
 
-# 7017 (pp1), 7510(pp2) 7511 (pp4)
-LR=5e-7
-MIN_LR=5e-8
+# # 7017 (pp1 cp2), 7510(pp2 cp2) 7511 (pp4 cp2) 7515 (pp2 cp4)
+# LR=5e-7
+# MIN_LR=5e-8
 
 # # 7011
 # LR=2.5e-6
@@ -51,9 +51,9 @@ MIN_LR=5e-8
 # LR=5e-6
 # MIN_LR=5e-7
 
-# # 7010
-# LR=7.5e-6
-# MIN_LR=7.5e-7
+# 7010, 7516 (pp2 cp2)
+LR=7.5e-6
+MIN_LR=7.5e-7
 
 # # 7013
 # LR=1e-5
@@ -78,12 +78,12 @@ options=" \
     --export-te-mcore-model \
     --eod-mask-loss \
     --finetune \
-    --save-interval-ratio 1.0 \
+    --save-interval-ratio 0.0 \
     --enforce-eos \
     \
     --tensor-model-parallel-size 1 \
-    --pipeline-model-parallel-size 4 \
-    --context-parallel-size 1 \
+    --pipeline-model-parallel-size 2 \
+    --context-parallel-size 2 \
     --expert-model-parallel-size 8 \
     --expert-tensor-parallel-size 1 \
     --use-distributed-optimizer \
@@ -147,7 +147,7 @@ options=" \
     --moe-token-dispatcher-type alltoall \
     --moe-permute-fusion \
     --moe-router-pre-softmax \
-    --moe-aux-loss-coeff 0.0 \
+    --moe-aux-loss-coeff 0.0001 \
     \
     --timing-log-level 2 \
     --no-one-logger \
