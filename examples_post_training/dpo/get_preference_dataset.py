@@ -492,6 +492,8 @@ def tokenize_batch_element(prompt: str,
         tokens_dict['KL'] = tokenizer(KL, add_special_tokens=False)
 
     for key, _tokens in tokens_dict.items():
+        if tokenizer.eos_token_id in _tokens['input_ids']:
+            print(f"{key} response contains {tokenizer.eos_token} token: {_tokens['input_ids']}, {tokenizer.decode(_tokens['input_ids'])}")
         assert tokenizer.eos_token_id not in _tokens['input_ids'], f"{key} response contains EOS token"
 
     if not exclude_output_eos:
@@ -705,6 +707,7 @@ def get_batch_iterator(names: List[str],
                             ignore_not_exists=ignore_not_exists
                     ).items():
                         flat_data[prompt].extend(prompt, data, truncation_mode)
+            print(f"Finished loading {len(flat_data)} prompts")
             self.flat_data = list(flat_data.values())
             del flat_data
             self._length = sum([min(len(x), data_per_prompt or len(x)) for x in self.flat_data])
@@ -714,10 +717,37 @@ def get_batch_iterator(names: List[str],
             self.data = None
             if not lazy_loading:
                 self.data = []
-                for count, item in enumerate(self):
-                    if count >= self._length:
-                        break
-                    self.data.append(item)
+                rank = torch.distributed.get_rank() if torch.distributed.is_initialized() else -1
+                world_size = torch.distributed.get_world_size() if torch.distributed.is_initialized() else -1
+
+                if rank >= 0 and world_size > 0:
+                    start_idx = rank * (self._length // world_size + 1)
+                    end_idx = start_idx + (self._length // world_size + 1)
+                    
+                    self.flat_data = self.flat_data[start_idx:end_idx]
+                    
+                    data_per_rank = []
+                    for count, item in tqdm.tqdm(enumerate(self), mininterval=120):
+                        data_per_rank.append(item)
+                    
+                    num_chunks = 16
+                    # split data_per_rank into num_chunks and gather
+                    gather_data = [[None] * world_size] * num_chunks
+                    for i in range(num_chunks):
+                        start_idx = i * (len(data_per_rank) // num_chunks + 1)
+                        end_idx = start_idx + (len(data_per_rank) // num_chunks + 1)
+                        data_per_chunk = data_per_rank[start_idx:end_idx]
+                        torch.distributed.all_gather_object(gather_data[i], data_per_chunk)
+                    
+                    self.data = []
+                    for idx_r in range(world_size):
+                        for idx_c in range(num_chunks):
+                            self.data.extend(gather_data[idx_c][idx_r])
+                else:
+                    for count, item in tqdm.tqdm(enumerate(self), mininterval=120):
+                        if count >= self._length:
+                            break
+                        self.data.append(item)
                     
 
         def __len__(self):

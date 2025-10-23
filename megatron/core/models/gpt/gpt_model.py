@@ -429,7 +429,7 @@ class GPTModel(LanguageModule):
             loss = self.compute_preference_loss(labels, logits, loss_mask, self.dpo_beta, self.simpo_gamma, self.sft_loss_coeff)
         else:
             raise ValueError(f"Invalid training mode: {self.training_mode}")
-
+    
         return loss
     
     def compute_preference_loss(self, labels: Tensor, logits: Tensor, loss_mask: Tensor, dpo_beta: float, simpo_gamma: float, sft_loss_coeff: float) -> Tensor:
@@ -446,7 +446,9 @@ class GPTModel(LanguageModule):
         Returns:
             Tensor: Loss tensor of dimensions [batch size, sequence_length]
         """
+        cp_world_size = parallel_state.get_context_parallel_world_size()
         
+        # [b, s] -> [s, b]
         labels = labels.transpose(0, 1).contiguous()
         loss_mask = loss_mask.transpose(0, 1).contiguous()
                         
@@ -483,27 +485,45 @@ class GPTModel(LanguageModule):
         rejected_logprobs = logprobs[:,1::2]
         rejected_loss_mask = loss_mask[:,1::2]
         
-        # Length normalization 
+        ## Length normalization 
         chosen_sum = chosen_loss_mask.sum(dim=0, keepdim=True)
-        chosen_norm = torch.where(chosen_sum > 0, chosen_loss_mask / chosen_sum, torch.zeros_like(chosen_loss_mask))
-        chosen_logprobs = chosen_logprobs * chosen_norm
-        
         rejected_sum = rejected_loss_mask.sum(dim=0, keepdim=True)
+        
+        # Context Parallel이 활성화된 경우 all_reduce로 전체 sum 계산
+        if cp_world_size > 1:
+            cp_group = parallel_state.get_context_parallel_group()
+            torch.distributed.all_reduce(chosen_sum, group=cp_group)
+            torch.distributed.all_reduce(rejected_sum, group=cp_group)
+        
+        chosen_norm = torch.where(chosen_sum > 0, chosen_loss_mask / chosen_sum, torch.zeros_like(chosen_loss_mask))
+        chosen_logprobs = (chosen_logprobs * chosen_norm).sum(dim=0, keepdim=True) # [1, b]
+        
         rejected_norm = torch.where(rejected_sum > 0, rejected_loss_mask / rejected_sum, torch.zeros_like(rejected_loss_mask))
-        rejected_logprobs = rejected_logprobs * rejected_norm
+        rejected_logprobs = (rejected_logprobs * rejected_norm).sum(dim=0, keepdim=True) # [1, b]
+                
+        if cp_world_size > 1:
+            cp_group = parallel_state.get_context_parallel_group()
+            # do not normalize by cp_world_size because all_reduce do not support autograd
+            dummy_chosen_logprobs = chosen_logprobs.clone().detach()
+            dummy_rejected_logprobs = rejected_logprobs.clone().detach()
+            torch.distributed.all_reduce(dummy_chosen_logprobs, group=cp_group)
+            torch.distributed.all_reduce(dummy_rejected_logprobs, group=cp_group)
+            
+            chosen_logprobs += dummy_chosen_logprobs - chosen_logprobs.clone().detach()
+            rejected_logprobs += dummy_rejected_logprobs - rejected_logprobs.clone().detach()
         
         logratios = chosen_logprobs - rejected_logprobs
-        gamma_logratios = simpo_gamma / dpo_beta
+        gamma_logratios = simpo_gamma / dpo_beta        
         dpo_logits = logratios - gamma_logratios
         
         loss = -F.logsigmoid(dpo_beta * dpo_logits)
         
         if sft_loss_coeff > 0:
             loss = loss - chosen_logprobs * sft_loss_coeff
-            print(f"[DEBUG] chosen_logprobs: {chosen_logprobs.sum(), chosen_logprobs.shape}, rejected_logprobs: {rejected_logprobs.sum(), rejected_logprobs.shape}, dpo_logits: {dpo_logits.sum(), dpo_logits.shape}, loss: {loss.sum(), loss.shape}")
         
-        # [s b] => [b, s]
+        # [1 b] => [b, 1]
         loss = loss.transpose(0, 1).contiguous()
+
         return loss
     
     # def compute_preference_loss(self, labels: Tensor, logits: Tensor, loss_mask: Tensor, dpo_beta: float, simpo_gamma: float, sft_loss_coeff: float) -> Tensor:

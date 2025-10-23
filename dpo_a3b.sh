@@ -34,13 +34,38 @@ export TOKENIZERS_PARALLELISM=False
 BASE_CHECKPOINT_PATH=/t1data/project/alignment/models2/A.X_4.5_light_521214_3ep
 CONFIG_PATH=$PWD/examples_post_training/pb_configs/sft.20250919_A.X_v4.5_if5x.json
 ENROOT_IMAGE_PATH=/t1data/project/alignment/enroot_image
-TRAIN_DATASET_PATH=$PWD/examples_post_training/dpo_configs/dpo.20251019_A.X_v4.5.csv
+TRAIN_DATASET_PATH=$PWD/examples_post_training/dpo_configs/dpo.20251022_A.X_v4.5.csv
 TOK_PATH=/t1data/project/tokenizers/bbpe_160K_250813
 
-GBS=32
-LR=2.5e-6
-MIN_LR=2.5e-7
-# 524358
+GBS=64
+
+# 7017 (pp1), 7510(pp2) 7511 (pp4)
+LR=5e-7
+MIN_LR=5e-8
+
+# # 7011
+# LR=2.5e-6
+# MIN_LR=2.5e-7
+
+# # 7012
+# LR=5e-6
+# MIN_LR=5e-7
+
+# # 7010
+# LR=7.5e-6
+# MIN_LR=7.5e-7
+
+# # 7013
+# LR=1e-5
+# MIN_LR=1e-6
+
+# # 7014
+# LR=2.5e-5
+# MIN_LR=2.5e-6
+
+# # 7015
+# LR=5e-5
+# MIN_LR=5e-6
 
 SEQ_LEN=8192
 RESPONSE_LEN=2048
@@ -57,8 +82,8 @@ options=" \
     --enforce-eos \
     \
     --tensor-model-parallel-size 1 \
-    --pipeline-model-parallel-size 1 \
-    --context-parallel-size 2 \
+    --pipeline-model-parallel-size 4 \
+    --context-parallel-size 1 \
     --expert-model-parallel-size 8 \
     --expert-tensor-parallel-size 1 \
     --use-distributed-optimizer \
@@ -156,7 +181,7 @@ echo WORLD_SIZE:$WORLD_SIZE
 echo SLURM_NTASKS:$SLURM_NTASKS
 echo $run_cmd
 
-srun -l \
+srun --unbuffered -l \
     --mpi=pmix --exclusive \
     --no-container-mount-home \
     --container-image="$ENROOT_IMAGE_PATH/megatron+25.04_te_pr.sqsh" \

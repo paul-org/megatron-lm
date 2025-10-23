@@ -9,6 +9,7 @@ import io
 import json
 import yaml
 import sys
+from tqdm import tqdm
 import transformers
 import numpy as np
 import pandas as pd
@@ -493,7 +494,9 @@ def loss_func(
             fatal=False,
         )
 
-    num_tokens = loss_mask.sum().clone().detach().to(torch.int)
+    # num_tokens = loss_mask.sum().clone().detach().to(torch.int)
+    loss = loss * parallel_state.get_context_parallel_world_size()
+    num_tokens = torch.tensor(loss_mask.size(0)/2, device=loss_mask.device).to(torch.int)
     reporting_loss = torch.cat([loss.clone().detach().view(1), num_tokens.view(1)])
 
     return (loss, num_tokens, {'dpo loss': reporting_loss})
@@ -674,8 +677,14 @@ def train_valid_test_dpo_datasets_provider(train_val_test_num_samples):
     # prompt_builer loading
     assert args.prompt_builder_config_path, "prompt_builder_config_path is required"
     builder = prompt_builder.from_pretrained(tokenizer._tokenizer, args.prompt_builder_config_path)
+    print(f"[DEBUG] builder.pad_token: {builder.pad_token}, builder.eod_token: {builder.eod_token}, builder.eod_token_id: {builder.eod_token_id}")
+    
     tokenizer.pad_token = builder.pad_token
+    tokenizer._tokenizer.pad_token = builder.pad_token
     tokenizer.eos_token = builder.eod_token
+    tokenizer._tokenizer.eos_token = builder.eod_token
+    tokenizer.eos_token_id = builder.eod_token_id
+    tokenizer._tokenizer.eos_token_id = builder.eod_token_id
 
     builder.param.max_seq_length = args.seq_length
     builder.param.max_output_length = args.seq_length - args.max_prompt_length
@@ -721,8 +730,8 @@ def train_valid_test_dpo_datasets_provider(train_val_test_num_samples):
     )
 
     if args.use_sequence_packing:
-        dataset_class = DPOPackingDataset
-        print_rank_0(" > use sequence packing for DPO")
+        # dataset_class = DPOPackingDataset
+        raise NotImplementedError("Sequence packing is not supported for DPO")
     else:
         dataset_class = DPODataset
         print_rank_0(" > do not use sequence packing for DPO")
@@ -1078,10 +1087,35 @@ class DPODataset(torch.utils.data.Dataset):
     def process_examples(self, examples: List[dict]):
         """Process a list of raw examples and return a list of processed examples."""
         processed_examples = []
-        for example in examples:
-            processed_example = self._process_example(example)
-            if processed_example is not None:
-                processed_examples.append(processed_example)
+        rank = torch.distributed.get_rank() if torch.distributed.is_initialized() else -1
+        world_size = torch.distributed.get_world_size() if torch.distributed.is_initialized() else -1
+        
+        if rank >= 0 and world_size > 0:
+            start_index = rank * (len(examples) // world_size + 1)
+            end_index = start_index + (len(examples) // world_size + 1)
+            for example in tqdm(examples[start_index:end_index], desc="Processing DPODataset examples", mininterval=120):
+                processed_example = self._process_example(example)
+                if processed_example is not None:
+                    processed_examples.append(processed_example)
+            
+            num_chunks = 16
+                    
+            gather_processed_examples = [[None] * world_size] * num_chunks
+            for i in range(num_chunks):
+                start_idx = i * (len(processed_examples) // num_chunks + 1)
+                end_idx = start_idx + (len(processed_examples) // num_chunks + 1)
+                processed_examples_per_chunk = processed_examples[start_idx:end_idx]
+                torch.distributed.all_gather_object(gather_processed_examples[i], processed_examples_per_chunk)
+            
+            processed_examples = []
+            for idx_r in range(world_size):
+                for idx_c in range(num_chunks):
+                    processed_examples.extend(gather_processed_examples[idx_c][idx_r])
+        else:
+            for example in tqdm(examples, desc="Processing DPODataset examples", mininterval=120):
+                processed_example = self._process_example(example)
+                if processed_example is not None:
+                    processed_examples.append(processed_example)
         return processed_examples
 
 
