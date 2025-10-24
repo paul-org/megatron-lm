@@ -37,7 +37,7 @@ ENROOT_IMAGE_PATH=/t1data/project/alignment/enroot_image
 TRAIN_DATASET_PATH=$PWD/examples_post_training/dpo_configs/dpo.20251022_A.X_v4.5.csv
 TOK_PATH=/t1data/project/tokenizers/bbpe_160K_250813
 
-GBS=32
+GBS=64
 
 # 7016
 LR=6e-7
@@ -54,7 +54,7 @@ options=" \
     --export-te-mcore-model \
     --eod-mask-loss \
     --finetune \
-    --save-interval-ratio 1.0 \
+    --save-interval-ratio 0.5 \
     --enforce-eos \
     \
     --distributed-timeout-minutes 30 \

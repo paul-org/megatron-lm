@@ -479,7 +479,7 @@ class GPTModel(LanguageModule):
         sum_exp_logits = exp_logits.sum(dim=-1)
         
         # calculate loss
-        logprobs = predicted_logits - torch.log(sum_exp_logits)
+        logprobs = predicted_logits - torch.log(sum_exp_logits)        
         chosen_logprobs = logprobs[:,::2]
         chosen_loss_mask = loss_mask[:,::2]
         rejected_logprobs = logprobs[:,1::2]
@@ -513,13 +513,18 @@ class GPTModel(LanguageModule):
             rejected_logprobs += dummy_rejected_logprobs - rejected_logprobs.clone().detach()
         
         logratios = chosen_logprobs - rejected_logprobs
-        gamma_logratios = simpo_gamma / dpo_beta        
+        print(f"[DEBUG] logratios: {logratios}, chosen_logprobs: {chosen_logprobs}, rejected_logprobs: {rejected_logprobs}")
+        
+        gamma_logratios = simpo_gamma / dpo_beta
         dpo_logits = logratios - gamma_logratios
         
         loss = -F.logsigmoid(dpo_beta * dpo_logits)
         
         if sft_loss_coeff > 0:
             loss = loss - chosen_logprobs * sft_loss_coeff
+        
+        # CP trick
+        loss = loss
         
         # [1 b] => [b, 1]
         loss = loss.transpose(0, 1).contiguous()

@@ -34,10 +34,18 @@ export TOKENIZERS_PARALLELISM=False
 BASE_CHECKPOINT_PATH=/t1data/project/alignment/models2/A.X_4.5_light_521214_3ep
 CONFIG_PATH=$PWD/examples_post_training/pb_configs/sft.20250919_A.X_v4.5_if5x.json
 ENROOT_IMAGE_PATH=/t1data/project/alignment/enroot_image
-TRAIN_DATASET_PATH=$PWD/examples_post_training/dpo_configs/dpo.20251022_A.X_v4.5.csv
-TOK_PATH=/t1data/project/tokenizers/bbpe_160K_250813
+TRAIN_DATASET_PATH=$PWD/examples_post_training/dpo_configs/dpo.20251019_A.X_v4.5.csv
+TOK_PATH=/t1data/project/alignment/models2/A.X_4.5_light_521214_3ep
 
 GBS=64
+
+# 7647
+LR=5e-9
+MIN_LR=5e-10
+
+# # 7646
+# LR=5e-8
+# MIN_LR=5e-9
 
 # # 7017 (pp1 cp2), 7510(pp2 cp2) 7511 (pp4 cp2) 7515 (pp2 cp4)
 # LR=5e-7
@@ -51,9 +59,9 @@ GBS=64
 # LR=5e-6
 # MIN_LR=5e-7
 
-# 7010, 7516 (pp2 cp2)
-LR=7.5e-6
-MIN_LR=7.5e-7
+# # 7010, 7516 (pp2 cp2)
+# LR=7.5e-6
+# MIN_LR=7.5e-7
 
 # # 7013
 # LR=1e-5
@@ -72,7 +80,7 @@ RESPONSE_LEN=2048
 ROPE_BASE=1000000
 options=" \
     --prompt-builder-config-path $CONFIG_PATH \
-    --epochs 2 \
+    --epochs 1 \
     \
     --auto-detect-ckpt-format \
     --export-te-mcore-model \
@@ -103,7 +111,7 @@ options=" \
     --distributed-timeout-minutes 30 \
     --data-cache-path $IDX_PATH \
     --save $CHECKPOINT_PATH \
-    --save-interval 5000 \
+    --save-interval 500 \
     --dataloader-type cyclic \
     \
     --num-layers 48 \
@@ -147,7 +155,7 @@ options=" \
     --moe-token-dispatcher-type alltoall \
     --moe-permute-fusion \
     --moe-router-pre-softmax \
-    --moe-aux-loss-coeff 0.0001 \
+    --moe-aux-loss-coeff 0.0000001 \
     \
     --timing-log-level 2 \
     --no-one-logger \

@@ -497,10 +497,11 @@ def loss_func(
     # num_tokens = loss_mask.sum().clone().detach().to(torch.int)
     # loss = loss * parallel_state.get_context_parallel_world_size()
     num_tokens = torch.tensor(1, device=loss_mask.device).to(torch.int)
-    reporting_loss = torch.cat([loss.clone().detach().view(1), num_tokens.view(1)])
+    # reporting_loss = torch.cat([loss.clone().detach().view(1), num_tokens.view(1)])
+    reporting_loss = loss.clone().detach().view(1)
 
-    # return (loss, {'dpo loss': reporting_loss})
-    return (loss, num_tokens, {'dpo loss': reporting_loss})
+    # return (loss, num_tokens, {'dpo loss': reporting_loss})
+    return (loss, {'dpo loss': reporting_loss})
 
 
 def non_loss_data_func(model: GPTModel):
@@ -678,10 +679,11 @@ def train_valid_test_dpo_datasets_provider(train_val_test_num_samples):
     # prompt_builer loading
     assert args.prompt_builder_config_path, "prompt_builder_config_path is required"
     builder = prompt_builder.from_pretrained(tokenizer._tokenizer, args.prompt_builder_config_path)
-    print(f"[DEBUG] builder.pad_token: {builder.pad_token}, builder.eod_token: {builder.eod_token}, builder.eod_token_id: {builder.eod_token_id}")
     
     tokenizer.pad_token = builder.pad_token
     tokenizer._tokenizer.pad_token = builder.pad_token
+    tokenizer.pad_token_id = builder.pad_token_id
+    tokenizer._tokenizer.pad_token_id = builder.pad_token_id
     tokenizer.eos_token = builder.eod_token
     tokenizer._tokenizer.eos_token = builder.eod_token
     tokenizer.eos_token_id = builder.eod_token_id
@@ -1070,7 +1072,7 @@ class DPODataset(torch.utils.data.Dataset):
 
         input_ids = torch.cat([chosen_input_ids, rejected_input_ids], dim=0)  # [2, max_seq_len]
         loss_mask = torch.cat([chosen_loss_mask, rejected_loss_mask], dim=0)  # [2, max_seq_len]
-
+        
         if input_ids.shape[-1] > self.seq_length + 1:
             return None
         else:

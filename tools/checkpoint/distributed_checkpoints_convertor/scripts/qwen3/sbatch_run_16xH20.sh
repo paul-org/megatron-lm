@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --job-name=qwen3_convertor
 #SBATCH --nodes=2
-#SBATCH --partition=batch
+#SBATCH --partition=compute-gpu
 #SBATCH --cpus-per-task=16
 #SBATCH --gpus-per-node=8
 #SBATCH --ntasks-per-node=8
@@ -12,7 +12,7 @@
 set -e
 
 source $PWD/slurm/common.sh
-source $PWD/slurm/platform/titan.sh
+source $PWD/slurm/platform/aws.sh
 
 export MEGATRON_PATH=$PWD
 CONVERTOR_DIR=${MEGATRON_PATH}/tools/checkpoint/distributed_checkpoints_convertor
@@ -21,7 +21,7 @@ echo "Current Directory: $CURRENT_DIR"
 echo "Convertor Directory: $CONVERTOR_DIR"
 echo "Megatron Path: $MEGATRON_PATH"
 
-export MOUNT="/t1data:/t1data,/sas_data:/sas_data,/tmp/enroot-data/user-$UID:/tmp"
+export MOUNT="/t1data:/t1data,/tmp/enroot-data/user-$UID:/tmp"
 
 export PYTHONPATH=${CONVERTOR_DIR}/impl:${MEGATRON_PATH}:$PYTHONPATH
 echo "PYTHONPATH="$PYTHONPATH
@@ -33,12 +33,14 @@ NUM_NODES=${SLURM_JOB_NUM_NODES}
 NODE_RANK=${SLURM_NODEID}
 GPUS_PER_NODE=${SLURM_NTASKS_PER_NODE}
 export UCX_TLS=rc
-export NCCL_IB_ADAPTIVE_ROUTING=1
-export NCCL_IB_SL=1
+# export NCCL_IB_ADAPTIVE_ROUTING=1
+# export NCCL_IB_SL=1
 export NCCL_IGNORE_CPU_AFFINITY=1
-export NCCL_SOCKET_IFNAME=bond0
-export NCCL_MIN_NCHANNELS=1
-export NCCL_BUFFSIZE=4194304
+export NCCL_BUFFSIZE=16777216
+export NCCL_MIN_NCHANNELS=32
+# export NCCL_SOCKET_IFNAME=bond0
+# export NCCL_MIN_NCHANNELS=1
+# export NCCL_BUFFSIZE=4194304
 # export NCCL_DEBUG=INFO
 
 export MASTER_ADDR=`hostname -i | cut -d' ' -f1`
@@ -58,8 +60,8 @@ SAVE_DIR=$2/hf
 USE_CUDA=${USE_CUDA:-"true"}
 PR=${PR:-"bf16"}
 HF_DIR=$3
-ENROOT_IMAGE_PATH=$PWD/enroot_image
-export MOUNT="/t1data:/t1data,/sas_data:/sas_data,/tmp/enroot-data/user-$UID:/tmp"
+ENROOT_IMAGE_PATH=/t1data/project/alignment/enroot_image
+export MOUNT="/t1data:/t1data,/tmp/enroot-data/user-$UID:/tmp"
 
 echo "MODEL_SIZE: $MODEL_SIZE"
 echo "LOAD_DIR: $LOAD_DIR"
