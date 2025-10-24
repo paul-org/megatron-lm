@@ -1,6 +1,7 @@
 # Copyright (c) 2023, NVIDIA CORPORATION. All rights reserved.
 
 from collections import OrderedDict
+from syslog import LOG_SYSLOG
 from typing import Dict, Literal, Optional
 
 import torch
@@ -229,6 +230,20 @@ class GPTModel(LanguageModule):
         self.dpo_beta = dpo_beta
         self.simpo_gamma = simpo_gamma
         self.sft_loss_coeff = sft_loss_coeff
+        self.log_metrics = dict()
+        
+    def get_log_metrics(self) -> dict:
+        log_metrics = {key: sum(value) / len(value) for key, value in self.log_metrics.items()}
+        return log_metrics
+    
+    def update_log_metrics(self, log_metrics):
+        for key, value in log_metrics.items():
+            if key not in self.log_metrics:
+                self.log_metrics[key] = []
+            self.log_metrics[key].append(value)
+    
+    def clear_log_metrics(self):
+        self.log_metrics = dict()
 
     def set_input_tensor(self, input_tensor: Tensor) -> None:
         """Sets input tensor to the model.
@@ -429,7 +444,7 @@ class GPTModel(LanguageModule):
             loss = self.compute_preference_loss(labels, logits, loss_mask, self.dpo_beta, self.simpo_gamma, self.sft_loss_coeff)
         else:
             raise ValueError(f"Invalid training mode: {self.training_mode}")
-    
+
         return loss
     
     def compute_preference_loss(self, labels: Tensor, logits: Tensor, loss_mask: Tensor, dpo_beta: float, simpo_gamma: float, sft_loss_coeff: float) -> Tensor:
@@ -447,39 +462,38 @@ class GPTModel(LanguageModule):
             Tensor: Loss tensor of dimensions [batch size, sequence_length]
         """
         cp_world_size = parallel_state.get_context_parallel_world_size()
+        batchsize = labels.size(0) // 2
         
         # [b, s] -> [s, b]
-        labels = labels.transpose(0, 1).contiguous()
-        loss_mask = loss_mask.transpose(0, 1).contiguous()
-                        
-        vocab_start_index = 0
-        vocab_end_index = logits.size()[-1]
-        vocab_size = vocab_end_index
+        labels = labels.transpose(0, 1).contiguous()  # [s, b]
+        loss_mask = loss_mask.transpose(0, 1).contiguous()  # [s, b]
+              
+        # # Megatron Calculate logprobs          
+        # vocab_start_index = 0
+        # vocab_end_index = logits.size()[-1]
+        # vocab_size = vocab_end_index
 
+        # target_mask = (labels < vocab_start_index) | (labels >= vocab_end_index)
+        # masked_target = labels.clone() - vocab_start_index
+        # masked_target[target_mask] = 0
         
-        target_mask = (labels < vocab_start_index) | (labels >= vocab_end_index)
-        masked_target = labels.clone() - vocab_start_index
-        masked_target[target_mask] = 0
+        # # predict logits
+        # logits_2d = logits.view(-1, vocab_size)  # [2 * b * s, vocab_size]
+        # masked_target_1d = masked_target.view(-1)
+        # arange_1d = torch.arange(start=0, end=logits_2d.size()[0], device=logits_2d.device)
+        # predicted_logits_1d = logits_2d[arange_1d, masked_target_1d]
+        # predicted_logits_1d = predicted_logits_1d.clone().contiguous()
+        # predicted_logits = predicted_logits_1d.view_as(labels)
+        # predicted_logits[target_mask] = 0.0
         
-        # Tensorparallel MUST be disabled,
-        # logits_max = torch.max(logits, dim=-1)[0] 
-        # logits -= logits_max.unsqueeze(dim=-1)
+        # # exp
+        # exp_logits = torch.exp(logits)
+        # sum_exp_logits = exp_logits.sum(dim=-1)
+        # logprobs = predicted_logits - torch.log(sum_exp_logits)
         
-        # predict logits
-        logits_2d = logits.view(-1, vocab_size)
-        masked_target_1d = masked_target.view(-1)
-        arange_1d = torch.arange(start=0, end=logits_2d.size()[0], device=logits_2d.device)
-        predicted_logits_1d = logits_2d[arange_1d, masked_target_1d]
-        predicted_logits_1d = predicted_logits_1d.clone().contiguous()
-        predicted_logits = predicted_logits_1d.view_as(labels)
-        predicted_logits[target_mask] = 0.0
-        
-        # exp
-        exp_logits = torch.exp(logits)
-        sum_exp_logits = exp_logits.sum(dim=-1)
-        
-        # calculate loss
-        logprobs = predicted_logits - torch.log(sum_exp_logits)        
+        # Alpaca-farm logprobs calculation
+        logprobs = -F.cross_entropy(logits.view(-1, logits.size(-1)), labels.view(-1), reduction='none').view(labels.shape)
+               
         chosen_logprobs = logprobs[:,::2]
         chosen_loss_mask = loss_mask[:,::2]
         rejected_logprobs = logprobs[:,1::2]
@@ -513,7 +527,6 @@ class GPTModel(LanguageModule):
             rejected_logprobs += dummy_rejected_logprobs - rejected_logprobs.clone().detach()
         
         logratios = chosen_logprobs - rejected_logprobs
-        print(f"[DEBUG] logratios: {logratios}, chosen_logprobs: {chosen_logprobs}, rejected_logprobs: {rejected_logprobs}")
         
         gamma_logratios = simpo_gamma / dpo_beta
         dpo_logits = logratios - gamma_logratios
@@ -523,11 +536,20 @@ class GPTModel(LanguageModule):
         if sft_loss_coeff > 0:
             loss = loss - chosen_logprobs * sft_loss_coeff
         
-        # CP trick
-        loss = loss
-        
         # [1 b] => [b, 1]
         loss = loss.transpose(0, 1).contiguous()
+        
+        log_metrics = {
+            "chosen_token_num": chosen_sum.sum().item() / batchsize,
+            "rejected_token_num": rejected_sum.sum().item() / batchsize,
+            "chosen_rewards": chosen_logprobs.sum().item() / batchsize * dpo_beta,
+            "rejected_rewards": rejected_logprobs.sum().item() / batchsize * dpo_beta,
+            "chosen_logprobs": chosen_logprobs.sum().item() / batchsize,
+            "rejected_logprobs": rejected_logprobs.sum().item() / batchsize,
+            "margin": logratios.sum().item() / batchsize * dpo_beta,
+            "accuracy": (chosen_logprobs > rejected_logprobs).float().mean().item(),
+        }
+        self.update_log_metrics(log_metrics)
 
         return loss
     

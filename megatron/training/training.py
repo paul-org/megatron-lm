@@ -43,6 +43,7 @@ from megatron.core.utils import (
     get_model_config,
     StragglerDetector,
     is_te_min_version,
+    get_attr_wrapped_model,
 )
 from megatron.core.fp8_utils import correct_amax_history_if_needed
 from megatron.training.checkpointing import load_checkpoint
@@ -1463,6 +1464,7 @@ def train_step(forward_step_func, data_iterator, model, optimizer, opt_param_sch
     if mpu.is_pipeline_last_stage(ignore_virtual=True):
         # Average loss across microbatches.
         loss_reduced = {}
+        device = None
         for key in losses_reduced[0].keys():
             val = [x[key].view(-1) for x in losses_reduced]
             if val[0].numel() == 2:
@@ -1473,15 +1475,41 @@ def train_step(forward_step_func, data_iterator, model, optimizer, opt_param_sch
                     val,
                     group=mpu.get_data_parallel_group(with_context_parallel=True)
                 )
+                device = val.device if device is None else device
                 loss_reduced[key] = val[0] / val[1]
             elif val[0].numel() == 1:
                 # legacy behavior, we average over the number of microbatches
                 val = torch.cat(val).mean()
                 loss_reduced[key] = val
+                device = val.device if device is None else device
             else:
                 raise ValueError(f"Invalid value shape: {val[0].shape} for key {key}")
+        
+        if isinstance(model, list):
+            log_metrics_per_rank = {}
+            for _model in model:
+                log_metrics_per_rank_per_model = get_attr_wrapped_model(_model, "get_log_metrics")()
+                for key, value in log_metrics_per_rank_per_model.items():
+                    if key not in log_metrics_per_rank:
+                        log_metrics_per_rank[key] = []
+                    log_metrics_per_rank[key].append(value)
+            log_metrics_per_rank = {key: sum(value) / len(value) for key, value in log_metrics_per_rank.items()}
+        else:
+            log_metrics_per_rank = get_attr_wrapped_model(model, "get_log_metrics")()
+                
+        keys = list(log_metrics_per_rank.keys())
+        values = torch.tensor([log_metrics_per_rank[key] for key in keys], dtype=torch.float, device=device)
+        dp_group = mpu.get_data_parallel_group(with_context_parallel=True)
+        torch.distributed.all_reduce(
+            values,
+            group=dp_group
+        )
+        values = (values / torch.distributed.get_world_size(group=dp_group)).tolist()
+        log_metrics = {keys[i]: values[i] for i in range(len(keys))}
+        
         return (
             loss_reduced,
+            log_metrics,
             skipped_iter,
             should_checkpoint,
             should_exit,
@@ -1489,7 +1517,7 @@ def train_step(forward_step_func, data_iterator, model, optimizer, opt_param_sch
             grad_norm,
             num_zeros_in_grad,
         )
-    return {}, skipped_iter, should_checkpoint, should_exit, exit_code, grad_norm, num_zeros_in_grad
+    return {}, {}, skipped_iter, should_checkpoint, should_exit, exit_code, grad_norm, num_zeros_in_grad
 
 
 def training_log(
@@ -1504,6 +1532,7 @@ def training_log(
     grad_norm,
     params_norm,
     num_zeros_in_grad,
+    log_metrics=dict(),
 ):
     """Log training information such as losses, timing, ...."""
     args = get_args()
@@ -1641,6 +1670,12 @@ def training_log(
                 "mem-max-allocated-bytes", mem_stats["allocated_bytes.all.peak"], iteration
             )
             writer.add_scalar("mem-allocated-count", mem_stats["allocation.all.current"], iteration)
+        
+        if log_metrics:
+            for key, value in log_metrics.items():
+                writer.add_scalar(f'train/{key}', value, iteration)
+                if wandb_writer:
+                    wandb_writer.log({f'train/{key}': value}, iteration)
     if args.num_experts is not None:
         moe_loss_scale = 1 / get_num_microbatches()
         track_names = []
@@ -2242,6 +2277,7 @@ def train(
         ft_integration.on_training_step_start()
         (
             loss_dict,
+            log_metrics,
             skipped_iter,
             should_checkpoint,
             should_exit,
@@ -2328,6 +2364,7 @@ def train(
             grad_norm,
             params_norm,
             num_zeros_in_grad,
+            log_metrics,
         )
 
         # Evaluation.
