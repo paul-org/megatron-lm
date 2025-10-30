@@ -31,49 +31,21 @@ export TOKENIZERS_PARALLELISM=False
 ##################
 #export ARBITRARY_ATTN_MASK=True
 ##################
-BASE_CHECKPOINT_PATH=/t1data/project/alignment/models2/A.X_4.5_light_521214_3ep
+BASE_CHECKPOINT_PATH=/t1data/project/alignment/models2/A.X_4.5_Light_Inst/mcore
 CONFIG_PATH=$PWD/examples_post_training/pb_configs/sft.20250919_A.X_v4.5_if5x.json
 ENROOT_IMAGE_PATH=/t1data/project/alignment/enroot_image
-TRAIN_DATASET_PATH=$PWD/examples_post_training/dpo_configs/dpo.20251019_A.X_v4.5.csv
-TOK_PATH=/t1data/project/alignment/models2/A.X_4.5_light_521214_3ep
+TRAIN_DATASET_PATH=$PWD/examples_post_training/dpo_configs/dpo.20251022_A.X_v4.5.csv
+TOK_PATH=/t1data/project/alignment/tokenizer/bbpe_160K_250813
 
-GBS=64
+# 7792
+GBS=256
+LR=${LR:-5e-7}
+MIN_LR=${MIN_LR:-5e-8}
 
-# 7647
-LR=5e-9
-MIN_LR=5e-10
-
-# # 7646
-# LR=5e-8
-# MIN_LR=5e-9
-
-# # 7017 (pp1 cp2), 7510(pp2 cp2) 7511 (pp4 cp2) 7515 (pp2 cp4)
-# LR=5e-7
-# MIN_LR=5e-8
-
-# # 7011
+# # 7716 -> 1/10 ~ 1/20 정도가 optimal 일 것으로 보임
+# GBS=64
 # LR=2.5e-6
 # MIN_LR=2.5e-7
-
-# # 7012
-# LR=5e-6
-# MIN_LR=5e-7
-
-# # 7010, 7516 (pp2 cp2)
-# LR=7.5e-6
-# MIN_LR=7.5e-7
-
-# # 7013
-# LR=1e-5
-# MIN_LR=1e-6
-
-# # 7014
-# LR=2.5e-5
-# MIN_LR=2.5e-6
-
-# # 7015
-# LR=5e-5
-# MIN_LR=5e-6
 
 SEQ_LEN=8192
 RESPONSE_LEN=2048
@@ -112,6 +84,8 @@ options=" \
     --data-cache-path $IDX_PATH \
     --save $CHECKPOINT_PATH \
     --save-interval 500 \
+    --no-save-optim \
+    --no-save-rng \
     --dataloader-type cyclic \
     \
     --num-layers 48 \

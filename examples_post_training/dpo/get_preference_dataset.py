@@ -732,11 +732,14 @@ def get_batch_iterator(names: List[str],
                     
                     num_chunks = 16
                     # split data_per_rank into num_chunks and gather
-                    gather_data = [[None] * world_size] * num_chunks
+                    gather_data = [[None] * world_size for _ in range(num_chunks)]
                     for i in range(num_chunks):
                         start_idx = i * (len(data_per_rank) // num_chunks + 1)
-                        end_idx = start_idx + (len(data_per_rank) // num_chunks + 1)
-                        data_per_chunk = data_per_rank[start_idx:end_idx]
+                        end_idx = min(start_idx + (len(data_per_rank) // num_chunks + 1), len(data_per_rank))
+                        if start_idx < len(data_per_rank):
+                            data_per_chunk = data_per_rank[start_idx:end_idx]
+                        else:
+                            data_per_chunk = []
                         torch.distributed.all_gather_object(gather_data[i], data_per_chunk)
                     
                     self.data = []

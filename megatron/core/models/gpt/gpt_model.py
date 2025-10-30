@@ -532,8 +532,11 @@ class GPTModel(LanguageModule):
         dpo_logits = logratios - gamma_logratios
         
         loss = -F.logsigmoid(dpo_beta * dpo_logits)
+        simpo_loss = loss.clone().detach().sum().item()
         
+        sft_loss = 0.0
         if sft_loss_coeff > 0:
+            sft_loss = -(chosen_logprobs * sft_loss_coeff).clone().detach().sum().item()
             loss = loss - chosen_logprobs * sft_loss_coeff
         
         # [1 b] => [b, 1]
@@ -548,6 +551,8 @@ class GPTModel(LanguageModule):
             "rejected_logprobs": rejected_logprobs.sum().item() / batchsize,
             "margin": logratios.sum().item() / batchsize * dpo_beta,
             "accuracy": (chosen_logprobs > rejected_logprobs).float().mean().item(),
+            "simpo_loss": simpo_loss / batchsize,
+            "sft_loss": sft_loss / batchsize,
         }
         self.update_log_metrics(log_metrics)
 

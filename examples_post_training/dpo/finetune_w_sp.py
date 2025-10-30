@@ -9,6 +9,9 @@ import io
 import json
 import yaml
 import sys
+import gc
+import pickle
+import zlib
 from tqdm import tqdm
 import transformers
 import numpy as np
@@ -1032,7 +1035,10 @@ class DPODataset(torch.utils.data.Dataset):
         # TBD: enable sharding by DP
    
         torch_sample = {}
-        for key, val in self._raw_samples[idx].items():
+        sample = self._raw_samples[idx]
+        sample = zlib.decompress(sample)
+        sample = pickle.loads(sample)
+        for key, val in sample.items():
             if isinstance(val, torch.Tensor):
                 torch_sample[key] = val.to(torch.long)
             else:
@@ -1074,6 +1080,7 @@ class DPODataset(torch.utils.data.Dataset):
         loss_mask = torch.cat([chosen_loss_mask, rejected_loss_mask], dim=0)  # [2, max_seq_len]
         
         if input_ids.shape[-1] > self.seq_length + 1:
+            print(f"[DEBUG] input_ids.shape[-1] > self.seq_length + 1: {input_ids.shape[-1]} > {self.seq_length + 1}")
             return None
         else:
             input_ids = torch.cat([input_ids, torch.full((2, self.seq_length + 1 - input_ids.shape[-1]), get_eod_id())], dim=1)
@@ -1094,23 +1101,44 @@ class DPODataset(torch.utils.data.Dataset):
         world_size = torch.distributed.get_world_size() if torch.distributed.is_initialized() else -1
         
         if rank >= 0 and world_size > 0:
-            start_index = rank * (len(examples) // world_size + 1)
-            end_index = start_index + (len(examples) // world_size + 1)
+            # Properly divide examples among ranks to avoid overlap or gaps
+            chunk_size = len(examples) // world_size + 1
+            start_index = rank * chunk_size
+            # Last rank takes any remaining examples
+            end_index = start_index + chunk_size if rank < world_size - 1 else len(examples)
+            
+            processed_examples_per_rank = []
             for example in tqdm(examples[start_index:end_index], desc="Processing DPODataset examples", mininterval=120):
                 processed_example = self._process_example(example)
                 if processed_example is not None:
-                    processed_examples.append(processed_example)
+                    processed_example = pickle.dumps(processed_example)
+                    processed_example = zlib.compress(processed_example)
+                    processed_examples_per_rank.append(processed_example)
+                
+            print(f"[DEBUG [{rank}/{world_size}] processed_examples length: ", len(processed_examples_per_rank))
+            torch.distributed.barrier()
             
             num_chunks = 16
-                    
-            gather_processed_examples = [[None] * world_size] * num_chunks
+            print("[DEBUG] start gather all data")
+            # Fix: Create proper deep copy to avoid overwriting
+            gather_processed_examples = [[None] * world_size for _ in range(num_chunks)]
             for i in range(num_chunks):
-                start_idx = i * (len(processed_examples) // num_chunks + 1)
-                end_idx = start_idx + (len(processed_examples) // num_chunks + 1)
-                processed_examples_per_chunk = processed_examples[start_idx:end_idx]
+                chunk_size = len(processed_examples_per_rank) // num_chunks + 1
+                start_idx = min(i * chunk_size, len(processed_examples_per_rank))
+                end_idx = min(start_idx + chunk_size, len(processed_examples_per_rank))
+                if start_idx < len(processed_examples_per_rank):
+                    processed_examples_per_chunk = processed_examples_per_rank[start_idx:end_idx]
+                    print(f"[DEBUG [{rank}/{world_size}] processed_examples_per_chunk length: ", len(processed_examples_per_chunk))
+                else:
+                    processed_examples_per_chunk = []
+                    print(f"[DEBUG [{rank}/{world_size}] processed_examples_per_chunk length: 0")
                 torch.distributed.all_gather_object(gather_processed_examples[i], processed_examples_per_chunk)
+                
+                gc.collect()
+                torch.cuda.empty_cache()
             
-            processed_examples = []
+            print(f"[DEBUG {rank}] finish gather all data")
+            
             for idx_r in range(world_size):
                 for idx_c in range(num_chunks):
                     processed_examples.extend(gather_processed_examples[idx_c][idx_r])

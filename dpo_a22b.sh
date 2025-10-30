@@ -27,21 +27,29 @@ else
 fi
 
 export NCCL_DEBUG=WARN
+# export NCCL_DEBUG=INFO
 export TOKENIZERS_PARALLELISM=False
+export NCCL_TIMEOUT=1800
+# export TORCH_NCCL_TRACE_BUFFER_SIZE=100000
+# export TORCH_DISTRIBUTED_DEBUG=DETAIL
 ##################
 #export ARBITRARY_ATTN_MASK=True
 ##################
-BASE_CHECKPOINT_PATH=/t1data/project/alignment/models2/A.X_4.5_A22B_525476
+BASE_CHECKPOINT_PATH=/t1data/project/alignment/models2/A.X_4.5_A22B_SFT/mcore
 CONFIG_PATH=$PWD/examples_post_training/pb_configs/sft.20250919_A.X_v4.5_if5x.json
 ENROOT_IMAGE_PATH=/t1data/project/alignment/enroot_image
-TRAIN_DATASET_PATH=$PWD/examples_post_training/dpo_configs/dpo.20251022_A.X_v4.5.csv
-TOK_PATH=/t1data/project/tokenizers/bbpe_160K_250813
+TRAIN_DATASET_PATH=$PWD/examples_post_training/dpo_configs/dpo.20251027_A.X_v4.5.csv
+TOK_PATH=/t1data/project/alignment/tokenizer/bbpe_160K_250813
 
-GBS=64
+GBS=256
 
-# 7016
-LR=6e-7
-MIN_LR=6e-8
+# 
+LR=${LR:-6e-8}
+MIN_LR=${MIN_LR:-6e-9}
+
+
+# LR=6e-7
+# MIN_LR=6e-8
 
 SEQ_LEN=8192
 RESPONSE_LEN=2048
@@ -54,7 +62,7 @@ options=" \
     --export-te-mcore-model \
     --eod-mask-loss \
     --finetune \
-    --save-interval-ratio 0.5 \
+    --save-interval-ratio 0.125 \
     --enforce-eos \
     \
     --distributed-timeout-minutes 30 \
@@ -80,12 +88,16 @@ options=" \
     --tokenizer-type HuggingFaceTokenizer \
     --tokenizer-model $TOK_PATH \
     --log-interval 10 \
+    --log-memory-to-tensorboard \
+    --record-memory-history \
     --eval-iters 10 \
     --eval-interval 100000 \
     --distributed-timeout-minutes 30 \
     --data-cache-path $IDX_PATH \
     --save $CHECKPOINT_PATH \
     --save-interval 5000 \
+    --no-save-optim \
+    --no-save-rng \
     --dataloader-type cyclic \
     \
     --num-layers 94 \
@@ -129,8 +141,8 @@ options=" \
     --moe-token-dispatcher-type alltoall \
     --moe-permute-fusion \
     --moe-router-pre-softmax \
-    --moe-aux-loss-coeff 0.0 \
     --moe-expert-capacity-factor 2.5 \
+    --moe-aux-loss-coeff 0.0000001 \
     \
     --timing-log-level 2 \
     --no-one-logger \

@@ -1507,6 +1507,13 @@ def train_step(forward_step_func, data_iterator, model, optimizer, opt_param_sch
         values = (values / torch.distributed.get_world_size(group=dp_group)).tolist()
         log_metrics = {keys[i]: values[i] for i in range(len(keys))}
         
+        # clear log_metrics
+        if isinstance(model, list):
+            for _model in model:
+                get_attr_wrapped_model(_model, "clear_log_metrics")()
+        else:
+            get_attr_wrapped_model(model, "clear_log_metrics")()
+                
         return (
             loss_reduced,
             log_metrics,
@@ -1767,6 +1774,11 @@ def training_log(
             total_loss_dict[skipped_iters_key]
         )
         log_string += ' number of nan iterations: {:3d} |'.format(total_loss_dict[nan_iters_key])
+        
+        if log_metrics:
+            for key, value in log_metrics.items():
+                log_string += f' {key}: {value:.3E} |'
+        
         total_loss_dict[advanced_iters_key] = 0
         total_loss_dict[skipped_iters_key] = 0
         total_loss_dict[nan_iters_key] = 0

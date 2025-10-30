@@ -1139,6 +1139,7 @@ def initialize_model_parallel(
     for ranks in generator_wrapper('ep', is_expert=True):
         group = create_group(
             ranks,
+            timeout=timeout,
             pg_options=get_nccl_options('ep', nccl_comm_cfgs),
             group_desc='EXPERT_MODEL_PARALLEL_GROUP',
         )
