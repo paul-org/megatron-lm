@@ -757,9 +757,10 @@ def get_batch_iterator(names: List[str],
             return self._length
         
         def get_seq_length_array(self):
+            assert self.data is not None, f"getting length array is disabled because loading process is not done."
             if self._length_array is None:
                 self._length_array = []
-                for example in self:
+                for example in self.data:
                     self._length_array.append(max(
                         example['chosen_input_ids'].shape[-1], 
                         example['rejected_input_ids'].shape[-1]
