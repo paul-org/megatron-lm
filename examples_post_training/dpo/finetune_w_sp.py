@@ -436,7 +436,14 @@ def get_batch(data_iterator):
     assert loss_mask.shape[1] == args.seq_length, \
     f"loss_mask shape mismatch: {loss_mask.shape}, expected {args.seq_length}"
 
-    return batch.values()
+    return (
+        batch['tokens'],
+        batch['labels'],
+        batch['loss_mask'],
+        batch['attention_mask'],
+        batch['position_ids'],
+        batch['packed_seq_params'],
+    )
 
 # define spiky loss as a variation of 20% or more
 SPIKY_LOSS_FACTOR = 10
@@ -1147,6 +1154,7 @@ class DPODataset(torch.utils.data.Dataset):
                 processed_example = self._process_example(example)
                 if processed_example is not None:
                     processed_examples.append(processed_example)
+
         return processed_examples
 
 

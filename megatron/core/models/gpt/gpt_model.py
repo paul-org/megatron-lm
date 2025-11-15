@@ -30,7 +30,6 @@ from megatron.core.transformer.spec_utils import ModuleSpec
 from megatron.core.transformer.transformer_block import TransformerBlock
 from megatron.core.transformer.transformer_config import TransformerConfig
 from megatron.core.utils import WrappedTensor, deprecate_inference_params
-from megatron.core.fusions.fused_simpo import fused_vocab_parallel_simpo
 
 class GPTModel(LanguageModule):
     """GPT Transformer language model.
@@ -259,8 +258,6 @@ class GPTModel(LanguageModule):
             input_tensor = [input_tensor]
 
         assert len(input_tensor) == 1, 'input_tensor should only be length 1 for gpt/bert'
-        if input_tensor[0] is not None and input_tensor[0].shape[1] == 1:
-            raise Exception("input_tensor: ", input_tensor[0].shape)
         self.decoder.set_input_tensor(input_tensor[0])
 
     def forward(
